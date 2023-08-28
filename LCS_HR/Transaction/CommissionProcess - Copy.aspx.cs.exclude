@@ -1,0 +1,600 @@
+﻿using System;
+using System.Data;
+using System.Collections.Generic;
+using System.Linq;
+using System.Web.UI;
+using System.Web.UI.WebControls;
+using MySql.Data.MySqlClient;
+using System.IO;
+using System.Text;
+
+
+
+
+public partial class ComissionProcess : Page
+{
+    private int _month;
+    private int _year;
+    DataTable dt_emproutes = new DataTable();
+    DateTime todate = new DateTime();
+    DateTime fromdate = new DateTime();
+    string stationid = "";
+    string overland_zone = "";
+    string overnight_zone = "";
+
+    string page_id = "";
+    protected void Page_PreInit(object sender, EventArgs e)
+    {
+        Label title = (Label)Master.FindControl("_pageTitle");
+        title.Text = "Commission Process";
+        DataRow dr = LCS.checkrights("003", "003", "002"); page_id = "003003002";
+        if (dr != null)
+        {
+            StateHelper.Insert = dr[0].ToString();
+            StateHelper.Update = dr[1].ToString();
+            StateHelper.Delete = dr[2].ToString();
+        }
+        else
+        {
+            Response.Redirect("~/home.aspx", false); Context.ApplicationInstance.CompleteRequest();
+        }
+    }
+    #region Common Function
+
+
+    protected void message(string msg, bool error)
+    {
+        string color = "";
+        if (error)
+        {
+            color = "error";
+            pnlmessage.InnerHtml = "<div class='" + color + "'><div class='message-box-wrap'><strong>Error! </strong>" + msg + "</div></div>";
+        }
+        else
+        {
+            color = "success";
+            pnlmessage.InnerHtml = "<div class='" + color + "'><div class='message-box-wrap'><strong>Success! </strong>" + msg + "</div></div>";
+        }
+        pnlmessage.Visible = true;
+    }
+    protected void buttonscheck()
+    {
+        btnUpload.Enabled = false;
+        //btnupdate.Enabled = false;
+        //btndelete.Enabled = false;
+        if (ModeUpdate.Value == "0")
+        {
+            btnUpload.Enabled = true;
+        }
+        //else
+        //{
+        //    btnupdate.Enabled = true;
+        //    btndelete.Enabled = true;
+        //}
+    }
+
+    #endregion
+    protected void Page_Load(object sender, EventArgs e)
+    {
+
+        if (Session["userid"] != null && LCS.checkappsession(Session["userid"].ToString()))
+        {
+            pnlmessage.Visible = false;
+            try
+            {
+                if (!IsPostBack)
+                {
+
+                    GetData();
+                    buttonscheck();
+
+
+                }
+
+            }
+            catch (ArgumentException ex)
+            {
+
+                message(ex.Message, true);
+            }
+            catch (MySqlException ex)
+            {
+                ErrorLogger.LogError(ex);
+                message("Database Error", true);
+            }
+            catch (Exception ex)
+            {
+                ErrorLogger.LogError(ex);
+                message("Unknown Error", true);
+            }
+        }
+        else
+        {
+            string redirectPath = LCS.GetRedirectUrl("~/login.aspx", Request);
+            Session.Abandon();
+            Response.Redirect(redirectPath, true);
+            Context.ApplicationInstance.CompleteRequest();
+        }
+
+
+
+    }
+
+
+
+
+    private void GetData()
+    {
+        LCS.BindYearDropDown(ddlYear);
+        LCS.BindMonthDropDown(ddlMonth, StateHelper.workingdate.Month);
+        BindCityCombo();
+    }
+    private int DataEntry(DataTable dt, MySqlConnection con)
+    {
+        string csvFileName = "";
+        int result = 1;
+        try
+        {
+            csvFileName = dt.ConvertDtToCsv();
+            MySqlBulkLoader bcp1 = new MySqlBulkLoader(con);
+            bcp1.TableName = dt.TableName;
+            bcp1.FieldTerminator = "\t";
+            bcp1.LineTerminator = "\n";
+            bcp1.FileName = csvFileName;
+            bcp1.NumberOfLinesToSkip = 0;
+            result = bcp1.Load();
+
+        }
+        catch
+        {
+            throw;
+        }
+        finally
+        {
+
+            try
+            {
+                File.Delete(csvFileName);
+            }
+            catch
+            {
+
+            }
+
+
+        }
+        return result;
+
+    }
+    private void DeleteRecords(MySqlConnection con)
+    {
+
+        string query = @"delete from hr_commissionprocess where month=@month and year=@year and citycode=@citycode";
+
+
+        DAL.ExecuteNonQuery(con,CommandType.Text,query,new MySqlParameter("@month",_month),new MySqlParameter("@year",_year),new MySqlParameter("@citycode",dropDownCity.SelectedValue));
+
+    }
+
+    protected void btnsave_Click(object sender, EventArgs e)
+    {
+        _year = int.Parse(ddlYear.SelectedValue);
+        _month = int.Parse(ddlMonth.SelectedValue);
+
+
+        todate = new DateTime(_year,_month,1);
+        fromdate = new DateTime(_year,_month,DateTime.DaysInMonth(_year,_month));
+
+        MySqlTransaction _transaction = null;
+        try
+        {
+            using(var con = DAL.GetConnection())
+            {
+                ValidatePage(con);
+            if (LCS.Checkprocessesstatus(dropDownCity.SelectedValue, ddlYear.SelectedValue, ddlMonth.SelectedValue))
+            {
+                throw new ArgumentException("Commission Process is closed.");
+            }
+            // Check salary Process date
+                DateTime salarydate = new DateTime(_year,_month,DateTime.DaysInMonth(_year,_month));
+            DateTime currentdate = DateTime.Now;
+            if (!(salarydate <= currentdate))
+            {
+                throw new ArgumentException("Process Can not run on current working Month");
+            }
+
+            int result = 0;
+            stationid = "";
+            overland_zone = "";
+            overnight_zone = "";
+
+                dt_emproutes = DAL.ExecuteDataTable(con, CommandType.Text, "SELECT erc.RouteCode, erc.citycode, erc.emp_no, hrh.porter_comm Porter FROM hr_employeeroutecode erc INNER JOIN hr_routecodes_hdr hrh ON erc.RouteCode = hrh.RouteCode AND erc.citycode = hrh.CityCode WHERE erc.citycode=@citycode and @date BETWEEN erc.fromdate AND IFNULL(erc.todate,'2099-08-28')", new MySqlParameter("@date", fromdate), new MySqlParameter("@citycode", dropDownCity.SelectedValue));
+                stationid = DAL.ExecuteScalar(con, CommandType.Text, "SELECT hc.station_id  FROM hr_city hc WHERE hc.Code=@citycode", new MySqlParameter("@citycode", dropDownCity.SelectedValue)).ToString();
+                if (string.IsNullOrEmpty(stationid))
+                {
+                    throw new ArgumentException("Station ID is not define for the selected city");
+                }
+                using (var acon = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["LHR_Billing"].ConnectionString))
+                {
+                    DataTable dtx = DAL.ExecuteDataTable(acon, CommandType.Text, "SELECT c.OVERLAND_ZONE, zc.color_zone  FROM lcs.city c LEFT JOIN zone_color zc ON c.ZONE_ID=zc.city_id WHERE c.CITY_ID='"+stationid+"'");
+                    if (dtx != null )
+                    {
+                        if (dtx.Rows.Count > 0)
+                        {
+                            overland_zone = dtx.Rows[0][0].ToString();
+                            overnight_zone = dtx.Rows[0][1].ToString();
+                        }
+                        else
+                        {
+                            throw new ArgumentException("Zone not found.");
+                        }
+                    }
+                    else
+                    {
+                        throw new ArgumentException("Zone not found.");
+                    }
+                }
+                if (dt_emproutes != null)
+                {
+                    if (dt_emproutes.Rows.Count > 0)
+                    {
+                        _transaction = con.BeginTransaction();
+                        DeleteRecords(con);
+                        DataTable dt = ProcessRecords();
+                        result = DataEntry(dt, con);
+                        _transaction.Commit();
+                        message(result + " Record(s) inserted.", false);
+                    }
+                    else
+                    {
+                        throw new ArgumentException("Couriers not found in selected city.");
+                    }
+                }
+                else
+                {
+                    throw new ArgumentException("Couriers not found in selected city.");
+                }
+
+            }
+        }
+        catch (ArgumentException ex)
+        {
+
+            try
+            {
+                if (_transaction != null)
+                    if(_transaction.Connection!=null)
+                        if(_transaction.Connection.State== ConnectionState.Open)
+                    _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+
+            message(ex.Message, true);
+        }
+        catch (MySqlException ex)
+        {
+            try
+            {
+                if (_transaction != null)
+                    if(_transaction.Connection!=null)
+                        if(_transaction.Connection.State== ConnectionState.Open)
+                    _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+            ErrorLogger.LogError(ex);
+            message("Database Error", true);
+
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                if (_transaction != null)
+                    if(_transaction.Connection!=null)
+                        if(_transaction.Connection.State== ConnectionState.Open)
+                    _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+            ErrorLogger.LogError(ex);
+            message("Unknown Error", true);
+
+        }
+    }
+
+    private void ValidatePage(MySqlConnection con)
+    {
+        if(LCS.IsProcessesClosed(con,_year,_month,dropDownCity.SelectedValue.Trim()))
+        {
+            throw new ArgumentException("You cannot run Commission Process for the selected month. All processes for selected month have been locked!");
+        }
+
+        MySqlParameter[] _parameters ={        
+        new MySqlParameter("@year",_year),
+        new MySqlParameter("@month",_month),		
+        new MySqlParameter("@city",dropDownCity.SelectedItem.Text.Trim())
+
+        };
+
+        var _dataSet = LCS.Exists(
+            new List<Tuple<string, string>>
+            {
+                Tuple.Create("hr_cash_consignments","MONTH(billing_date) = @month AND YEAR(billing_date)=@year"),
+                Tuple.Create("hr_codcommission","year=@year AND month=@month AND City=@city")                
+                
+            }, con, _parameters
+            );
+
+        if (_dataSet != null)
+        {
+
+            if (_dataSet.Tables[0].Rows[0][0].ToString() != "1")
+            {
+                throw new ArgumentException("Kindly Run Cash Commission before process.");
+            }
+            if (_dataSet.Tables[1].Rows[0][0].ToString() != "1")
+            {
+                throw new ArgumentException("Kindly Run COD Commission before process.");
+            }
+
+        }
+    }
+    private DataTable ProcessRecords()
+    {
+        DataSet Ds = new DataSet();
+        DataTable Data = new DataTable();
+        double weight = 0;
+        double r_weight = 0;
+        int dom_cash = 0;
+        int dom_credit = 0;
+        int local_cash = 0;
+        int local_credit = 0;
+        int dld = 0;
+        int pmcl = 0;
+        int INTL = 0;
+        int Porter = 0; // Porter Commission
+        int COD = 0;
+
+        StringBuilder qry = new StringBuilder();
+        List<MySqlParameter> _params = new List<MySqlParameter>()
+            {
+                new MySqlParameter("@todate",todate),
+                new MySqlParameter("@fromdate",fromdate),
+                new MySqlParameter("@stationid",stationid)
+            };
+
+        using (var con = DAL.GetConnection())
+        {
+            Data = LCS.GetDataTableSchema(con, "hr_commissionprocess").Tables[0];
+        }
+        MySqlCommand cmd = new MySqlCommand();
+        using (var con = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["LHR_Billing"].ConnectionString))
+        {
+
+            // Courier List
+            // qry.Append("SELECT cour_id FROM lcs.courier where station_id=@stationid;");
+            // Domestic CASH
+            qry.Append("SELECT a. cour_id,COUNT(DISTINCT(a.cn_number)) AS packet FROM billing_details a WHERE a.shipment_type_id NOT IN ('6','7') AND a.client_id<>'999998' AND a.Billing_Type = 'CASH' AND a.Station_id=@stationid  AND a.Station_id <> a.dest_City_id AND a.billing_date BETWEEN @todate AND @fromdate AND a.amount !=0 GROUP BY a.cour_id;");
+            // Domestic Credit
+            qry.Append("SELECT a. cour_id,COUNT(DISTINCT(a.cn_number)) AS packet FROM billing_details a WHERE a.shipment_type_id NOT IN ('6','7') AND a.client_id<>'999998' AND a.Billing_Type = 'CREDIT' AND a.Station_id=@stationid AND a.Station_id <> a.dest_City_id AND a.billing_date BETWEEN @todate AND @fromdate AND a.amount !=0 GROUP BY a.cour_id;");
+            // Local CASH
+            qry.Append("SELECT a. cour_id,COUNT(DISTINCT(a.cn_number)) AS packet FROM billing_details a WHERE a.shipment_type_id NOT IN ('6','7') AND a.client_id<>'999998' AND a.Billing_Type = 'CASH' AND a.Station_id=@stationid AND a.Station_id = a.dest_City_id AND a.billing_date BETWEEN @todate AND @fromdate AND a.amount !=0 GROUP BY a.cour_id;");
+            // Local Credit
+            qry.Append("SELECT a. cour_id,COUNT(DISTINCT(a.cn_number)) AS packet FROM billing_details a WHERE a.shipment_type_id NOT IN ('6','7') AND a.client_id<>'999998' AND a.Billing_Type = 'CREDIT' AND a.Station_id=@stationid AND a.Station_id = a.dest_City_id AND a.billing_date BETWEEN @todate AND @fromdate AND a.amount !=0 GROUP BY a.cour_id;");
+            // International
+            qry.Append("SELECT a. cour_id,COUNT(DISTINCT(a.cn_number)) AS packet FROM billing_details a WHERE a.shipment_type_id IN ('6','7') AND a.client_id<>'999998' AND a.Station_id=@stationid AND a.dest_City_id IS NOT NULL AND a.billing_date BETWEEN @todate AND @fromdate AND a.amount !=0 GROUP BY a.cour_id;");
+            // LCL DLD AND PMCL           
+            //--qry.Append("SELECT courier_id, SUBSTR(cn_number, 1, 2), COUNT(cn_number) FROM lcs.arival WHERE STATUS = 'DV' AND SUBSTR(cn_number,1,2) IN ('KI','LM') AND arvl_date BETWEEN @todate AND @fromdate AND ARVL_DEST = @stationid GROUP BY courier_id, SUBSTR(cn_number, 1, 2);");
+            // Porter Comm Calculation
+            qry.Append("SELECT cour_id,SUM(weight/1000) AS weight FROM billing_details a WHERE Station_id=@stationid AND billing_date BETWEEN @todate AND @fromdate AND weight>=1000 AND a.amount !=0 GROUP BY cour_id;");
+
+            cmd.Connection = con;
+            cmd.CommandText = qry.ToString();
+            cmd.CommandTimeout = 300;
+            cmd.Parameters.AddRange(_params.ToArray());
+            MySqlDataAdapter da = new MySqlDataAdapter(cmd);
+            da.Fill(Ds);
+
+            // Ds = DAL.ExecuteDataset(con, CommandType.Text, qry.ToString(), _params.ToArray());
+        }
+        qry.Clear();
+
+        using (var con = DAL.GetConnection())
+        {
+            // COD Commission           
+            qry.Append("SELECT Cour_id, City, Commission FROM hr_codcommission WHERE YEAR=@year AND MONTH=@month and UPPER(city)=@city ");
+
+            Ds.Tables.Add(DAL.ExecuteDataTable(con, CommandType.Text, qry.ToString(), new MySqlParameter("@month", _month), new MySqlParameter("@year", _year), new MySqlParameter("@city", dropDownCity.SelectedItem.Text.Trim().ToUpper())));
+        }
+        qry.Clear(); 
+
+        if (stationid == "00592")
+        {
+            using (var con = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["LHR_Arival"].ConnectionString))
+            {
+                // LCL DLD AND PMCL           
+                //qry.Append("SELECT courier_id, SUBSTR(cn_number, 1, 2), COUNT(cn_number) FROM arival WHERE STATUS = 'DV' AND SUBSTR(cn_number,1,2) IN ('KI','LM') AND arvl_date BETWEEN @todate AND @fromdate AND ARVL_DEST = '" + stationid + "' GROUP BY courier_id, SUBSTR(cn_number, 1, 2);");
+                qry.Append("SELECT courier_id, SUBSTR(cn_number, 1, 2), COUNT(DISTINCT(CN_NUMBER)) cn_number FROM arival a WHERE a.STATUS = 'DV' AND SUBSTR(a.cn_number,1,2) IN ('KI','LM','LZ') AND a.arvl_date BETWEEN @todate AND @fromdate AND a.ARVL_DEST in ('" + stationid + "','04009') and a.cn_number not in (SELECT b.cn_number FROM book_dispatch b WHERE b.cn_number=a.cn_number and b.cour_id in ('00555','00972','00890')) GROUP BY courier_id, SUBSTR(cn_number, 1, 2)");
+
+
+                cmd.Connection = con;
+                cmd.CommandText = qry.ToString();
+                cmd.CommandTimeout = 300;
+                //cmd.Parameters.AddRange(_params.ToArray());
+                MySqlDataAdapter da = new MySqlDataAdapter(cmd);
+                DataTable dttemp = new DataTable();
+                da.Fill(dttemp);
+                Ds.Tables.Add(dttemp);
+
+                //  Ds.Tables.Add(DAL.ExecuteDataTable(con, CommandType.Text, qry.ToString(), _params.ToArray()));
+            }
+            qry.Clear(); 
+        }
+
+        DataRow[] drr = null;
+        DataRow[] emp_no = null;
+        foreach (DataRow dr in dt_emproutes.Rows)
+        {
+            dom_cash = 0;
+            dom_credit = 0;
+            local_cash = 0;
+            local_credit = 0;
+            dld = 0;
+            pmcl = 0;
+            INTL = 0;
+            Porter = 0;
+            COD = 0;
+            weight = 0;
+            r_weight = 0;
+
+            drr = Ds.Tables[0].Select("cour_id = '" + dr["RouteCode"] + "'");
+            if (drr.Count() > 0)
+            {
+                dom_cash = Convert.ToInt32(drr[0][1]);
+            }
+            drr = null;
+            drr = Ds.Tables[1].Select("cour_id = '" + dr["RouteCode"] + "'");
+            if (drr.Count() > 0)
+            {
+                dom_credit = Convert.ToInt32(drr[0][1]);
+            }
+            drr = null;
+            drr = Ds.Tables[2].Select("cour_id = '" + dr["RouteCode"] + "'");
+            if (drr.Count() > 0)
+            {
+                local_cash = Convert.ToInt32(drr[0][1]);
+            }
+            drr = null;
+            drr = Ds.Tables[3].Select("cour_id = '" + dr["RouteCode"] + "'");
+            if (drr.Count() > 0)
+            {
+                local_credit = Convert.ToInt32(drr[0][1]);
+            }
+
+
+            drr = null;
+            drr = Ds.Tables[4].Select("cour_id = '" + dr["RouteCode"] + "'");
+            if (drr.Count() > 0)
+            {
+                INTL = Convert.ToInt32(drr[0][1]);
+            }
+            drr = null;
+
+
+            if (dr["Porter"].ToString() == "Y")
+            {
+                drr = Ds.Tables[5].Select("cour_id = '" + dr["RouteCode"] + "'");
+                if (drr.Count() > 0)
+                {
+                    weight = Convert.ToInt32(drr[0][1]);
+                    if (weight > 3000)
+                    {
+                        r_weight = weight - 3000;
+                        weight = 3000;
+                    }
+                    Porter += Convert.ToInt32(weight * 0.40);
+                    Porter += Convert.ToInt32(r_weight * 0.20);
+                }
+                drr = null;
+            }
+            drr = null;
+
+            drr = Ds.Tables[6].Select("cour_id = '" + dr["RouteCode"] + "'");
+            if (drr.Count() > 0)
+            {
+                COD = Convert.ToInt32(drr[0][2]);
+            }
+            drr = null;
+
+            if (stationid == "00592")
+            {
+                drr = Ds.Tables[7].Select("courier_id = '" + dr["RouteCode"] + "'");
+                if (drr.Count() > 0)
+                {
+                    foreach (DataRow drt in drr)
+                    {
+                        if (drt[1].ToString() == "KI")
+                        {
+                            dld += Convert.ToInt32(drt[2]);
+                        }
+                        else
+                        {
+                            pmcl += Convert.ToInt32(drt[2]);
+                        }
+
+                    }
+                }
+                drr = null; 
+            }
+            emp_no = null;
+            if (dom_cash > 0 || dom_credit > 0 || local_cash > 0 || local_credit > 0 || dld > 0 || pmcl > 0 || INTL > 0 || Porter > 0 || COD > 0)
+            {
+                DataRow row = Data.NewRow();
+                //  emp_no = dt_emproutes.Select("RouteCode ='" + dr["cour_id"] + "'");
+                row["Year"] = ddlYear.SelectedValue;
+                row["Month"] = ddlMonth.SelectedValue;
+                row["citycode"] = dropDownCity.SelectedValue;
+                row["Cour_id"] = dr["RouteCode"].ToString();
+                row["emp_no"] = dr["Emp_No"].ToString();
+                row["DOM_CASH"] = dom_cash;
+                row["DOM_CREDIT"] = dom_credit;
+                row["LOCAL_CASH"] = local_cash;
+                row["LOCAL_CREDIT"] = local_credit;
+                row["LOCAL_DLD"] = dld;
+                row["PMCL"] = pmcl;
+                row["INTL"] = INTL;
+                row["Porter"] = Porter;
+                row["COD"] = COD;
+
+                Data.Rows.Add(row);
+            }
+
+
+        }
+
+        return Data;
+    }
+    protected void btnreset_Click(object sender, EventArgs e)
+    {
+        Response.Redirect(Request.RawUrl, false);
+        Context.ApplicationInstance.CompleteRequest();
+
+    }
+
+
+    protected void ddlYear_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        if (int.Parse(ddlYear.SelectedValue.Trim()) < StateHelper.workingdate.Year)
+        {
+            LCS.BindMonthDropDown(ddlMonth);
+        }
+        else
+        {
+            LCS.BindMonthDropDown(ddlMonth, StateHelper.workingdate.Month);
+        }
+
+    }
+    private void BindCityCombo()
+    {
+
+        using (var _connection = DAL.GetConnection())
+        {
+            var cities = LCS.GetCities(_connection, "001", StateHelper.userid, true);
+            if (cities != null)
+            {
+                dropDownCity.DataTextField = "FullName";
+                dropDownCity.DataValueField = "Code";
+                dropDownCity.DataSource = cities;
+                dropDownCity.DataBind();
+            }
+        }
+    }
+}

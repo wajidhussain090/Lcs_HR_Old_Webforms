@@ -1,0 +1,115 @@
+<?xml version="1.0" standalone="yes"?>
+<xs:schema id="EmployeeSalaries" xmlns="" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+  <xs:element name="EmployeeSalaries" msdata:IsDataSet="true" msdata:UseCurrentLocale="true">
+    <xs:complexType>
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="SalaryHeaders">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="YEAR" type="xs:int" minOccurs="0" />
+              <xs:element name="MONTH" type="xs:int" minOccurs="0" />
+              <xs:element name="Emp_No" type="xs:string" />
+              <xs:element name="emp_code" type="xs:string" minOccurs="0" />
+              <xs:element name="voucherno" type="xs:string" minOccurs="0" />
+              <xs:element name="NAME" type="xs:string" minOccurs="0" />
+              <xs:element name="APPOINT_DATE" type="xs:dateTime" minOccurs="0" />
+              <xs:element name="route" type="xs:string" minOccurs="0" />
+              <xs:element name="Dept" type="xs:string" minOccurs="0" />
+              <xs:element name="fullname" type="xs:string" minOccurs="0" />
+              <xs:element name="SalaryProcessedDate" type="xs:dateTime" minOccurs="0" />
+              <xs:element name="BasicSalary" type="xs:decimal" minOccurs="0" />
+              <xs:element name="WorkedDays" type="xs:int" minOccurs="0" />
+              <xs:element name="currentsalary" type="xs:decimal" minOccurs="0" />
+              <xs:element name="AbsentDays" type="xs:int" minOccurs="0" />
+              <xs:element name="RAbsentDays" type="xs:int" minOccurs="0" />
+              <xs:element name="Absent_amt" type="xs:decimal" minOccurs="0" />
+              <xs:element name="OT_Amount" type="xs:decimal" minOccurs="0" />
+              <xs:element name="PT_Amount" type="xs:decimal" minOccurs="0" />
+              <xs:element name="extra_hours" type="xs:decimal" minOccurs="0" />
+              <xs:element name="extra_hours_amt" type="xs:decimal" minOccurs="0" />
+              <xs:element name="extra_days" type="xs:decimal" minOccurs="0" />
+              <xs:element name="extra_days_amt" type="xs:decimal" minOccurs="0" />
+              <xs:element name="extra_fuel" type="xs:decimal" minOccurs="0" />
+              <xs:element name="extra_fuel_amt" type="xs:decimal" minOccurs="0" />
+              <xs:element name="extra_amount" type="xs:decimal" minOccurs="0" />
+              <xs:element name="Fuel_pday" type="xs:decimal" minOccurs="0" />
+              <xs:element name="Fuel_days" type="xs:int" minOccurs="0" />
+              <xs:element name="Fuel_Amount" type="xs:decimal" minOccurs="0" />
+              <xs:element name="CommAmount" type="xs:decimal" minOccurs="0" />
+              <xs:element name="Allowances" type="xs:decimal" minOccurs="0" />
+              <xs:element name="deductions" type="xs:decimal" minOccurs="0" />
+              <xs:element name="Loan" type="xs:decimal" minOccurs="0" />
+              <xs:element name="loan_balance" type="xs:decimal" minOccurs="0" />
+              <xs:element name="Advance" type="xs:decimal" minOccurs="0" />
+              <xs:element name="Tax" type="xs:decimal" minOccurs="0" />
+              <xs:element name="GrossPay" type="xs:decimal" minOccurs="0" />
+              <xs:element name="Total_Deduction" type="xs:decimal" minOccurs="0" />
+              <xs:element name="NetPay" type="xs:decimal" minOccurs="0" />
+              <xs:element name="CashPayment" type="xs:decimal" minOccurs="0" />
+              <xs:element name="amount_bank" type="xs:decimal" minOccurs="0" />
+              <xs:element name="amount_cash" type="xs:decimal" minOccurs="0" />
+              <xs:element name="payment_mode" type="xs:string" minOccurs="0" />
+              <xs:element name="Comments" type="xs:string" minOccurs="0" />
+              <xs:element name="status" type="xs:string" minOccurs="0" />
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="SalaryDetailsEarningsDeductions">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Year" type="xs:int" />
+              <xs:element name="Month" type="xs:int" />
+              <xs:element name="emp_no" type="xs:string" />
+              <xs:element name="Description" type="xs:string" />
+              <xs:element name="Amount" type="xs:decimal" minOccurs="0" />
+              <xs:element name="Deduction_Type" type="xs:string" />
+              <xs:element name="type" type="xs:string" />
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="SalaryDetailsCommissions">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Year" type="xs:int" />
+              <xs:element name="Month" type="xs:int" />
+              <xs:element name="emp_no" type="xs:string" />
+              <xs:element name="Description" type="xs:string" />
+              <xs:element name="Amount" type="xs:decimal" minOccurs="0" />
+              <xs:element name="Deduction_Type" type="xs:string" minOccurs="0" />
+              <xs:element name="type" type="xs:string" />
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:choice>
+    </xs:complexType>
+    <xs:unique name="Constraint1" msdata:PrimaryKey="true">
+      <xs:selector xpath=".//SalaryHeaders" />
+      <xs:field xpath="Emp_No" />
+    </xs:unique>
+    <xs:unique name="SalaryDetailsEarningsDeductions_Constraint1" msdata:ConstraintName="Constraint1" msdata:PrimaryKey="true">
+      <xs:selector xpath=".//SalaryDetailsEarningsDeductions" />
+      <xs:field xpath="emp_no" />
+      <xs:field xpath="Year" />
+      <xs:field xpath="Month" />
+      <xs:field xpath="Deduction_Type" />
+      <xs:field xpath="type" />
+      <xs:field xpath="Description" />
+    </xs:unique>
+    <xs:unique name="SalaryDetailsCommissions_Constraint1" msdata:ConstraintName="Constraint1" msdata:PrimaryKey="true">
+      <xs:selector xpath=".//SalaryDetailsCommissions" />
+      <xs:field xpath="emp_no" />
+      <xs:field xpath="Year" />
+      <xs:field xpath="Month" />
+      <xs:field xpath="type" />
+      <xs:field xpath="Description" />
+    </xs:unique>
+    <xs:keyref name="Relation2" refer="Constraint1">
+      <xs:selector xpath=".//SalaryDetailsCommissions" />
+      <xs:field xpath="emp_no" />
+    </xs:keyref>
+    <xs:keyref name="Relation1" refer="Constraint1">
+      <xs:selector xpath=".//SalaryDetailsEarningsDeductions" />
+      <xs:field xpath="emp_no" />
+    </xs:keyref>
+  </xs:element>
+</xs:schema>

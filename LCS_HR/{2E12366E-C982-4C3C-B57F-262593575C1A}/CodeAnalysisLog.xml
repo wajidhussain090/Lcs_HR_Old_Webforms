@@ -1,0 +1,1157 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml-stylesheet type="text/xsl" href="c:\program files (x86)\microsoft visual studio\2019\community\team tools\static analysis tools\fxcop\Xml\CodeAnalysisReport.xsl"?>
+<FxCopReport Version="16.0">
+ <Targets>
+  <Target Name="C:\Users\SF12\AppData\Local\Temp\tmpAEB.tmp.cadir\bin\App_Code.dll">
+   <Modules>
+    <Module Name="app_code.dll">
+     <Namespaces>
+      <Namespace Name="">
+       <Types>
+        <Type Name="AttendanceCalculator" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Messages>
+          <Message TypeName="ImplementIDisposableCorrectly" Category="Microsoft.Design" CheckId="CA1063" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="Breaking">
+           <Issue Name="ProvideDisposeBool" Certainty="95" Level="Error">Provide an overridable implementation of Dispose(bool) on 'AttendanceCalculator' or mark the type as sealed. A call to Dispose(false) should only clean up native resources. A call to Dispose(true) should clean up both managed and native resources.</Issue>
+          </Message>
+         </Messages>
+         <Members>
+          <Member Name="#Dispose()" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="ImplementIDisposableCorrectly" Category="Microsoft.Design" CheckId="CA1063" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="Breaking">
+             <Issue Name="DisposeImplementation" Certainty="95" Level="Error" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="AttendanceCalculator.cs" Line="2421">Modify 'AttendanceCalculator.Dispose()' so that it calls Dispose(true), then calls GC.SuppressFinalize on the current object instance ('this' or 'Me' in Visual Basic), and then returns.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#getEmpJoiningDate(System.String)" Kind="Method" Static="False" Accessibility="Private" ExternallyVisible="False">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="AttendanceCalculator.cs" Line="323">Object '_connection' can be disposed more than once in method 'AttendanceCalculator.getEmpJoiningDate(string)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 323</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="AttendanceCalculator.cs" Line="316">The query string passed to 'MySqlCommand.MySqlCommand(string, MySqlConnection)' in 'AttendanceCalculator.getEmpJoiningDate(string)' could contain the following variables 'empNo'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#getOffdayOfEmployee(System.String)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="AttendanceCalculator.cs" Line="345">Object '_connection' can be disposed more than once in method 'AttendanceCalculator.getOffdayOfEmployee(string)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 345</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="AttendanceCalculator.cs" Line="338">The query string passed to 'MySqlCommand.MySqlCommand(string, MySqlConnection)' in 'AttendanceCalculator.getOffdayOfEmployee(string)' could contain the following variables 'empNO'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+         </Members>
+        </Type>
+        <Type Name="CrystalReportsClass" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Messages>
+          <Message TypeName="ImplementIDisposableCorrectly" Category="Microsoft.Design" CheckId="CA1063" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="Breaking">
+           <Issue Name="ProvideDisposeBool" Certainty="95" Level="Error">Provide an overridable implementation of Dispose(bool) on 'CrystalReportsClass' or mark the type as sealed. A call to Dispose(false) should only clean up native resources. A call to Dispose(true) should clean up both managed and native resources.</Issue>
+          </Message>
+         </Messages>
+         <Members>
+          <Member Name="#Dispose()" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="ImplementIDisposableCorrectly" Category="Microsoft.Design" CheckId="CA1063" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="Breaking">
+             <Issue Name="DisposeImplementation" Certainty="95" Level="Error" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="CrystalReportsClass.cs" Line="411">Modify 'CrystalReportsClass.Dispose()' so that it calls Dispose(true), then calls GC.SuppressFinalize on the current object instance ('this' or 'Me' in Visual Basic), and then returns.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#PrintReport()" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="CrystalReportsClass.cs" Line="399">Object 'rpt' can be disposed more than once in method 'CrystalReportsClass.PrintReport()'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 399</Issue>
+            </Message>
+           </Messages>
+          </Member>
+         </Members>
+        </Type>
+        <Type Name="DAL" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Members>
+          <Member Name="#GetDataTableFromExcel(System.Byte[],System.Boolean)" Kind="Method" Static="True" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="DAL.cs" Line="320">Object 'stream' can be disposed more than once in method 'DAL.GetDataTableFromExcel(byte[], bool)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 320</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetDataTableFromExcel(System.String)" Kind="Method" Static="True" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="DAL.cs" Line="258">Object 'stream' can be disposed more than once in method 'DAL.GetDataTableFromExcel(string)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 258</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#PrepareCommand(MySql.Data.MySqlClient.MySqlCommand,MySql.Data.MySqlClient.MySqlConnection,MySql.Data.MySqlClient.MySqlTransaction,System.Data.CommandType,System.String,MySql.Data.MySqlClient.MySqlParameter[])" Kind="Method" Static="True" Accessibility="Private" ExternallyVisible="False">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="DAL.cs" Line="379">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'DAL.PrepareCommand(MySqlCommand, MySqlConnection, MySqlTransaction, CommandType, string, MySqlParameter[])' could contain the following variables 'commandText'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#ValidateDataSource(System.Data.DataSet,MySql.Data.MySqlClient.MySqlConnection)" Kind="Method" Static="True" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="DAL.cs" Line="134">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'DAL.ValidateDataSource(DataSet, MySqlConnection)' could contain the following variables '_excelDataTable.TableName'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+         </Members>
+        </Type>
+        <Type Name="DALParameterCache" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Members>
+          <Member Name="#DiscoverSpParameterSet(System.String,System.String,System.Boolean)" Kind="Method" Static="True" Accessibility="Private" ExternallyVisible="False">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="DAL.cs" Line="867">The query string passed to 'MySqlCommand.MySqlCommand(string, MySqlConnection)' in 'DALParameterCache.DiscoverSpParameterSet(string, string, bool)' could contain the following variables 'spName'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#MasterDetailEntry(System.Data.DataSet)" Kind="Method" Static="True" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="DAL.cs" Line="958">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'DALParameterCache.MasterDetailEntry(DataSet)' could contain the following variables 'dt.TableName', 'queryColumnsList', 'sqlVariableList'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+         </Members>
+        </Type>
+        <Type Name="DSReports" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Messages>
+          <Message TypeName="ImplementISerializableCorrectly" Category="Microsoft.Usage" CheckId="CA2240" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="NonBreaking">
+           <Issue Certainty="60" Level="Error">Add an implementation of GetObjectData to type 'DSReports'.</Issue>
+          </Message>
+         </Messages>
+        </Type>
+        <Type Name="DSReports+DTEMPAllownceAndDeductionDataTable" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Messages>
+          <Message TypeName="ImplementISerializableCorrectly" Category="Microsoft.Usage" CheckId="CA2240" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="NonBreaking">
+           <Issue Certainty="60" Level="Error">Add an implementation of GetObjectData to type 'DSReports.DTEMPAllownceAndDeductionDataTable'.</Issue>
+          </Message>
+         </Messages>
+        </Type>
+        <Type Name="DSReports+DTEMPDeductionDataTable" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Messages>
+          <Message TypeName="ImplementISerializableCorrectly" Category="Microsoft.Usage" CheckId="CA2240" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="NonBreaking">
+           <Issue Certainty="60" Level="Error">Add an implementation of GetObjectData to type 'DSReports.DTEMPDeductionDataTable'.</Issue>
+          </Message>
+         </Messages>
+        </Type>
+        <Type Name="DSReports+DTEmpGratuityReportDataTable" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Messages>
+          <Message TypeName="ImplementISerializableCorrectly" Category="Microsoft.Usage" CheckId="CA2240" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="NonBreaking">
+           <Issue Certainty="60" Level="Error">Add an implementation of GetObjectData to type 'DSReports.DTEmpGratuityReportDataTable'.</Issue>
+          </Message>
+         </Messages>
+        </Type>
+        <Type Name="DSReports+dtEmpLeavesStatusDataTable" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Messages>
+          <Message TypeName="ImplementISerializableCorrectly" Category="Microsoft.Usage" CheckId="CA2240" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="NonBreaking">
+           <Issue Certainty="60" Level="Error">Add an implementation of GetObjectData to type 'DSReports.dtEmpLeavesStatusDataTable'.</Issue>
+          </Message>
+         </Messages>
+        </Type>
+        <Type Name="DSReports+DtEmpListRouteCodeDataTable" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Messages>
+          <Message TypeName="ImplementISerializableCorrectly" Category="Microsoft.Usage" CheckId="CA2240" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="NonBreaking">
+           <Issue Certainty="60" Level="Error">Add an implementation of GetObjectData to type 'DSReports.DtEmpListRouteCodeDataTable'.</Issue>
+          </Message>
+         </Messages>
+        </Type>
+        <Type Name="DSReports+DtLateDeductionDataTable" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Messages>
+          <Message TypeName="ImplementISerializableCorrectly" Category="Microsoft.Usage" CheckId="CA2240" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="NonBreaking">
+           <Issue Certainty="60" Level="Error">Add an implementation of GetObjectData to type 'DSReports.DtLateDeductionDataTable'.</Issue>
+          </Message>
+         </Messages>
+        </Type>
+        <Type Name="DSReports+DtMonthlySalaryDetailDataTable" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Messages>
+          <Message TypeName="ImplementISerializableCorrectly" Category="Microsoft.Usage" CheckId="CA2240" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="NonBreaking">
+           <Issue Certainty="60" Level="Error">Add an implementation of GetObjectData to type 'DSReports.DtMonthlySalaryDetailDataTable'.</Issue>
+          </Message>
+         </Messages>
+        </Type>
+        <Type Name="DSReports+tblBonusDataTable" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Messages>
+          <Message TypeName="ImplementISerializableCorrectly" Category="Microsoft.Usage" CheckId="CA2240" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="NonBreaking">
+           <Issue Certainty="60" Level="Error">Add an implementation of GetObjectData to type 'DSReports.tblBonusDataTable'.</Issue>
+          </Message>
+         </Messages>
+        </Type>
+        <Type Name="DSReports+tblSalaryInWalletDataTable" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Messages>
+          <Message TypeName="ImplementISerializableCorrectly" Category="Microsoft.Usage" CheckId="CA2240" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="NonBreaking">
+           <Issue Certainty="60" Level="Error">Add an implementation of GetObjectData to type 'DSReports.tblSalaryInWalletDataTable'.</Issue>
+          </Message>
+         </Messages>
+        </Type>
+        <Type Name="ExcelExport" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Messages>
+          <Message TypeName="ImplementIDisposableCorrectly" Category="Microsoft.Design" CheckId="CA1063" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="Breaking">
+           <Issue Name="ProvideDisposeBool" Certainty="95" Level="Error">Provide an overridable implementation of Dispose(bool) on 'ExcelExport' or mark the type as sealed. A call to Dispose(false) should only clean up native resources. A call to Dispose(true) should clean up both managed and native resources.</Issue>
+          </Message>
+         </Messages>
+         <Members>
+          <Member Name="#Dispose()" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="ImplementIDisposableCorrectly" Category="Microsoft.Design" CheckId="CA1063" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="Breaking">
+             <Issue Name="DisposeImplementation" Certainty="95" Level="Error" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="ExcelExport.cs" Line="497">Modify 'ExcelExport.Dispose()' so that it calls Dispose(true), then calls GC.SuppressFinalize on the current object instance ('this' or 'Me' in Visual Basic), and then returns.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+         </Members>
+        </Type>
+        <Type Name="GLService" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Members>
+          <Member Name="#get_broad_category(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="527">Object 'con' can be disposed more than once in method 'GLService.get_broad_category(string, int)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 527</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="513">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.get_broad_category(string, int)' could contain the following variables 'prefixText', 'StateHelper.COALVL1', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#get_control_account(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="552">Object 'con' can be disposed more than once in method 'GLService.get_control_account(string, int)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 552</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="538">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.get_control_account(string, int)' could contain the following variables 'prefixText', 'StateHelper.COALVL1', 'StateHelper.COALVL2', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#get_Nature_of_account(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="502">Object 'con' can be disposed more than once in method 'GLService.get_Nature_of_account(string, int)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 502</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="488">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.get_Nature_of_account(string, int)' could contain the following variables 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#get_subcontrol_account(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="577">Object 'con' can be disposed more than once in method 'GLService.get_subcontrol_account(string, int)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 577</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="563">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.get_subcontrol_account(string, int)' could contain the following variables 'prefixText', 'StateHelper.COALVL1', 'StateHelper.COALVL2', 'StateHelper.COALVL3', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetActiveEmps(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="301">Object 'con' can be disposed more than once in method 'GLService.GetActiveEmps(string, int)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 301</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="287">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetActiveEmps(string, int)' could contain the following variables 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetAllowDeductions(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="835">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetAllowDeductions(string, int)' could contain the following variables 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetAllRoutes(System.String,System.Int32,System.String)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="911">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetAllRoutes(string, int, string)' could contain the following variables 'StateHelper.userid', 'contextKey', 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetAttandanceRule(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="314">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetAttandanceRule(string, int)' could contain the following variables 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetBranch(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="397">Object 'con' can be disposed more than once in method 'GLService.GetBranch(string, int)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 397</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="383">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetBranch(string, int)' could contain the following variables 'StateHelper.BankID', 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#Getcity(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="450">Object 'con' can be disposed more than once in method 'GLService.Getcity(string, int)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 450</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="437">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.Getcity(string, int)' could contain the following variables 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#Getcityuserwise(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="476">Object 'con' can be disposed more than once in method 'GLService.Getcityuserwise(string, int)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 476</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="463">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.Getcityuserwise(string, int)' could contain the following variables 'StateHelper.userid', 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#Getcoabankaccounts(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="708">Object 'con' can be disposed more than once in method 'GLService.Getcoabankaccounts(string, int)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 708</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="694">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.Getcoabankaccounts(string, int)' could contain the following variables 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetCommissions(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="965">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetCommissions(string, int)' could contain the following variables 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#getcompanyassets(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="371">Object 'con' can be disposed more than once in method 'GLService.getcompanyassets(string, int)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 371</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="357">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.getcompanyassets(string, int)' could contain the following variables 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetCostCenterCode(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="683">Object 'con' can be disposed more than once in method 'GLService.GetCostCenterCode(string, int)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 683</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="669">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetCostCenterCode(string, int)' could contain the following variables 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetCostCenterRegions(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="628">Object 'con' can be disposed more than once in method 'GLService.GetCostCenterRegions(string, int)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 628</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="614">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetCostCenterRegions(string, int)' could contain the following variables 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetCostCenterSubLocations(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="657">Object 'con' can be disposed more than once in method 'GLService.GetCostCenterSubLocations(string, int)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 657</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="643">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetCostCenterSubLocations(string, int)' could contain the following variables 'StateHelper.CostCenterRegionID', 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetCountry(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="59">Object 'con' can be disposed more than once in method 'GLService.GetCountry(string, int)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 59</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="45">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetCountry(string, int)' could contain the following variables 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetDepartments(System.String,System.Int32,System.String)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="777">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetDepartments(string, int, string)' could contain the following variables 'StateHelper.usercities', 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="782">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetDepartments(string, int, string)' could contain the following variables 'contextKey', 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#getemployee(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="88">Object 'con' can be disposed more than once in method 'GLService.getemployee(string, int)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 88</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="74">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.getemployee(string, int)' could contain the following variables 'StateHelper.usercities', 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#getemployeecitywise(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="128">Object 'con' can be disposed more than once in method 'GLService.getemployeecitywise(string, int)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 128</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="108">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.getemployeecitywise(string, int)' could contain the following variables 'StateHelper.usercities', 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#getemployeecitywisewithInactives(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="171">Object 'con' can be disposed more than once in method 'GLService.getemployeecitywisewithInactives(string, int)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 171</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="158">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.getemployeecitywisewithInactives(string, int)' could contain the following variables 'StateHelper.usercities', 'prefixText', 'count', 'StateHelper.usercities', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#getemployeecitywisewithroutes(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="237">Object 'con' can be disposed more than once in method 'GLService.getemployeecitywisewithroutes(string, int)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 237</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="219">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.getemployeecitywisewithroutes(string, int)' could contain the following variables 'StateHelper.usercities', 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetFixedAssets(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="760">Object 'con' can be disposed more than once in method 'GLService.GetFixedAssets(string, int)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 760</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="746">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetFixedAssets(string, int)' could contain the following variables 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetFuelTypes(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="810">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetFuelTypes(string, int)' could contain the following variables 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetGlCode(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="602">Object 'con' can be disposed more than once in method 'GLService.GetGlCode(string, int)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 602</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="588">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetGlCode(string, int)' could contain the following variables 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#getInactiveemployeecitywise(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="275">Object 'con' can be disposed more than once in method 'GLService.getInactiveemployeecitywise(string, int)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 275</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="256">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.getInactiveemployeecitywise(string, int)' could contain the following variables 'StateHelper.usercities', 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetJobs(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="859">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetJobs(string, int)' could contain the following variables 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetLeaveTypes(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="1039">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetLeaveTypes(string, int)' could contain the following variables 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetLeaveTypes(System.String,System.Int32,System.String)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="1069">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetLeaveTypes(string, int, string)' could contain the following variables 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="1075">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetLeaveTypes(string, int, string)' could contain the following variables 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="1081">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetLeaveTypes(string, int, string)' could contain the following variables 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetLoanDisbursed(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="1013">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetLoanDisbursed(string, int)' could contain the following variables 'StateHelper.userid', 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetLoanRequestsApproved(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="989">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetLoanRequestsApproved(string, int)' could contain the following variables 'StateHelper.userid', 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetLoans(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="885">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetLoans(string, int)' could contain the following variables 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetLocation(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="424">Object 'con' can be disposed more than once in method 'GLService.GetLocation(string, int)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 424</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="411">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetLocation(string, int)' could contain the following variables 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetRoutesByEmpno(System.String,System.Int32,System.String)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="936">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetRoutesByEmpno(string, int, string)' could contain the following variables 'contextKey', 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#getSettlementemployees(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="204">Object 'con' can be disposed more than once in method 'GLService.getSettlementemployees(string, int)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 204</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="183">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.getSettlementemployees(string, int)' could contain the following variables 'StateHelper.userid', 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetUsers(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="733">Object 'con' can be disposed more than once in method 'GLService.GetUsers(string, int)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 733</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="719">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.GetUsers(string, int)' could contain the following variables 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#MenuSearch(System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="GLService.cs" Line="1474">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'GLService.MenuSearch(string, int)' could contain the following variables 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+         </Members>
+        </Type>
+        <Type Name="LCS" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Members>
+          <Member Name="#Decrypt(System.String)" Kind="Method" Static="True" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="LCS.cs" Line="102">Object 'cs' can be disposed more than once in method 'LCS.Decrypt(string)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 102</Issue>
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="LCS.cs" Line="102">Object 'ms' can be disposed more than once in method 'LCS.Decrypt(string)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 102, 104</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#Encrypt(System.String)" Kind="Method" Static="True" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="LCS.cs" Line="75">Object 'cs' can be disposed more than once in method 'LCS.Encrypt(string)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 75</Issue>
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="LCS.cs" Line="75">Object 'ms' can be disposed more than once in method 'LCS.Encrypt(string)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 75, 77</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#Exists(System.Collections.Generic.IEnumerable`1&lt;System.Tuple`3&lt;System.String,System.String,System.String&gt;&gt;,MySql.Data.MySqlClient.MySqlConnection,MySql.Data.MySqlClient.MySqlParameter[])" Kind="Method" Static="True" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="LCS.cs" Line="1204">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'LCS.Exists(IEnumerable&lt;Tuple&lt;string, string, string&gt;&gt;, MySqlConnection, MySqlParameter[])' could contain the following variables 'sqlQuery'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetAdujustmentStatusMonthWise(System.String,System.Int32,System.Int32,MySql.Data.MySqlClient.MySqlConnection)" Kind="Method" Static="True" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Provide correct arguments to formatting methods" Category="Microsoft.Usage" CheckId="CA2241" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="MissingFormatItem" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="LCS.cs" Line="3871">Method 'LCS.GetAdujustmentStatusMonthWise(string, int, int, MySqlConnection)' calls 'string.Format(string, object)' and does not provide a format item for argument "1". The provided format string is: '"No shift has been defined for employee no (0)"'</Issue>
+             <Issue Name="MissingFormatItem" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="LCS.cs" Line="3876">Method 'LCS.GetAdujustmentStatusMonthWise(string, int, int, MySqlConnection)' calls 'string.Format(string, object)' and does not provide a format item for argument "1". The provided format string is: '"No shift has been defined for employee no (0)"'</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetAdujustmentStatusMonthWise(System.String,System.Int32,System.Int32,System.Data.DataTable,System.Data.DataTable,System.Collections.Generic.List`1&lt;System.Int32&gt;,MySql.Data.MySqlClient.MySqlConnection)" Kind="Method" Static="True" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Provide correct arguments to formatting methods" Category="Microsoft.Usage" CheckId="CA2241" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="MissingFormatItem" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="LCS.cs" Line="4118">Method 'LCS.GetAdujustmentStatusMonthWise(string, int, int, DataTable, DataTable, List&lt;int&gt;, MySqlConnection)' calls 'string.Format(string, object)' and does not provide a format item for argument "1". The provided format string is: '"No shift has been defined for employee no (0)"'</Issue>
+             <Issue Name="MissingFormatItem" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="LCS.cs" Line="4123">Method 'LCS.GetAdujustmentStatusMonthWise(string, int, int, DataTable, DataTable, List&lt;int&gt;, MySqlConnection)' calls 'string.Format(string, object)' and does not provide a format item for argument "1". The provided format string is: '"No shift has been defined for employee no (0)"'</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetAttendanceStatus(System.String,System.DateTime)" Kind="Method" Static="True" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Provide correct arguments to formatting methods" Category="Microsoft.Usage" CheckId="CA2241" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="MissingFormatItem" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="LCS.cs" Line="3107">Method 'LCS.GetAttendanceStatus(string, DateTime)' calls 'string.Format(string, object)' and does not provide a format item for argument "1". The provided format string is: '"No shift has been defined for employee no (0)"'</Issue>
+             <Issue Name="MissingFormatItem" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="LCS.cs" Line="3112">Method 'LCS.GetAttendanceStatus(string, DateTime)' calls 'string.Format(string, object)' and does not provide a format item for argument "1". The provided format string is: '"No shift has been defined for employee no (0)"'</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetAttendanceStatus(System.String,System.DateTime,MySql.Data.MySqlClient.MySqlConnection)" Kind="Method" Static="True" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Provide correct arguments to formatting methods" Category="Microsoft.Usage" CheckId="CA2241" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="MissingFormatItem" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="LCS.cs" Line="3479">Method 'LCS.GetAttendanceStatus(string, DateTime, MySqlConnection)' calls 'string.Format(string, object)' and does not provide a format item for argument "1". The provided format string is: '"No shift has been defined for employee no (0)"'</Issue>
+             <Issue Name="MissingFormatItem" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="LCS.cs" Line="3484">Method 'LCS.GetAttendanceStatus(string, DateTime, MySqlConnection)' calls 'string.Format(string, object)' and does not provide a format item for argument "1". The provided format string is: '"No shift has been defined for employee no (0)"'</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetCurrentSalary(MySql.Data.MySqlClient.MySqlConnection,System.String,System.Nullable`1&lt;System.DateTime&gt;,System.Decimal&amp;)" Kind="Method" Static="True" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="RethrowToPreserveStackDetails" Category="Microsoft.Usage" CheckId="CA2200" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="NonBreaking">
+             <Issue Certainty="95" Level="Error" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="LCS.cs" Line="2001">'LCS.GetCurrentSalary(MySqlConnection, string, DateTime?, out decimal)' rethrows a caught exception and specifies it explicitly as an argument. Use 'throw' without an argument instead, in order to preserve the stack location where the exception was initially raised.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetDataTableSchema(MySql.Data.MySqlClient.MySqlConnection,System.String[])" Kind="Method" Static="True" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="LCS.cs" Line="1227">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'LCS.GetDataTableSchema(MySqlConnection, params string[])' could contain the following variables 'tableNames[...]'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#GetDataTableSchemaWithConstraint(MySql.Data.MySqlClient.MySqlConnection,System.String,System.Boolean)" Kind="Method" Static="True" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="LCS.cs" Line="1250">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'LCS.GetDataTableSchemaWithConstraint(MySqlConnection, string, bool)' could contain the following variables 'tableName'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#MasterDetailEntry(System.Data.DataTable,MySql.Data.MySqlClient.MySqlConnection,System.String,System.String,System.Boolean)" Kind="Method" Static="True" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="LCS.cs" Line="5634">Object 'myCon' can be disposed more than once in method 'LCS.MasterDetailEntry(DataTable, MySqlConnection, string, string, bool)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 5634</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#ValidateDateTime(System.Data.DataTable,System.String)" Kind="Method" Static="True" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="RethrowToPreserveStackDetails" Category="Microsoft.Usage" CheckId="CA2200" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="NonBreaking">
+             <Issue Certainty="95" Level="Error" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="LCS.cs" Line="6319">'LCS.ValidateDateTime(DataTable, string)' rethrows a caught exception and specifies it explicitly as an argument. Use 'throw' without an argument instead, in order to preserve the stack location where the exception was initially raised.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#ValidteConnection(System.String)" Kind="Method" Static="True" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="LCS.cs" Line="2418">Object 'con' can be disposed more than once in method 'LCS.ValidteConnection(string)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 2418</Issue>
+            </Message>
+           </Messages>
+          </Member>
+         </Members>
+        </Type>
+        <Type Name="ReportsClass" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Messages>
+          <Message TypeName="ImplementIDisposableCorrectly" Category="Microsoft.Design" CheckId="CA1063" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="Breaking">
+           <Issue Name="ProvideDisposeBool" Certainty="95" Level="Error">Provide an overridable implementation of Dispose(bool) on 'ReportsClass' or mark the type as sealed. A call to Dispose(false) should only clean up native resources. A call to Dispose(true) should clean up both managed and native resources.</Issue>
+          </Message>
+         </Messages>
+         <Members>
+          <Member Name="#Dispose()" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="ImplementIDisposableCorrectly" Category="Microsoft.Design" CheckId="CA1063" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="Breaking">
+             <Issue Name="DisposeImplementation" Certainty="95" Level="Error" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="ReportsClass.cs" Line="580">Modify 'ReportsClass.Dispose()' so that it calls Dispose(true), then calls GC.SuppressFinalize on the current object instance ('this' or 'Me' in Visual Basic), and then returns.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#MainReport" Kind="Property" Static="False" Accessibility="Public" ExternallyVisible="True">
+           <Accessors>
+            <Accessor Name="#get_MainReport()" Kind="Method" Static="False" Accessibility="Public" ExternallyVisible="True">
+             <Messages>
+              <Message TypeName="DoNotRaiseExceptionsInUnexpectedLocations" Category="Microsoft.Design" CheckId="CA1065" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="Breaking">
+               <Issue Name="PropertyGetter" Certainty="90" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\App_Code" File="ReportsClass.cs" Line="214">'ReportsClass.MainReport.get()' creates an exception of type 'ArgumentNullException', an exception type that should not be raised in a property. If this exception instance might be raised, use a different exception type, convert this property into a method, or change this property's logic so that it no longer raises an exception.</Issue>
+              </Message>
+             </Messages>
+            </Accessor>
+           </Accessors>
+          </Member>
+         </Members>
+        </Type>
+       </Types>
+      </Namespace>
+     </Namespaces>
+    </Module>
+   </Modules>
+  </Target>
+  <Target Name="C:\Users\SF12\AppData\Local\Temp\tmpAEB.tmp.cadir\bin\App_global.asax.dll">
+   <Modules>
+    <Module Name="app_global.asax.dll">
+     <Namespaces>
+      <Namespace Name="ASP">
+       <Types>
+        <Type Name="global_asax" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Members>
+          <Member Name="#Application_PreRequestHandlerExecute(System.Object,System.EventArgs)" Kind="Method" Static="False" Accessibility="Family" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR" File="global.asax" Line="62">Object 'st' can be disposed more than once in method 'global_asax.Application_PreRequestHandlerExecute(object, EventArgs)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 62</Issue>
+            </Message>
+           </Messages>
+          </Member>
+         </Members>
+        </Type>
+       </Types>
+      </Namespace>
+     </Namespaces>
+    </Module>
+   </Modules>
+  </Target>
+  <Target Name="C:\Users\SF12\AppData\Local\Temp\tmpAEB.tmp.cadir\bin\App_Web_4h22n40u.dll">
+   <Modules>
+    <Module Name="app_web_4h22n40u.dll">
+     <Namespaces>
+      <Namespace Name="">
+       <Types>
+        <Type Name="Salaries_process" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Members>
+          <Member Name="#CreateJournalVouchers(MySql.Data.MySqlClient.MySqlConnection,System.String)" Kind="Method" Static="False" Accessibility="Family" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Transaction" File="Salaries_Process.aspx.cs" Line="3185">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'Salaries_process.CreateJournalVouchers(MySqlConnection, string)' could contain the following variables 'ConfigurationManager.AppSettings["GLCatlog"]'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#CreateVouchers(MySql.Data.MySqlClient.MySqlConnection)" Kind="Method" Static="False" Accessibility="Family" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Transaction" File="Salaries_Process.aspx.cs" Line="3051">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'Salaries_process.CreateVouchers(MySqlConnection)' could contain the following variables 'ConfigurationManager.AppSettings["GLCatlog"]'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+         </Members>
+        </Type>
+       </Types>
+      </Namespace>
+     </Namespaces>
+    </Module>
+   </Modules>
+  </Target>
+  <Target Name="C:\Users\SF12\AppData\Local\Temp\tmpAEB.tmp.cadir\bin\App_Web_abdn1c5q.dll">
+   <Modules>
+    <Module Name="app_web_abdn1c5q.dll">
+     <Namespaces>
+      <Namespace Name="">
+       <Types>
+        <Type Name="Salaries_Process_Emp_Wise" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Members>
+          <Member Name="#btnsave_Click(System.Object,System.EventArgs)" Kind="Method" Static="False" Accessibility="Family" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Transaction" File="Salaries_Process_Emp_Wise.aspx.cs" Line="999">Object 'con' can be disposed more than once in method 'Salaries_Process_Emp_Wise.btnsave_Click(object, EventArgs)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 999, 1008</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#CreateJournalVouchers(MySql.Data.MySqlClient.MySqlConnection,System.String)" Kind="Method" Static="False" Accessibility="Family" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Transaction" File="Salaries_Process_Emp_Wise.aspx.cs" Line="780">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'Salaries_Process_Emp_Wise.CreateJournalVouchers(MySqlConnection, string)' could contain the following variables 'ConfigurationManager.AppSettings["GLCatlog"]'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#CreateReversalVouchers(MySql.Data.MySqlClient.MySqlConnection,System.String,System.Int32)" Kind="Method" Static="False" Accessibility="Family" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Transaction" File="Salaries_Process_Emp_Wise.aspx.cs" Line="747">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'Salaries_Process_Emp_Wise.CreateReversalVouchers(MySqlConnection, string, int)' could contain the following variables 'ConfigurationManager.AppSettings["GLCatlog"]'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#DeleteRecordsFromGl(MySql.Data.MySqlClient.MySqlConnection,System.String)" Kind="Method" Static="False" Accessibility="Private" ExternallyVisible="False">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Transaction" File="Salaries_Process_Emp_Wise.aspx.cs" Line="641">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'Salaries_Process_Emp_Wise.DeleteRecordsFromGl(MySqlConnection, string)' could contain the following variables 'ConfigurationManager.AppSettings["GLCatlog"]'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Transaction" File="Salaries_Process_Emp_Wise.aspx.cs" Line="679">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'Salaries_Process_Emp_Wise.DeleteRecordsFromGl(MySqlConnection, string)' could contain the following variables 'ConfigurationManager.AppSettings["GLCatlog"]'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Transaction" File="Salaries_Process_Emp_Wise.aspx.cs" Line="692">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'Salaries_Process_Emp_Wise.DeleteRecordsFromGl(MySqlConnection, string)' could contain the following variables 'ConfigurationManager.AppSettings["GLCatlog"]'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Transaction" File="Salaries_Process_Emp_Wise.aspx.cs" Line="703">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'Salaries_Process_Emp_Wise.DeleteRecordsFromGl(MySqlConnection, string)' could contain the following variables 'ConfigurationManager.AppSettings["GLCatlog"]'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+         </Members>
+        </Type>
+       </Types>
+      </Namespace>
+     </Namespaces>
+    </Module>
+   </Modules>
+  </Target>
+  <Target Name="C:\Users\SF12\AppData\Local\Temp\tmpAEB.tmp.cadir\bin\App_Web_fksks1wa.dll">
+   <Modules>
+    <Module Name="app_web_fksks1wa.dll">
+     <Namespaces>
+      <Namespace Name="">
+       <Types>
+        <Type Name="Salaries_Process_Executive" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Members>
+          <Member Name="#CreateVouchers(MySql.Data.MySqlClient.MySqlConnection)" Kind="Method" Static="False" Accessibility="Family" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Transaction" File="Salaries_Process_Executive.aspx.cs" Line="2456">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'Salaries_Process_Executive.CreateVouchers(MySqlConnection)' could contain the following variables 'ConfigurationManager.AppSettings["GLCatlog"]'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+         </Members>
+        </Type>
+       </Types>
+      </Namespace>
+     </Namespaces>
+    </Module>
+   </Modules>
+  </Target>
+  <Target Name="C:\Users\SF12\AppData\Local\Temp\tmpAEB.tmp.cadir\bin\App_Web_lotxje4e.dll">
+   <Modules>
+    <Module Name="app_web_lotxje4e.dll">
+     <Namespaces>
+      <Namespace Name="">
+       <Types>
+        <Type Name="EmployeeAttendanceRe_Proccess" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Members>
+          <Member Name="#MasterDetailEntry(System.Data.DataTable)" Kind="Method" Static="True" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Transaction" File="EmployeeAttendanceRe_Proccess.aspx.cs" Line="309">Object 'myCon' can be disposed more than once in method 'EmployeeAttendanceRe_Proccess.MasterDetailEntry(DataTable)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 309</Issue>
+            </Message>
+           </Messages>
+          </Member>
+         </Members>
+        </Type>
+       </Types>
+      </Namespace>
+     </Namespaces>
+    </Module>
+   </Modules>
+  </Target>
+  <Target Name="C:\Users\SF12\AppData\Local\Temp\tmpAEB.tmp.cadir\bin\App_Web_pyugsqxa.dll">
+   <Modules>
+    <Module Name="app_web_pyugsqxa.dll">
+     <Namespaces>
+      <Namespace Name="">
+       <Types>
+        <Type Name="EmpLoanDet_rpt" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Members>
+          <Member Name="#GetLoanRequests(System.String,System.Int32)" Kind="Method" Static="True" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Reports" File="EmpLoanDet_rpt.aspx.cs" Line="777">Object 'con' can be disposed more than once in method 'EmpLoanDet_rpt.GetLoanRequests(string, int)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 777</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Reports" File="EmpLoanDet_rpt.aspx.cs" Line="759">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'EmpLoanDet_rpt.GetLoanRequests(string, int)' could contain the following variables 'StateHelper.userid', 'prefixText', 'count'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+         </Members>
+        </Type>
+       </Types>
+      </Namespace>
+     </Namespaces>
+    </Module>
+   </Modules>
+  </Target>
+  <Target Name="C:\Users\SF12\AppData\Local\Temp\tmpAEB.tmp.cadir\bin\App_Web_rivqwyts.dll">
+   <Modules>
+    <Module Name="app_web_rivqwyts.dll">
+     <Namespaces>
+      <Namespace Name="">
+       <Types>
+        <Type Name="SalaryTracking2" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Members>
+          <Member Name="#BindEmpGrid(MySql.Data.MySqlClient.MySqlConnection,System.String)" Kind="Method" Static="False" Accessibility="Private" ExternallyVisible="False">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Reports" File="Pay_Slips_view.aspx.cs" Line="246">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'SalaryTracking2.BindEmpGrid(MySqlConnection, string)' could contain the following variables 'sqlQuery'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+         </Members>
+        </Type>
+       </Types>
+      </Namespace>
+     </Namespaces>
+    </Module>
+   </Modules>
+  </Target>
+  <Target Name="C:\Users\SF12\AppData\Local\Temp\tmpAEB.tmp.cadir\bin\App_Web_s3xhuo0k.dll">
+   <Modules>
+    <Module Name="app_web_s3xhuo0k.dll">
+     <Namespaces>
+      <Namespace Name="">
+       <Types>
+        <Type Name="CompleteAttendenceAdjustment" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Members>
+          <Member Name="#btnupload_Click(System.Object,System.EventArgs)" Kind="Method" Static="False" Accessibility="Family" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Transaction" File="CompleteAttendenceAdjustment.aspx.cs" Line="281">Object 'con' can be disposed more than once in method 'CompleteAttendenceAdjustment.btnupload_Click(object, EventArgs)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 281</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#btnUploadAbsent_Click(System.Object,System.EventArgs)" Kind="Method" Static="False" Accessibility="Family" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Transaction" File="CompleteAttendenceAdjustment.aspx.cs" Line="401">Object 'con' can be disposed more than once in method 'CompleteAttendenceAdjustment.btnUploadAbsent_Click(object, EventArgs)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 401</Issue>
+            </Message>
+           </Messages>
+          </Member>
+         </Members>
+        </Type>
+        <Type Name="EmployeeAttendanceProccess" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Members>
+          <Member Name="#MasterDetailEntry(System.Data.DataTable)" Kind="Method" Static="True" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Transaction" File="EmployeeAttendanceProccess.aspx.cs" Line="282">Object 'myCon' can be disposed more than once in method 'EmployeeAttendanceProccess.MasterDetailEntry(DataTable)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 282</Issue>
+            </Message>
+           </Messages>
+          </Member>
+         </Members>
+        </Type>
+       </Types>
+      </Namespace>
+     </Namespaces>
+    </Module>
+   </Modules>
+  </Target>
+  <Target Name="C:\Users\SF12\AppData\Local\Temp\tmpAEB.tmp.cadir\bin\App_Web_uwpackl4.dll">
+   <Modules>
+    <Module Name="app_web_uwpackl4.dll">
+     <Namespaces>
+      <Namespace Name="">
+       <Types>
+        <Type Name="Reports_ReportViewer" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Members>
+          <Member Name="#BulkUpdateTable(MySql.Data.MySqlClient.MySqlConnection,System.String)" Kind="Method" Static="False" Accessibility="Private" ExternallyVisible="False">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Reports" File="ReportViewer.aspx.cs" Line="2345">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'Reports_ReportViewer.BulkUpdateTable(MySqlConnection, string)' could contain the following variables 'selectedAdvs'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+          <Member Name="#TransformResultSet(System.Data.DataTable,MySql.Data.MySqlClient.MySqlConnection)" Kind="Method" Static="False" Accessibility="Private" ExternallyVisible="False">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Reports" File="ReportViewer.aspx.cs" Line="800">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'Reports_ReportViewer.TransformResultSet(DataTable, MySqlConnection)' could contain the following variables 'this.rt.Year', 'this.rt.Month'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Reports" File="ReportViewer.aspx.cs" Line="891">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'Reports_ReportViewer.TransformResultSet(DataTable, MySqlConnection)' could contain the following variables 'this.rt.Year', 'this.rt.Month', 'base.ToString()', 'base.ToString()', 'this.rt.DeptID', 'this.rt.CityID', 'this.rt.empNO'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+         </Members>
+        </Type>
+       </Types>
+      </Namespace>
+     </Namespaces>
+    </Module>
+   </Modules>
+  </Target>
+  <Target Name="C:\Users\SF12\AppData\Local\Temp\tmpAEB.tmp.cadir\bin\App_Web_vos5vc1p.dll">
+   <Modules>
+    <Module Name="app_web_vos5vc1p.dll">
+     <Namespaces>
+      <Namespace Name="">
+       <Types>
+        <Type Name="BulkAbsentAdjustment" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Members>
+          <Member Name="#BindEmpLogsWithGrid()" Kind="Method" Static="False" Accessibility="Private" ExternallyVisible="False">
+           <Messages>
+            <Message TypeName="RethrowToPreserveStackDetails" Category="Microsoft.Usage" CheckId="CA2200" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="NonBreaking">
+             <Issue Certainty="95" Level="Error" Path="D:\Projects\LatestHR_Local\LCS_HR\Transaction" File="BulkAbsentAdjustment.aspx.cs" Line="521">'BulkAbsentAdjustment.BindEmpLogsWithGrid()' rethrows a caught exception and specifies it explicitly as an argument. Use 'throw' without an argument instead, in order to preserve the stack location where the exception was initially raised.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+         </Members>
+        </Type>
+       </Types>
+      </Namespace>
+     </Namespaces>
+    </Module>
+   </Modules>
+  </Target>
+  <Target Name="C:\Users\SF12\AppData\Local\Temp\tmpAEB.tmp.cadir\bin\App_Web_xvrabd5f.dll">
+   <Modules>
+    <Module Name="app_web_xvrabd5f.dll">
+     <Namespaces>
+      <Namespace Name="">
+       <Types>
+        <Type Name="ResultSetExporter" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Members>
+          <Member Name="#btnsave_Click(System.Object,System.EventArgs)" Kind="Method" Static="False" Accessibility="Family" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Support" File="ResultSetExporter.aspx.cs" Line="162">Object '_connection' can be disposed more than once in method 'ResultSetExporter.btnsave_Click(object, EventArgs)'. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 162</Issue>
+            </Message>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Support" File="ResultSetExporter.aspx.cs" Line="138">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'ResultSetExporter.btnsave_Click(object, EventArgs)' could contain the following variables 'sqlQuery'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Support" File="ResultSetExporter.aspx.cs" Line="155">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'ResultSetExporter.btnsave_Click(object, EventArgs)' could contain the following variables 'sqlQuery'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+         </Members>
+        </Type>
+       </Types>
+      </Namespace>
+     </Namespaces>
+    </Module>
+   </Modules>
+  </Target>
+  <Target Name="C:\Users\SF12\AppData\Local\Temp\tmpAEB.tmp.cadir\bin\App_Web_yhmn4n50.dll">
+   <Modules>
+    <Module Name="app_web_yhmn4n50.dll">
+     <Namespaces>
+      <Namespace Name="">
+       <Types>
+        <Type Name="_Default" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Members>
+          <Member Name="#GetChartData(System.String,System.String)" Kind="Method" Static="True" Accessibility="Public" ExternallyVisible="True">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Setup" File="CS.aspx.cs" Line="37">The query string passed to 'MySqlCommand.MySqlCommand(string)' in '_Default.GetChartData(string, string)' could contain the following variables 'Cityid', 'deptId'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+         </Members>
+        </Type>
+       </Types>
+      </Namespace>
+     </Namespaces>
+    </Module>
+   </Modules>
+  </Target>
+  <Target Name="C:\Users\SF12\AppData\Local\Temp\tmpAEB.tmp.cadir\bin\App_Web_z2a1inam.dll">
+   <Modules>
+    <Module Name="app_web_z2a1inam.dll">
+     <Namespaces>
+      <Namespace Name="">
+       <Types>
+        <Type Name="AdvanceSalaryVouchers" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Members>
+          <Member Name="#BulkUpdateTable(MySql.Data.MySqlClient.MySqlConnection,System.String)" Kind="Method" Static="False" Accessibility="Private" ExternallyVisible="False">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Reports" File="AdvanceSalaryVoucher.aspx.cs" Line="486">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'AdvanceSalaryVouchers.BulkUpdateTable(MySqlConnection, string)' could contain the following variables 'selectedAdvs'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+         </Members>
+        </Type>
+        <Type Name="Attendance" Kind="Class" Accessibility="Public" ExternallyVisible="True">
+         <Members>
+          <Member Name="#TransformResultSet(System.Data.DataTable,MySql.Data.MySqlClient.MySqlConnection)" Kind="Method" Static="False" Accessibility="Private" ExternallyVisible="False">
+           <Messages>
+            <Message TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100" Status="Active" Created="2022-12-26 10:27:39Z" FixCategory="DependsOnFix">
+             <Issue Name="WithNonLiterals" Certainty="75" Level="Warning" Path="D:\Projects\LatestHR_Local\LCS_HR\Reports" File="Attendance.aspx.cs" Line="460">The query string passed to 'MySqlCommand.CommandText.set(string)' in 'Attendance.TransformResultSet(DataTable, MySqlConnection)' could contain the following variables 'this.year', 'this.month', 'base.ToString()', 'base.ToString()', 'this.txtempcode.Text', 'this.ddldept.SelectedValue'. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Issue>
+            </Message>
+           </Messages>
+          </Member>
+         </Members>
+        </Type>
+       </Types>
+      </Namespace>
+     </Namespaces>
+    </Module>
+   </Modules>
+  </Target>
+ </Targets>
+ <Rules>
+  <Rule TypeName="Do not dispose objects multiple times" Category="Microsoft.Usage" CheckId="CA2202">
+   <Name>Do not dispose objects multiple times</Name>
+   <Description>A correctly implemented Dispose method can be called multiple times without throwing an exception. However, this is not guaranteed and to avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.</Description>
+   <Resolution Name="Default">Object {0} can be disposed more than once in method {1}. To avoid generating a System.ObjectDisposedException you should not call Dispose more than one time on an object.: Lines: 162</Resolution>
+   <Owner>RuleOwner</Owner>
+   <Url>http://msdn.microsoft.com/library/ms182334.aspx</Url>
+   <Email />
+   <MessageLevel Certainty="75">Warning</MessageLevel>
+   <File Name="dataflowrules.dll" Version="16.0.0.0" />
+  </Rule>
+  <Rule TypeName="DoNotRaiseExceptionsInUnexpectedLocations" Category="Microsoft.Design" CheckId="CA1065">
+   <Name>Do not raise exceptions in unexpected locations</Name>
+   <Description>Do not explicitly raise exceptions from unexpected locations. There are some methods, such as Equals and GetHashCode, which users do not expect to raise exceptions. Therefore calls to these methods are not commonly wrapped in try catch blocks.</Description>
+   <Resolution Name="PropertyGetter">{0} creates an exception of type {1}, an exception type that should not be raised in a property. If this exception instance might be raised, use a different exception type, convert this property into a method, or change this property's logic so that it no longer raises an exception.</Resolution>
+   <Owner />
+   <Url>http://msdn.microsoft.com/library/bb386039.aspx</Url>
+   <Email>[none]</Email>
+   <MessageLevel Certainty="90">Error, Warning</MessageLevel>
+   <File Name="designrules.dll" Version="16.0.0.0" />
+  </Rule>
+  <Rule TypeName="ImplementIDisposableCorrectly" Category="Microsoft.Design" CheckId="CA1063">
+   <Name>Implement IDisposable correctly</Name>
+   <Description>All IDisposable types should implement the Dispose pattern correctly.</Description>
+   <Resolution Name="DisposeImplementation">Modify {0} so that it calls Dispose(true), then calls GC.SuppressFinalize on the current object instance ('this' or 'Me' in Visual Basic), and then returns.</Resolution>
+   <Resolution Name="ProvideDisposeBool">Provide an overridable implementation of Dispose(bool) on {0} or mark the type as sealed. A call to Dispose(false) should only clean up native resources. A call to Dispose(true) should clean up both managed and native resources.</Resolution>
+   <Owner />
+   <Url>http://msdn.microsoft.com/library/ms244737.aspx</Url>
+   <Email>[none]</Email>
+   <MessageLevel Certainty="95">Error</MessageLevel>
+   <File Name="designrules.dll" Version="16.0.0.0" />
+  </Rule>
+  <Rule TypeName="ImplementISerializableCorrectly" Category="Microsoft.Usage" CheckId="CA2240">
+   <Name>Implement ISerializable correctly</Name>
+   <Description>If a type is assignable to ISerializable, it should implement GetObjectData. For unsealed types, the GetObjectData method should be callable and overridable by derived types.</Description>
+   <Resolution Name="Default">Add an implementation of GetObjectData to type {0}.</Resolution>
+   <Owner />
+   <Url>http://msdn.microsoft.com/library/ms182342.aspx</Url>
+   <Email>[none]</Email>
+   <MessageLevel Certainty="60">Error</MessageLevel>
+   <File Name="usagerules.dll" Version="16.0.0.0" />
+  </Rule>
+  <Rule TypeName="Provide correct arguments to formatting methods" Category="Microsoft.Usage" CheckId="CA2241">
+   <Name>Provide correct arguments to formatting methods</Name>
+   <Description>Provide the correct number of arguments to String.Format calls.</Description>
+   <Resolution Name="MissingFormatItem">Method {0} calls {1} and does not provide a format item for argument {2}. The provided format string is: '{3}'</Resolution>
+   <Owner>RuleOwner</Owner>
+   <Url>http://msdn.microsoft.com/library/ms182361.aspx</Url>
+   <Email />
+   <MessageLevel Certainty="75">Warning</MessageLevel>
+   <File Name="dataflowrules.dll" Version="16.0.0.0" />
+  </Rule>
+  <Rule TypeName="RethrowToPreserveStackDetails" Category="Microsoft.Usage" CheckId="CA2200">
+   <Name>Rethrow to preserve stack details</Name>
+   <Description>Use the IL rethrow instruction to preserve original stack details when re-raising a caught exception.</Description>
+   <Resolution Name="Default">{0} rethrows a caught exception and specifies it explicitly as an argument. Use 'throw' without an argument instead, in order to preserve the stack location where the exception was initially raised.</Resolution>
+   <Owner />
+   <Url>http://msdn.microsoft.com/library/ms182363.aspx</Url>
+   <Email>[none]</Email>
+   <MessageLevel Certainty="95">Error</MessageLevel>
+   <File Name="usagerules.dll" Version="16.0.0.0" />
+  </Rule>
+  <Rule TypeName="Review SQL queries for security vulnerabilities" Category="Microsoft.Security" CheckId="CA2100">
+   <Name>Review SQL queries for security vulnerabilities</Name>
+   <Description>A SQL command string built from user input is vulnerable to SQL injection attacks. Microsoft SQL Server and other database servers support stored procedures and parameterized SQL queries, which reduce the risk of injection attacks.</Description>
+   <Resolution Name="WithNonLiterals">The query string passed to {0} in {1} could contain the following variables {2}. If any of these variables could come from user input, consider using a stored procedure or a parameterized SQL query instead of building the query with string concatenations.</Resolution>
+   <Owner>RuleOwner</Owner>
+   <Url>http://msdn.microsoft.com/library/ms182310.aspx</Url>
+   <Email />
+   <MessageLevel Certainty="75">Warning</MessageLevel>
+   <File Name="dataflowrules.dll" Version="16.0.0.0" />
+  </Rule>
+ </Rules>
+ <Localized>
+  <String Key="Category">Category</String>
+  <String Key="Certainty">Certainty</String>
+  <String Key="CollapseAll">Collapse All</String>
+  <String Key="CheckId">Check Id</String>
+  <String Key="Error">Error</String>
+  <String Key="Errors">error(s)</String>
+  <String Key="ExpandAll">Expand All</String>
+  <String Key="Help">Help</String>
+  <String Key="Line">Line</String>
+  <String Key="Messages">message(s)</String>
+  <String Key="LocationNotStoredInPdb">[Location not stored in Pdb]</String>
+  <String Key="Project">Project</String>
+  <String Key="Resolution">Resolution</String>
+  <String Key="Rule">Rule</String>
+  <String Key="RuleFile">Rule File</String>
+  <String Key="RuleDescription">Rule Description</String>
+  <String Key="Source">Source</String>
+  <String Key="Status">Status</String>
+  <String Key="Target">Target</String>
+  <String Key="Warning">Warning</String>
+  <String Key="Warnings">warning(s)</String>
+  <String Key="ReportTitle">Code Analysis Report</String>
+ </Localized>
+</FxCopReport>

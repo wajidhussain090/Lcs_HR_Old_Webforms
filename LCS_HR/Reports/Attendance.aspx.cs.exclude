@@ -1,0 +1,1246 @@
+﻿using System;
+using System.Data;
+using System.Collections.Generic;
+using System.Linq;
+using System.Web.UI;
+using System.Web.UI.WebControls;
+using MySql.Data.MySqlClient;
+using System.IO;
+
+
+public partial class Attendance_rpt : Page
+{
+    private DataTable _Holidays;
+    private List<int> _HolidaysList = new List<int>();
+    private int totalMonthHolidays;
+    private List<int> _workingDays = new List<int>();
+    private List<int> _sundays = new List<int>();
+
+    private string _InTime = "";
+    private string _OutTime = "";
+    private string _ShiftName = "";
+    private int year;
+    private int month;
+
+    string page_id = "";
+    protected void Page_PreInit(object sender, EventArgs e)
+    {
+        Label title = (Label)Master.FindControl("_pageTitle");
+        title.Text = "Attendance Report";
+        DataRow dr = LCS.checkrights("004", "001", "006");page_id = "004001006";
+        if (dr != null)
+        {
+            StateHelper.Insert = dr[0].ToString();
+            StateHelper.Update = dr[1].ToString();
+            StateHelper.Delete = dr[2].ToString();
+        }
+        else
+        {
+            Response.Redirect("~/home.aspx", false);
+            Context.ApplicationInstance.CompleteRequest();
+        }
+    }
+    #region Common Function
+
+
+    protected void message(string msg, bool error)
+    {
+        string color = "";
+        if (error)
+        {
+            color = "error";
+            pnlmessage.InnerHtml = "<div class='" + color + "'><div class='message-box-wrap'><strong>Error! </strong>" + msg + "</div></div>";
+        }
+        else
+        {
+            color = "success";
+            pnlmessage.InnerHtml = "<div class='" + color + "'><div class='message-box-wrap'><strong>Success! </strong>" + msg + "</div></div>";
+        }
+        pnlmessage.Visible = true;
+    }
+    protected void buttonscheck()
+    {
+        btnUpload.Enabled = false;
+        btnupdate.Enabled = false;
+        btndelete.Enabled = false;
+        if (ModeUpdate.Value == "0")
+        {
+            btnUpload.Enabled = true;
+        }
+        else
+        {
+            btnupdate.Enabled = true;
+            btndelete.Enabled = true;
+        }
+    }
+
+    #endregion
+    protected void Page_Load(object sender, EventArgs e)
+    {
+        if (Session["userid"] != null)
+        {
+            pnlmessage.Visible = false;
+            try
+            {
+                if (!IsPostBack)
+                {
+
+                    GetData();
+                    buttonscheck();
+                    bindCombo(ddldept);
+                    dept_CheckedChanged(null, null);
+
+
+                }
+
+            }
+            catch (ArgumentException ex)
+            {
+
+                message(ex.Message, true);
+            }
+            catch (MySqlException ex)
+            {
+                ErrorLogger.LogError(ex);
+                message("Database Error", true);
+            }
+            catch (Exception ex)
+            {
+                ErrorLogger.LogError(ex);
+                message("Unknown Error", true);
+            }
+        }
+        else
+        {
+            string redirectPath = LCS.GetRedirectUrl("~/login.aspx", Request);
+            Session.Abandon();
+            Response.Redirect(redirectPath, false);
+            Context.ApplicationInstance.CompleteRequest();
+        }
+
+
+
+    }
+
+
+
+
+    private void GetData()
+    {
+        LCS.BindYearDropDown(ddlYear);
+        LCS.BindMonthDropDown(ddlMonth, StateHelper.workingdate.Month);
+
+    }
+
+    private DataTable FetchAttandanceData(MySqlConnection con)
+    {
+
+        /* 1)Department wise
+         *   OR
+         * 2)Employee wise
+         */
+        DataTable _attandanceData = new DataTable();
+
+        string sqlQuery = "";
+        List<MySqlParameter> _params = new List<MySqlParameter>(){
+        
+        new MySqlParameter("@year",int.Parse(ddlYear.SelectedValue)),
+        new MySqlParameter("@month",int.Parse(ddlMonth.SelectedValue))
+
+        };
+
+        if (rbEmployeeWise.Checked)
+        {
+            sqlQuery = @"SELECT 
+    per.emp_no,
+    per.Name,
+  (SELECT shitDet.ShiftCode FROM hr_employeeshifttimings shitDet WHERE  shitDet.FromDate<=@currntDate AND shitDet.Emp_No=per.emp_no ORDER BY shitDet.ID DESC LIMIT 1)ShiftCode
+FROM hr_employeepersonaldetail per 
+WHERE per.emp_no=@emp_no and per.EMP_STATUS='A';";
+            _params.Add(new MySqlParameter("@emp_no", txtempcode.Text.Trim()));
+            _params.Add(new MySqlParameter("@currntDate", new DateTime(year, month, DateTime.DaysInMonth(year, month))));
+        }
+        else
+        {
+            sqlQuery = @"
+SELECT 
+    per.emp_no,
+    per.Name,
+  (SELECT shitDet.ShiftCode FROM hr_employeeshifttimings shitDet
+WHERE  shitDet.FromDate<=@currntDate AND shitDet.Emp_No=per.EMP_NO
+ORDER BY shitDet.ID DESC LIMIT 1)ShiftCode
+FROM
+    hr_employeepersonaldetail per
+        INNER JOIN
+        hr_employeedepartmentdetails dep ON per.EMP_NO = dep.Emp_No
+    WHERE
+        dep.todate IS NULL AND DeptCode = @deptCode and per.EMP_STATUS='A' AND per.APPOINT_DATE <=@currntDate;";
+
+            _params.Add(new MySqlParameter("@deptCode", ddldept.SelectedValue.Trim()));
+            _params.Add(new MySqlParameter("@currntDate", new DateTime(year, month, DateTime.DaysInMonth(year, month))));
+                ;
+        }
+
+        try
+        {
+            _attandanceData = DAL.ExecuteDataTable(con, CommandType.Text, sqlQuery, _params.ToArray());
+            if (_attandanceData != null && _attandanceData.Rows.Count > 0)
+            {
+                foreach (DataRow dr in _attandanceData.Rows)
+                {
+                    if (string.IsNullOrEmpty(dr["ShiftCode"].ToString()))
+                    {
+                        throw new ArgumentException(string.Format("Shift not define of {0} - {1}", dr["name"], dr["emp_no"]));
+                    }
+                }
+                _attandanceData = ProcessAttendencelog(con, _attandanceData);
+            }
+            else
+            {
+                throw new ArgumentException("No data found in selected month.");
+            }
+        }
+        catch (MySqlException)
+        {
+
+            throw new ArgumentException("Make sure Shift timings have been defined for all employees.");
+        }
+
+        return _attandanceData;
+    }
+    private void processAdjustments(DataTable _adjustmentData, string emp_no, out int adjustmentRuleAbsents, out int adjustmentAbsent)
+    {
+        adjustmentRuleAbsents = 0;
+        adjustmentAbsent = 0;
+        if (_adjustmentData != null)
+        {
+            if (_adjustmentData.Rows.Count > 0)
+            {
+                var enumData = _adjustmentData.AsEnumerable();
+                var enumDataByEmpNo = enumData.Where(a => a.Field<string>("emp_no").Equals(emp_no, StringComparison.InvariantCultureIgnoreCase));
+                if (enumDataByEmpNo != null)
+                {
+                    if (enumDataByEmpNo.IsAny())
+                    {
+                        var filterdByType = enumDataByEmpNo
+                            .Where(a => a.Field<string>("adjustmentType").Equals("A", StringComparison.InvariantCultureIgnoreCase) || a.Field<string>("adjustmentType").Equals("RA", StringComparison.InvariantCultureIgnoreCase))
+                            .GroupBy(a => a.Field<string>("adjustmentType"));
+                        if (filterdByType != null)
+                        {
+                            if (filterdByType.IsAny())
+                            {
+                                foreach (var type in filterdByType)
+                                {
+                                    if (type.Key.Equals("A", StringComparison.InvariantCultureIgnoreCase))
+                                    {
+                                        adjustmentAbsent = type.Count();
+                                    }
+                                    else
+                                    {
+                                        adjustmentRuleAbsents = type.Count();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    private int processConsecutiveLates(DataRow dr, string requireField, int seriesLenght)
+    {
+        int count = 0;
+
+        if (dr != null)
+        {
+
+            var columnNames = dr.Table.Columns
+                    .OfType<DataColumn>()
+                    .Where(a => a.ColumnName.EndsWith("_3"));//checking for intime
+            DataTable dt = dr.Table.Clone();
+            dt.PrimaryKey = new DataColumn[] { dt.Columns[0] };
+            dt.Rows.Add(dr.ItemArray);
+
+            DataView dv = new DataView(dt);
+
+            var dtWithFilteredColumns = dv.ToTable(false, columnNames
+                .Select(a => a.ColumnName)
+                .ToArray());//Filterting on CheckIn Columns i-3 endsWith _3
+
+            // dtWithFilteredColumns.PrimaryKey = new DataColumn[] { dtWithFilteredColumns.Columns[0] };//Defining PrimaryKey
+
+            var filteredList = dtWithFilteredColumns.AsEnumerable()
+                .Select(a => a.ItemArray.Select(b => b.ToString()))
+                .FirstOrDefault();//Filtering DAtatable for CheckIn Columns
+
+            if (filteredList != null)
+            {
+                if (filteredList.Count() > 0)
+                {
+                    var refilteredList = filteredList.ToList().GetRange(0, DateTime.DaysInMonth(int.Parse(ddlYear.SelectedValue), int.Parse(ddlMonth.SelectedValue)));
+                    for (int loopCounter = 0; loopCounter <= refilteredList.Count - seriesLenght; )
+                    {
+                        if (loopCounter + seriesLenght <= refilteredList.Count)
+                        {
+                            var consecutiveList = refilteredList.GetRange(loopCounter, seriesLenght);
+                            if (consecutiveList.TrueForAll(a => a.Trim().Equals(requireField.Trim(), StringComparison.InvariantCultureIgnoreCase)))
+                            {
+                                count++;
+                                loopCounter += seriesLenght;
+                                continue;
+
+                            }
+                        }
+                        else
+                        {
+                            break;
+                        }
+
+                        loopCounter++;
+                    }
+                }
+
+            }
+
+            return count;
+        }
+
+        return count;
+    }
+    private void ProcessAbsetnts(DataRow newDataRow, List<int> daysWorkedList)
+    {
+        var daysinMonth = Enumerable.Range(1, DateTime.DaysInMonth(int.Parse(ddlYear.SelectedValue), int.Parse(ddlMonth.SelectedValue)));
+        var daysExcludingSundays = LCS.GetListOfDays(int.Parse(ddlYear.SelectedValue), int.Parse(ddlMonth.SelectedValue), DayOfWeek.Sunday);
+        var absentDays = daysinMonth.Except(daysWorkedList).Except(_HolidaysList).Except(daysExcludingSundays);
+        if (absentDays != null)
+        {
+            if (absentDays.Count() > 0)
+            {
+                foreach (var absetnDay in absentDays)
+                {
+                    newDataRow[absetnDay + "_3"] = "A";
+                    newDataRow[absetnDay + "_4"] = "A";
+                }
+            }
+        }
+
+    }
+    private void ProcessRecords(DataSet _attandanceDataTable, DataTable _FetchedData, MySqlConnection con)
+    {
+
+        if (_FetchedData != null)
+        {
+            if (_FetchedData.Rows.Count > 0)
+            {
+                var enumerableData = _FetchedData.AsEnumerable();
+                var filterdDataByID = enumerableData.GroupBy(a => a.Field<string>("emp_no"));
+
+                if (filterdDataByID.IsAny())
+                {
+
+                    foreach (var record in filterdDataByID)
+                    {
+                        TimeSpan? Start_Time = null;
+                        TimeSpan? End_Time = null;
+                        TimeSpan? Grace_Time_IN = null;
+                        TimeSpan? Grace_Time_OUT = null;
+                        TimeSpan? Begin_IN = null;
+                        TimeSpan? End_IN = null;
+                        TimeSpan? Begin_OUT = null;
+                        TimeSpan? End_OUT = null;
+                        TimeSpan? OT_Start_Time = null;
+
+                        var userShiftInfo = _attandanceDataTable.Tables["hr_shiftdetails"]
+                            .AsEnumerable()
+                            .Where(
+                                    a => a.Field<string>("code").Equals(record.FirstOrDefault().Field<string>("ShiftCode"), StringComparison.InvariantCultureIgnoreCase)
+                                  )
+                            .SingleOrDefault();
+
+                        if (userShiftInfo != null)
+                        {
+                            if (string.IsNullOrEmpty(_ShiftName))
+                            {
+                                _ShiftName = userShiftInfo.Field<string>("Name");
+                            }
+                            if (!userShiftInfo.IsNull("Start_Time"))
+                            {
+
+                                Start_Time = (TimeSpan?)userShiftInfo.Field<TimeSpan>("Start_Time");
+                                if (string.IsNullOrEmpty(_InTime))
+                                {
+                                    _InTime = Start_Time.Value.ToString(@"hh\:mm");
+                                }
+                            }
+                            if (!userShiftInfo.IsNull("End_Time"))
+                            {
+
+                                End_Time = (TimeSpan?)userShiftInfo.Field<TimeSpan>("End_Time");
+                                if (string.IsNullOrEmpty(_OutTime))
+                                {
+                                    _OutTime = End_Time.Value.ToString(@"hh\:mm");
+                                }
+
+                            }
+                            if (!userShiftInfo.IsNull("Grace_Time_IN"))
+                            {
+
+                                Grace_Time_IN = (TimeSpan?)userShiftInfo.Field<TimeSpan>("Grace_Time_IN");
+
+                            }
+                            if (!userShiftInfo.IsNull("Grace_Time_OUT"))
+                            {
+
+                                Grace_Time_OUT = (TimeSpan?)userShiftInfo.Field<TimeSpan>("Grace_Time_OUT");
+
+                            }
+
+                            if (!userShiftInfo.IsNull("Begin_IN"))
+                            {
+                                Begin_IN = (TimeSpan?)userShiftInfo.Field<TimeSpan>("Begin_IN");
+                            }
+
+                            if (!userShiftInfo.IsNull("End_IN"))
+                            {
+                                End_IN = (TimeSpan?)userShiftInfo.Field<TimeSpan>("End_IN");
+                            }
+
+                            if (!userShiftInfo.IsNull("Begin_OUT"))
+                            {
+                                Begin_OUT = (TimeSpan?)userShiftInfo.Field<TimeSpan>("Begin_OUT");
+                            }
+
+                            if (!userShiftInfo.IsNull("End_OUT"))
+                            {
+                                End_OUT = (TimeSpan?)userShiftInfo.Field<TimeSpan>("End_OUT");
+                            }
+
+                            if (!userShiftInfo.IsNull("OT_Start_Time"))
+                            {
+                                OT_Start_Time = (TimeSpan?)userShiftInfo.Field<TimeSpan>("OT_Start_Time");
+                            }
+                        }
+                        else
+                        {
+                            throw new ArgumentException(string.Format("No Shift has been  defined for employee {0}", record.Key));
+                        }
+
+                        int daysWorked = 0;
+                        int late = 0;
+                        int notOut = 0;
+                        int early = 0;
+                        int ruleAbsents = 0;
+                        int consecutiveLates = 0;
+                        int adjustmentLate = 0;
+                        int adjustmentAbsent = 0;
+                        List<int> daysWorkedList = new List<int>();
+                        var newDataRow = _attandanceDataTable.Tables["rptTable"].NewRow();
+                        newDataRow["emp_no"] = record.Key;
+                        newDataRow["Name"] = record.FirstOrDefault()["Name"].ToString();
+
+                        //record.Count() > 1 &&
+                        if ((record.FirstOrDefault()["CHECKTIME"] !=DBNull.Value))
+                        {
+                            var filterByDay = from t in record
+                                              group t by new DateTime(t.Field<DateTime>("CHECKTIME").Year, t.Field<DateTime>("CHECKTIME").Month, t.Field<DateTime>("CHECKTIME").Day) into g
+                                              select g;
+
+
+                            foreach (var day in filterByDay)
+                            {
+                                if (day.IsAny())
+                                {
+
+                                    daysWorked++;
+                                    daysWorkedList.Add(day.ToArray()[0].Field<DateTime>("CHECKTIME").Day);
+                                    _workingDays.Add(day.ToArray()[0].Field<DateTime>("CHECKTIME").Day);
+                                    if (day.Count() == 2)
+                                    {
+                                        var daylist = day.ToArray();
+                                        DateTime _inTime = daylist[0].Field<DateTime>("CHECKTIME");
+
+                                        DateTime _outTime = daylist[1].Field<DateTime>("CHECKTIME");
+                                        newDataRow[_inTime.Day + "_" + "1"] = _inTime.TimeOfDay.ToString(@"hh\:mm");
+                                        newDataRow[_outTime.Day + "_" + "2"] = _outTime.TimeOfDay.ToString(@"hh\:mm");
+
+
+                                        /* Checking for In */
+
+                                        if (_inTime.TimeOfDay <= End_IN && _inTime.TimeOfDay >= Begin_IN)
+                                        {
+                                            if ((Start_Time + Grace_Time_IN) < _inTime.TimeOfDay)
+                                            {
+                                                late++;
+                                                newDataRow[_inTime.Day + "_" + "3"] = ShiftFlags.Late;
+                                            }
+                                            else
+                                            {
+                                                newDataRow[_inTime.Day + "_" + "3"] = ShiftFlags.Normal;
+                                            }
+
+                                        }
+                                        else
+                                        {
+                                            /* If not in range(i-e begin in and end in time) than no need to check the out timing */
+                                            ruleAbsents++;
+                                            newDataRow[_outTime.Day + "_" + "3"] = ShiftFlags.RuleAbsent;
+                                            //newDataRow[_outTime.Day + "_" + "4"] = ShiftFlags.RuleAbsent;                                        continue;
+                                        }
+
+
+                                        /* Checking for Out */
+                                        if (_outTime.TimeOfDay <= End_OUT && _outTime.TimeOfDay >= Begin_OUT)
+                                        {
+                                            if ((End_Time - Grace_Time_OUT) >= _outTime.TimeOfDay)
+                                            {
+                                                early++;
+                                                newDataRow[_outTime.Day + "_" + "4"] = ShiftFlags.Early;
+                                            }
+                                            else
+                                            {
+
+                                                newDataRow[_outTime.Day + "_" + "4"] = ShiftFlags.Normal;
+                                            }
+
+                                        }
+                                        else
+                                        {
+                                            notOut++;
+                                            newDataRow[_outTime.Day + "_" + "4"] = ShiftFlags.NotOut;
+                                        }
+
+
+                                    }
+                                    else if (day.Count() == 1)
+                                    {
+                                        var daylist = day.ToArray();
+                                        DateTime thumpTime = daylist[0].Field<DateTime>("CHECKTIME");
+
+
+
+                                        if (thumpTime.TimeOfDay <= new TimeSpan(12, 0, 0))
+                                        {
+                                            newDataRow[thumpTime.Day + "_" + "1"] = thumpTime.TimeOfDay.ToString(@"hh\:mm");
+                                        }
+                                        else if (thumpTime.TimeOfDay > new TimeSpan(12, 0, 0))
+                                        {
+                                            newDataRow[thumpTime.Day + "_" + "2"] = thumpTime.TimeOfDay.ToString(@"hh\:mm");
+                                        }
+                                        /* Checking for In */
+                                        if (thumpTime.TimeOfDay <= End_IN && thumpTime.TimeOfDay >= Begin_IN)
+                                        {
+                                            if ((Start_Time + Grace_Time_IN) < thumpTime.TimeOfDay)
+                                            {
+                                                late++;
+                                                newDataRow[thumpTime.Day + "_" + "3"] = ShiftFlags.Late;
+                                                newDataRow[thumpTime.Day + "_" + "4"] = ShiftFlags.NotOut;
+                                            }
+                                            else
+                                            {
+                                                newDataRow[thumpTime.Day + "_" + "3"] = ShiftFlags.Normal;
+                                                newDataRow[thumpTime.Day + "_" + "4"] = ShiftFlags.NotOut;
+                                            }
+
+                                            notOut++;
+                                            //newDataRow[thumpTime.Day + "_" + "4"] = ShiftFlags.NotOut;
+
+
+                                        }
+                                        else
+                                        {
+                                            /* If not in range(i-e begin in and end in time) than no need to check the out timing */
+                                            ruleAbsents++;
+
+                                            if (thumpTime.TimeOfDay <= new TimeSpan(12, 0, 0))
+                                            {
+                                                newDataRow[thumpTime.Day + "_" + "3"] = ShiftFlags.RuleAbsent;
+                                                newDataRow[thumpTime.Day + "_" + "4"] = ShiftFlags.NotOut;
+                                                notOut++;
+
+                                            }
+                                            else if (thumpTime.TimeOfDay > new TimeSpan(12, 0, 0))
+                                            {
+                                                newDataRow[thumpTime.Day + "_" + "3"] = ShiftFlags.NotIn;
+                                                newDataRow[thumpTime.Day + "_" + "4"] = ShiftFlags.RuleAbsent;
+                                            }
+
+                                            continue;
+                                        }
+
+                                    }
+
+                                }
+                            }
+
+                        }
+                       
+                        processAdjustments(_attandanceDataTable.Tables["hr_employeeattandenceadjust"], record.Key, out adjustmentLate, out adjustmentAbsent);
+                        ProcessAbsetnts(newDataRow, daysWorkedList);
+                        consecutiveLates = processConsecutiveLates(newDataRow, "L", 3);
+
+
+                        int totalSundays = LCS.GetNoOfDays(year, month, DayOfWeek.Sunday);
+                        newDataRow["emp_no"] = record.Key;
+                        newDataRow["Absents"] = ProcessTotalAbsentCounts(DateTime.DaysInMonth(year, month), daysWorked, totalMonthHolidays, totalSundays);
+                        newDataRow["RuleAbsent"] = ruleAbsents + consecutiveLates;
+                        newDataRow["Sundays"] = totalSundays;
+                        newDataRow["Holidays"] = totalMonthHolidays;
+                        newDataRow["Late"] = late;
+                        newDataRow["ConsecutiveLate"] = consecutiveLates;
+                        newDataRow["NotOut"] = notOut;
+                        newDataRow["Early"] = early;
+                        newDataRow["AdjustLate"] = adjustmentLate;
+                        newDataRow["AdujstAbsent"] = adjustmentAbsent;
+                        newDataRow["daysWorked"] = daysWorked;
+                        newDataRow["StartIn"] = Start_Time.Value.ToString(@"hh\:mm");
+                        newDataRow["EndIn"] = End_Time.Value.ToString(@"hh\:mm");
+
+                        _attandanceDataTable.Tables["rptTable"].Rows.Add(newDataRow);
+                        _workingDays.Clear();
+
+                    }
+                }
+            }
+        }
+    }
+
+    private int ProcessTotalAbsentCounts(int daysInMonth, int daysWorked, int totalMonthHolidays, int totalSundays)
+    {
+        int count = 0;
+        try
+        {
+            //int daysExtraWorkedSundays = _workingDays.Intersect(_sundays).Count();
+            //int daysExtraWorkedOnHolidays = _HolidaysList.Intersect(_workingDays).Count();
+            List<int> daysWorkClon = new List<int>(_workingDays);
+            daysWorkClon.RemoveAll(a => _sundays.Contains(a));
+            daysWorkClon.RemoveAll(a => _HolidaysList.Contains(a));
+            int totalExtraWorkingDays = daysWorkClon.Count;
+            //int totalExtraDays = (_workingDays.Intersect(_sundays)).Intersect(_HolidaysList).Count();
+            //count = daysInMonth - daysWorked - totalMonthHolidays - totalSundays ;
+            count = daysInMonth - totalExtraWorkingDays - totalMonthHolidays - totalSundays;
+        }
+        catch (Exception)
+        {
+
+            throw new ArgumentException("Error calculating Absents.");
+        }
+
+        return count;
+    }
+
+    private void ProcessDepartment(DataTable _attandanceData, MySqlConnection con)
+    {
+        var employeeList = _attandanceData.AsEnumerable().Select(a => a.Field<string>("Emp_No"));
+        string sqlQuery = @"SELECT emp.Emp_No, dep.FullName FROM hr_employeedepartmentdetails emp
+inner join hr_department dep on emp.DeptCode=dep.Code
+where emp.ToDate is null and emp.Emp_No in ({0})";
+        List<MySqlParameter> _params = new List<MySqlParameter>();
+        List<string> idParameterList = new List<string>();
+        int index = 0; // Reset the index
+        foreach (var empNo in employeeList)
+        {
+            var paramName = "@nameParam" + index;
+            idParameterList.Add(paramName);
+            _params.Add(new MySqlParameter(paramName, empNo));
+            index++;
+        }
+
+        sqlQuery = String.Format(sqlQuery, string.Join(",", idParameterList));
+
+        var deptNames = DAL.ExecuteDataTable(con, CommandType.Text, sqlQuery, _params.ToArray());
+        if (deptNames != null)
+        {
+            if (deptNames.Rows.Count > 0)
+            {
+                var departsEnum = deptNames.AsEnumerable();
+                for (int i = 0; i < _attandanceData.Rows.Count; i++)
+                {
+                    var departmentName = departsEnum.SingleOrDefault(a => a.Field<string>("Emp_No").Trim().Equals(_attandanceData.Rows[i]["emp_no"].ToString(), StringComparison.InvariantCultureIgnoreCase)).Field<string>("FullName");
+                    if (departmentName != null)
+                    {
+                        _attandanceData.Rows[i]["Department"] = departmentName;
+                    }
+                }
+
+            }
+        }
+
+
+    }
+    /// <summary>
+    /// Returns Consecutive Require Number in the list
+    /// </summary>
+    /// <param name="requireNo">Require number , you want to search in the list</param>
+    /// <param name="seriesLenght">Series length</param>
+    /// <param name="list"> Tuple list of DateTime with Int Flags</param>
+    /// <returns>Total Number of Series of length"n" found</returns>
+    private int GetConsecutiveLates(int requireNo, int seriesLenght, List<Tuple<DateTime, int>> list)
+    {
+
+        int count = 0;
+        try
+        {
+            if (list != null)
+            {
+                var listOfDates = list.Select(a => a).Distinct().ToList();
+                if (list.Count > 0 && listOfDates.Count > 0)
+                {
+
+                    if (seriesLenght > list.Count)
+                    {
+                        return count;
+                    }
+
+                    for (int i = 0; i <= listOfDates.Count - seriesLenght; )
+                    {
+                        if (i + seriesLenght <= listOfDates.Count - seriesLenght)
+                        {
+                            var consecutiveList = listOfDates.GetRange(i, seriesLenght);
+                            if (consecutiveList.TrueForAll(a => a.Item2 == requireNo))
+                            {
+                                count++;
+                                i += seriesLenght;
+                                continue;
+
+                            }
+                        }
+                        else
+                        {
+                            break;
+                        }
+
+                        i++;
+                    }
+                }
+            }
+        }
+        catch (Exception)
+        {
+
+            throw new ArgumentException("Process Error.");
+        }
+
+        return count;
+    }
+
+
+    private DataTable GetTotalHolidays(MySqlConnection con, int year, int month)
+    {
+
+        string sqlQuery = @"SELECT 
+  FromDate,ToDate 
+FROM
+  `hr_gazetted_holidays` 
+WHERE YEAR=@year AND MONTH=@month
+GROUP BY YEAR,MONTH;";
+
+        var fetchedHolidays = DAL.ExecuteDataTable(con, CommandType.Text, sqlQuery, new MySqlParameter[] { new MySqlParameter("@year", year), new MySqlParameter("@month", month) });
+
+        return fetchedHolidays;
+    }
+
+    private DataTable GetShiftRuleData(MySqlConnection con)
+    {
+        string sqlQuery = @"SELECT Code, Name, Start_Time, End_Time, Grace_Time_IN, Grace_Time_OUT, Begin_IN, End_IN, Begin_OUT, End_OUT, OT_Start_Time FROM hr_shiftdetails;
+";
+
+        return DAL.ExecuteDataTable(con, CommandType.Text, sqlQuery);
+    }
+
+    private DataTable GetAdjustmentLists(MySqlConnection con)
+    {
+        List<MySqlParameter> _params = new List<MySqlParameter>();
+        string sqlQuery;
+        if (rbEmployeeWise.Checked)
+        {
+            sqlQuery = @"SELECT 
+    emp_no,adjustmentDate,adjustmentType,year,month
+FROM
+    hr_employeeattandenceadjust
+WHERE
+    year = @year AND month = @month  and emp_no=@emp_no
+    ;";
+
+            _params.Add(new MySqlParameter("@emp_no", txtempcode.Text.Trim()));
+        }
+        else
+        {
+            sqlQuery = @"
+SELECT 
+     adj.emp_no,  adj.adjustmentDate,  adj.adjustmentType,  adj.year,  adj.month
+FROM
+    hr_employeeattandenceadjust adj
+     inner JOIN
+    (SELECT 
+        Emp_No
+    FROM
+        hr_employeedepartmentdetails
+    WHERE
+        todate IS NULL AND DeptCode = @deptCode) dept ON adj.emp_no = dept.emp_no
+WHERE
+    year = @year AND month = @month;
+    ";
+
+            _params.Add(new MySqlParameter("@deptCode", ddldept.SelectedValue.Trim()));
+        }
+
+
+        _params.Add(new MySqlParameter("@year", year));
+        _params.Add(new MySqlParameter("@month", month));
+
+        return DAL.ExecuteDataTable(con, CommandType.Text, sqlQuery, _params.ToArray());
+    }
+    private DataSet GetDataTableSchema()
+    {
+        DataSet _dataSet = new DataSet();
+        _dataSet.Tables.Add(GetCustomDt());
+        return _dataSet;
+    }
+
+    protected void btnsave_Click(object sender, EventArgs e)
+    {
+        MySqlTransaction _transaction = null;
+        try
+        {
+
+            using (var con = DAL.GetConnection())
+            {
+                year = int.Parse(ddlYear.SelectedValue);
+                month = int.Parse(ddlMonth.SelectedValue);
+                var _attendanceData = FetchAttandanceData(con);
+                _sundays.AddRange(LCS.GetListOfDays(year, month, DayOfWeek.Sunday));
+
+                DataTable holidaysRecords = null;
+
+                if (rbDepartmetWise.Checked)
+                {
+                    holidaysRecords = LCS.GetHolidaysDepartmentWise(con, year, month, ddldept.SelectedValue.Trim(), true);
+                }
+                else
+                {
+                    holidaysRecords = LCS.GetHolidaysEmployeeWise(con, year, month, txtempcode.Text.Trim(), true);
+                }
+                //GetTotalHolidays(con, int.Parse(ddlYear.SelectedValue), int.Parse(ddlMonth.SelectedValue));
+
+                _Holidays = holidaysRecords;
+                if (holidaysRecords != null)
+                {
+                    foreach (DataRow row in _Holidays.Rows)
+                    {
+                        _HolidaysList.AddRange(LCS.GetListOfDaysExcludingWeekDay(row.Field<DateTime>("ToDate"),
+                            row.Field<DateTime>("FromDate"),
+                            DayOfWeek.Sunday));
+
+                    }
+                    totalMonthHolidays = _HolidaysList.Distinct().Count();
+                }
+
+                var _tableSchema = GetDataTableSchema();
+                var shiftRules = GetShiftRuleData(con);
+                var adjustmentLists = GetAdjustmentLists(con);
+                _tableSchema.Tables.Add(shiftRules);
+                _tableSchema.Tables.Add(adjustmentLists);
+
+
+                _tableSchema.Tables[0].TableName = "rptTable";
+                _tableSchema.Tables[1].TableName = "hr_shiftdetails";
+                _tableSchema.Tables[2].TableName = "hr_employeeattandenceadjust";
+
+
+                ProcessRecords(_tableSchema, _attendanceData, con);
+                ProcessDepartment(_tableSchema.Tables["rptTable"], con);
+                _tableSchema.Tables.Remove("hr_shiftdetails");
+
+
+                ReportsClass rptClass = new ReportsClass(
+            null,
+            @"Rpts\attendance.rpt",
+            string.Format("Employee Attendance Report ({0},{1})", ddlMonth.SelectedItem.Text, ddlYear.SelectedItem.Text),
+            "Leopards Courier Service Pvt. Ltd",
+            (Export)ddlExport.SelectedIndex,
+            Response
+            );
+
+
+
+
+                rptClass.CrystallParameters.Add("year", int.Parse(ddlYear.SelectedValue));
+                rptClass.CrystallParameters.Add("month", int.Parse(ddlMonth.SelectedValue));
+                rptClass.CrystallParameters.Add("InTime", _InTime);
+                rptClass.CrystallParameters.Add("OutTime", _OutTime);
+                rptClass.CrystallParameters.Add("Shift Name", _ShiftName);
+                if (_Holidays != null)
+                {
+                    if (_Holidays.Rows.Count > 0)
+                    {
+                        List<string> _dates = new List<string>();
+
+                        foreach (int hol in _HolidaysList)
+                        {
+                            _dates.Add(new DateTime(int.Parse(ddlYear.SelectedValue), int.Parse(ddlMonth.SelectedValue), hol).ToString("yyyy/MM/dd"));
+                        }
+                        rptClass.CrystallParameters.Add("Holidays", string.Join("|", _dates.ToArray()));
+                    }
+                    else
+                    {
+                        rptClass.CrystallParameters.Add("Holidays", string.Empty);
+                    }
+                }
+                else
+                {
+                    rptClass.CrystallParameters.Add("Holidays", string.Empty);
+                }
+
+                if (adjustmentLists != null)
+                {
+
+                    var rptTable = _tableSchema.Tables["rptTable"];
+                    var adjustmentListsEnums = adjustmentLists.AsEnumerable()
+                        .GroupBy(a => a.Field<string>("emp_no"));
+                    foreach (var employee in adjustmentListsEnums)
+                    {
+                        string _adjustmentDate = "";
+
+                        var adjustmentInStr = employee.Select(a => a.Field<DateTime>("adjustmentDate"));
+                        if (adjustmentInStr != null)
+                        {
+                            if (adjustmentInStr.Count() > 0)
+                            {
+                                _adjustmentDate = string.Join("|", adjustmentInStr.Select(a => a.ToString("yyyy/MM/dd")));
+                                var rptEmployee = rptTable.AsEnumerable().SingleOrDefault(
+                                       a => a.Field<string>("emp_no").Trim().Equals(employee.Key, StringComparison.InvariantCultureIgnoreCase)
+                                    );
+                                if (rptEmployee != null)
+                                {
+                                    rptEmployee.SetField<string>("TotalAdjustment", _adjustmentDate);
+                                }
+                            }
+                        }
+                    }
+
+                }
+                rptClass.Data = _tableSchema.Tables["rptTable"].Copy();
+                rptClass.PrintReport();
+
+
+            }
+
+
+        }
+        catch (ArgumentException ex)
+        {
+
+            try
+            {
+                if (_transaction != null)
+                    _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+
+            message(ex.Message, true);
+        }
+        catch (MySqlException ex)
+        {
+            try
+            {
+                if (_transaction != null)
+                    _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+            ErrorLogger.LogError(ex);
+            message("Database Error", true);
+
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                if (_transaction != null)
+                    _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+            ErrorLogger.LogError(ex);
+            message("Unknown Error", true);
+
+        }
+        finally
+        {
+            if (StateHelper.SignatureFilePath != null)
+            {
+                if (File.Exists(StateHelper.SignatureFilePath))
+                {
+                    File.Delete(StateHelper.SignatureFilePath);
+                }
+                StateHelper.SignatureFilePath = null;
+            }
+        }
+
+    }
+
+    private DataTable GetCustomDt()
+    {
+        DataTable _customDt = new DataTable();
+        DataColumn _col = new DataColumn("emp_no", typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = null;
+        _customDt.Columns.Add(_col);
+
+        _col = new DataColumn("Name", typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = null;
+        _customDt.Columns.Add(_col);
+
+        for (int day = 1; day <= 31; day++)
+        {
+
+            _col = new DataColumn(day + "_1", typeof(string));
+            _col.AllowDBNull = true;
+            _col.DefaultValue = null;
+            _customDt.Columns.Add(_col);
+
+            _col = new DataColumn(day + "_2", typeof(string));
+            _col.AllowDBNull = true;
+            _col.DefaultValue = null;
+            _customDt.Columns.Add(_col);
+
+            _col = new DataColumn(day + "_3", typeof(string));
+            _col.AllowDBNull = true;
+            _col.DefaultValue = null;
+            _customDt.Columns.Add(_col);
+
+            _col = new DataColumn(day + "_4", typeof(string));
+            _col.AllowDBNull = true;
+            _col.DefaultValue = null;
+            _customDt.Columns.Add(_col);
+
+
+        }
+
+        _col = new DataColumn("Sundays", typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "0";
+        _customDt.Columns.Add(_col);
+        _col = new DataColumn("Holidays", typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "0";
+        _customDt.Columns.Add(_col);
+        _col = new DataColumn("Late", typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "0";
+        _customDt.Columns.Add(_col);
+        _col = new DataColumn("RuleAbsent", typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "0";
+        _customDt.Columns.Add(_col);
+        _col = new DataColumn("ConsecutiveLate", typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "0";
+        _customDt.Columns.Add(_col);
+        _col = new DataColumn("NotOut", typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "0";
+        _customDt.Columns.Add(_col);
+        _col = new DataColumn("Early", typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "0";
+        _customDt.Columns.Add(_col);
+        _col = new DataColumn("AdjustLate", typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "0";
+        _customDt.Columns.Add(_col);
+        _col = new DataColumn("AdujstAbsent", typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "0";
+        _customDt.Columns.Add(_col);
+        _col = new DataColumn("daysWorked", typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "0";
+        _customDt.Columns.Add(_col);
+
+        _col = new DataColumn("Absents", typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "0";
+        _customDt.Columns.Add(_col);
+
+        _col = new DataColumn("Department", typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "";
+        _customDt.Columns.Add(_col);
+
+        _col = new DataColumn("TotalAdjustment", typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "";
+        _customDt.Columns.Add(_col);
+
+        _col = new DataColumn("StartIn", typeof(string));
+        _col.AllowDBNull = true;
+        _customDt.Columns.Add(_col);
+
+        _col = new DataColumn("EndIn", typeof(string));
+        _col.AllowDBNull = true;
+        _customDt.Columns.Add(_col);
+
+
+        _customDt.PrimaryKey = new DataColumn[] { _customDt.Columns["emp_no"] };
+
+        return _customDt;
+    }
+    protected void btnreset_Click(object sender, EventArgs e)
+    {
+        Response.Redirect(Request.RawUrl, false);
+        Context.ApplicationInstance.CompleteRequest();
+
+    }
+    public void bindCombo(DropDownList ddl)
+    {
+        ddl.Items.Clear();
+        DataTable dt = null;
+        if (ddl.ID == ddldept.ID)
+        {
+            dt = LCS.GetDepartments(DAL.GetConnection(), true);
+        }
+
+
+        ddl.DataSource = dt;
+        ddl.DataTextField = dt.Columns[1].ToString();
+        ddl.DataValueField = dt.Columns[0].ToString();
+        ddl.DataBind();
+    }
+
+    protected void dept_CheckedChanged(object sender, EventArgs e)
+    {
+        lblvouchertype.InnerText = "Department";
+        ddldept.SelectedValue = "00";
+        ddldept.Visible = true;
+        txtempdesc.Visible = false;
+        txtempcode.Visible = false;
+        rfvdept.Enabled = true;
+        rfvemp.Enabled = false;
+    }
+    protected void emp_CheckedChanged(object sender, EventArgs e)
+    {
+        lblvouchertype.InnerText = "Employee";
+        txtempdesc.Text = "";
+        txtempcode.Text = "";
+        ddldept.Visible = false;
+        txtempdesc.Visible = true;
+        txtempcode.Visible = true;
+        rfvdept.Enabled = false;
+        rfvemp.Enabled = true;
+    }
+    protected void txtempdesc_TextChanged(object sender, EventArgs e)
+    {
+        try
+        {
+            string[] result = LCS.SplitString(txtempdesc.Text.Trim());
+            if (result != null)
+            {
+                if (result.Length == 2)
+                {
+
+
+                    if (result[0].Split('~').Count() == 2)
+                    {
+                        if (LCS.CheckEmployeeExistence(result[0].Split('~')[1], result[1]))
+                        {
+                            txtempdesc.Text = result[0].Split('~')[1];
+                            txtempcode.Text = result[1];
+                            ddlExport.Focus();
+                        }
+                        else
+                        {
+                            CleanUp();
+                        }
+                    }
+                    else
+                    {
+                        CleanUp();
+                    }
+                }
+                else
+                {
+                    CleanUp();
+                }
+            }
+            else
+            {
+                CleanUp();
+            }
+        }
+        catch
+        {
+            CleanUp();
+        }
+    }
+    private void CleanUp()
+    {
+        txtempdesc.Clear();
+        txtempcode.Clear();
+        txtempdesc.Focus();
+    }
+    protected void ddlYear_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        if (int.Parse(ddlYear.SelectedValue.Trim()) < StateHelper.workingdate.Year)
+        {
+            LCS.BindMonthDropDown(ddlMonth);
+        }
+        else
+        {
+            LCS.BindMonthDropDown(ddlMonth, StateHelper.workingdate.Month);
+        }
+    }
+    protected DataTable ProcessAttendencelog(MySqlConnection con, DataTable dt)
+    {
+        DataTable result = DAL.ExecuteDataTable(con, CommandType.Text, "SELECT '' emp_no, '' Name, CHECKTIME, '' ShiftCode FROM hr_employeeattendance empatt LIMIT 0");
+        DataTable records = new DataTable();
+        List<MySqlParameter> _params = new List<MySqlParameter>(){
+        
+        new MySqlParameter("@year",int.Parse(ddlYear.SelectedValue)),
+        new MySqlParameter("@month",int.Parse(ddlMonth.SelectedValue))
+
+        };
+        string qry = "";
+        foreach (DataRow dr in dt.Rows)
+        {
+            qry = "SELECT empatt.CHECKTIME FROM hr_employeeattendance empatt WHERE YEAR(empatt.`CHECKTIME`) = @year AND MONTH(empatt.`CHECKTIME`) = @month  and empatt.emp_no=@emp_no";
+            _params.Add(new MySqlParameter("@emp_no", dr["emp_no"].ToString().Trim()));
+            records = DAL.ExecuteDataTable(con, CommandType.Text, qry, _params.ToArray());
+            if (records != null && records.Rows.Count > 0)
+            {
+                //result.Load(records.CreateDataReader(),LoadOption.Upsert);
+                foreach (DataRow drr in records.Rows)
+                {
+                    DataRow row = result.NewRow();
+                    row[0] = dr["emp_no"].ToString();
+                    row[1] = dr["name"].ToString();
+                    row[2] = drr[0];
+                    row[3] = dr["shiftcode"].ToString();
+
+                    result.Rows.Add(row);
+                }
+            }
+            else
+            {
+                DataRow row = result.NewRow();
+                row[0] = dr["emp_no"].ToString();
+                row[1] = dr["name"].ToString();
+                row[2] = DBNull.Value;
+                row[3] = dr["shiftcode"].ToString();
+
+                result.Rows.Add(row);
+            }
+            _params.RemoveAt(2);
+        }
+        return result;
+
+    }
+}

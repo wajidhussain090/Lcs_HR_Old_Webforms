@@ -1,0 +1,759 @@
+﻿using System;
+using System.Data;
+using System.Collections.Generic;
+using System.Linq;
+using System.Web.UI;
+using System.Web.UI.WebControls;
+using MySql.Data.MySqlClient;
+using System.IO;
+using OfficeOpenXml;
+using OfficeOpenXml.Style;
+using System.Drawing;
+
+public partial class AttendanceTimeSpan : Page
+{
+    private int year;
+    private int month;
+
+    string page_id = "";
+    protected void Page_PreInit(object sender, EventArgs e)
+    {
+        Label title = (Label)Master.FindControl("_pageTitle");
+        title.Text = "Attendance TimeSpan Report";
+        DataRow dr = LCS.checkrights("004", "001", "006");
+        page_id = "004001006";
+        if (dr != null)
+        {
+            StateHelper.Insert = dr[0].ToString();
+            StateHelper.Update = dr[1].ToString();
+            StateHelper.Delete = dr[2].ToString();
+        }
+        else
+        {
+            Response.Redirect("~/home.aspx", false);
+            Context.ApplicationInstance.CompleteRequest();
+        }
+    }
+    #region Common Function
+
+
+    protected void message(string msg, bool error)
+    {
+        string color = "";
+        if (error)
+        {
+            color = "error";
+            pnlmessage.InnerHtml = "<div class='" + color + "'><div class='message-box-wrap'><strong>Error! </strong>" + msg + "</div></div>";
+        }
+        else
+        {
+            color = "success";
+            pnlmessage.InnerHtml = "<div class='" + color + "'><div class='message-box-wrap'><strong>Success! </strong>" + msg + "</div></div>";
+        }
+        pnlmessage.Visible = true;
+    }
+    protected void buttonscheck()
+    {
+        btnUpload.Enabled = false;
+        btnupdate.Enabled = false;
+        btndelete.Enabled = false;
+        if (ModeUpdate.Value == "0")
+        {
+            btnUpload.Enabled = true;
+        }
+        else
+        {
+            btnupdate.Enabled = true;
+            btndelete.Enabled = true;
+        }
+    }
+
+    #endregion
+    protected void Page_Load(object sender, EventArgs e)
+    {
+        if (Session["userid"] != null)
+        {
+            pnlmessage.Visible = false;
+            try
+            {
+                if (!IsPostBack)
+                {
+
+                    BindDropDowns();
+                    buttonscheck();
+                    dept_CheckedChanged(null, null);
+                }
+
+            }
+            catch (ArgumentException ex)
+            {
+
+                message(ex.Message, true);
+            }
+            catch (MySqlException ex)
+            {
+                ErrorLogger.LogError(ex);
+                message("Database Error", true);
+            }
+            catch (Exception ex)
+            {
+                ErrorLogger.LogError(ex);
+                message("Unknown Error", true);
+            }
+        }
+        else
+        {
+            string redirectPath = LCS.GetRedirectUrl("~/login.aspx", Request);
+            Session.Abandon();
+            Response.Redirect(redirectPath, true);
+            Context.ApplicationInstance.CompleteRequest();
+        }
+
+
+
+    }
+
+
+    private void BindDropDowns()
+    {
+        LCS.BindYearDropDown(ddlYear);
+        LCS.BindMonthDropDown(ddlMonth, StateHelper.workingdate.Month);
+
+    }
+
+    protected void btnsave_Click(object sender, EventArgs e)
+    {
+        MySqlTransaction _transaction = null;
+        try
+        {
+
+            using (var _connection = DAL.GetConnection())
+            {
+                year = int.Parse(ddlYear.SelectedValue);
+                month = int.Parse(ddlMonth.SelectedValue);
+                AttendanceCalculator _attendanceCalc = null;
+
+
+                /* DepartmenWise */
+                if (rbCityWise.Checked)
+                {
+                    if (ddlDepartment.SelectedValue.Trim() != "00" &&
+                        !string.IsNullOrEmpty(ddlDepartment.SelectedValue.Trim()))
+                    {
+                        _attendanceCalc =
+                                  new AttendanceCalculator(
+                                      year,
+                                      month,
+                                      LogsDataMode.DepartmentWise,
+                                      ddlDepartment.SelectedValue.Trim(),
+                                      true,
+                                      _connection
+                                      );
+                    }
+                    else
+                    {
+                        _attendanceCalc =
+                        new AttendanceCalculator(
+                           year,
+                           month,
+                           LogsDataMode.CityWise,
+                           ddlCity.SelectedValue.Trim(),
+                           true,
+                           _connection
+                           );
+                    }
+                }
+                /* EmployeeWise*/
+                else
+                {
+
+                    _attendanceCalc =
+                 new AttendanceCalculator(
+                     year,
+                     month,
+                     LogsDataMode.EmployeeWise,
+                     txtEmpCode.Text.Trim(),
+                     true,
+                     _connection
+                     );
+                }
+
+                _attendanceCalc.ProcessAttendance();
+
+                DataTable resultSet = _attendanceCalc.GetAttendanceFlags().Copy();
+
+                Transform(resultSet, _attendanceCalc);
+
+
+            }
+
+
+        }
+        catch (ArgumentException ex)
+        {
+
+            try
+            {
+                 if(_transaction != null)
+                    if(_transaction.Connection!=null)
+                        if(_transaction.Connection.State== ConnectionState.Open)
+                    _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+
+            message(ex.Message, true);
+        }
+        catch (MySqlException ex)
+        {
+            try
+            {
+                 if(_transaction != null)
+                    if(_transaction.Connection!=null)
+                        if(_transaction.Connection.State== ConnectionState.Open)
+                    _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+            ErrorLogger.LogError(ex);
+            message("Database Error", true);
+
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                 if(_transaction != null)
+                    if(_transaction.Connection!=null)
+                        if(_transaction.Connection.State== ConnectionState.Open)
+                    _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+            ErrorLogger.LogError(ex);
+            message("Unknown Error", true);
+
+        }
+        finally
+        {
+            if (StateHelper.SignatureFilePath != null)
+            {
+                if (File.Exists(StateHelper.SignatureFilePath))
+                {
+                    File.Delete(StateHelper.SignatureFilePath);
+                }
+                StateHelper.SignatureFilePath = null;
+            }
+        }
+
+    }
+    /// <summary>
+    /// Transforms The Input DataSource Flags in to full and final excel file Exportable
+    /// </summary>
+    /// <param name="resultSet">DataTable containing thumb flags</param>
+    /// <param name="_AttendanceCalc">Attendance calculator class object</param>
+    private void Transform(DataTable resultSet, AttendanceCalculator _AttendanceCalc)
+    {
+        try
+        {
+            DataTable TimeSpanDt = GetTimeSpanDt();
+
+            int monthTotalWorkingDays = DateTime.DaysInMonth(year, month) - _AttendanceCalc.Holidays.Count - _AttendanceCalc.Sundays.Count;
+
+            foreach (DataRow emp in resultSet.Rows)
+            {
+                DataRow newRow1 = TimeSpanDt.NewRow();
+                DataRow newRow2 = TimeSpanDt.NewRow();
+
+                Employee_Shift_Detail sD = null;
+
+                DataRow shiftDetailRow = _AttendanceCalc.ShiftDetails.AsEnumerable()
+                                    .Where(a => a.Field<string>("emp_no") == emp["emp_no"].ToString())
+                                    .SingleOrDefault();
+                if (shiftDetailRow != null)
+                {
+                    sD = new Employee_Shift_Detail(shiftDetailRow);
+                }
+                /* Department */
+                newRow1["emp_no"] = emp["emp_no"];
+                newRow1["emp_no"] = emp["emp_no"];
+
+                newRow2["Department"] = emp["Department"];
+                newRow1["Department"] = emp["Department"];
+
+                newRow1["Name"] = emp["Name"];
+                newRow2["Name"] = emp["Name"];
+
+                /* Fetching Current month Thumbs data  for selected employee*/
+                var empLogsCurrentMonth = _AttendanceCalc
+                    .AttendanceLogs
+                    .AsEnumerable()
+                    .Where(a => a.Field<string>("emp_no") == emp["emp_no"].ToString());
+
+                /* Fetching Current month adjustments data  for selected employee*/
+                var empAdjustments = _AttendanceCalc.AttendanceAdjustments
+                    .AsEnumerable()
+                    .Where(a => a.Field<string>("emp_no") == emp["emp_no"].ToString()
+                        && a.Field<int>("year") == year
+                        && a.Field<int>("month") == month);
+
+                List<int> adjustmentDays = new List<int>();
+                int totalAdjustments = 0;
+
+                TimeSpan empWorkingHours = new TimeSpan();
+                TimeSpan ShifTotalHourse = new TimeSpan();
+                TimeSpan monthTotalWorkingHourse = new TimeSpan();
+
+                if (empAdjustments != null)
+                {
+                    if (empAdjustments.IsAny())
+                    {
+                        totalAdjustments = empAdjustments.Count();
+                        adjustmentDays = empAdjustments
+                                .Where(a =>
+                                    a.Field<int>("Year") == year &&
+                                    a.Field<int>("Month") == month)
+                                    .Select(a => a.Field<DateTime>("adjustmentDate").Day).ToList();
+
+                    }
+                }
+
+
+                if (!sD.NightShift)
+                {
+                    ShifTotalHourse = sD.End_Time.Value - sD.Start_Time.Value;
+                }
+                else
+                {
+                    ShifTotalHourse = sD.End_Time.Value.Add(new TimeSpan(24, 0, 0)) - sD.Start_Time.Value;
+                }
+
+                monthTotalWorkingHourse = TimeSpan.FromTicks(ShifTotalHourse.Ticks * monthTotalWorkingDays);
+
+
+                for (int day = 1; day <= DateTime.DaysInMonth(year, month); day++)
+                {
+                    DateTime toDay = new DateTime(year, month, day);
+
+                    string inFlag = emp[day + "_" + 1].ToString();
+                    string outFlag = emp[day + "_" + 2].ToString();
+
+                    string row1Val = "";
+                    string row2Val = "";
+
+
+                    if (_AttendanceCalc.Holidays.Contains(day))
+                    {
+                        row1Val = "H";
+                        row2Val = "H";
+                        goto EndPoint;
+                    }
+
+                    if (toDay.DayOfWeek == DayOfWeek.Sunday)
+                    {
+                        row1Val = "S";
+                        row2Val = "S";
+                        goto EndPoint;
+                    }
+
+                    if (adjustmentDays.Count > 0)
+                    {
+                        if (adjustmentDays.Contains(day))
+                        {
+                            empWorkingHours += ShifTotalHourse;
+                            row1Val = "Adj";
+                            row2Val = string.Format("A ~ {0}:{1}", ((int)ShifTotalHourse.Duration().TotalHours).ToStringWithPadding("00"), ShifTotalHourse.Minutes.ToStringWithPadding("00"));
+                            goto EndPoint;
+                        }
+
+                    }
+
+                    /* If Both IN and OUT Thumbs exist */
+                    if (!string.IsNullOrEmpty(inFlag) && !string.IsNullOrEmpty(outFlag))
+                    {
+
+                        row1Val = string.Format("{0} ~ {1}", inFlag, outFlag);
+
+                        DateTime? outThumb = GetOutThumb(empLogsCurrentMonth, day);
+
+                        DateTime? inThumb = GetInThumb(empLogsCurrentMonth, day);
+
+                        if (outThumb != null && outThumb.HasValue && inThumb != null && inThumb.HasValue)
+                        {
+                            var diff = (outThumb - inThumb);
+                            empWorkingHours += diff.Value;
+                            row2Val = string.Format("P ~ {0}:{1}", ((int)diff.Value.Duration().TotalHours).ToStringWithPadding("00"), diff.Value.Minutes.ToStringWithPadding("00"));
+
+                        }
+
+                    }
+                    else if (!string.IsNullOrEmpty(inFlag) && string.IsNullOrEmpty(outFlag))
+                    {
+                        /*Only  IN flag exits */
+                        row1Val = string.Format("{0} ~ {1}", inFlag.Trim(), outFlag.Trim());
+                        row2Val = "A ~ 00:00";
+
+
+                    }
+                    else if (!string.IsNullOrEmpty(outFlag) && string.IsNullOrEmpty(inFlag))
+                    {
+                        /*Only  OUT flag exits */
+                        row1Val = string.Format("{0} ~ {1}", inFlag.Trim(), outFlag.Trim());
+                        row2Val = "A ~ 00:00";
+                    }
+                    /* Either one or both , In and Out flags missing */
+                    else
+                    {
+                        row1Val = "~";
+                        row2Val = "A ~ 00:00";
+
+                    }
+
+                EndPoint:
+                    newRow1[day.ToString()] = row1Val;
+                    newRow2[day.ToString()] = row2Val;
+
+
+                }
+
+                newRow1["OfficialTotalHourse"] = string.Format("{0}:{1}", ((int)monthTotalWorkingHourse.TotalHours).ToStringWithPadding("00"), monthTotalWorkingHourse.Minutes.ToStringWithPadding("00"));
+                newRow2["OfficialTotalHourse"] = string.Format("{0}:{1}", ((int)monthTotalWorkingHourse.TotalHours).ToStringWithPadding("00"), monthTotalWorkingHourse.Minutes.ToStringWithPadding("00"));
+
+                newRow1["EmpTotalWorkingHourse"] = string.Format("{0}:{1}", ((int)empWorkingHours.TotalHours).ToStringWithPadding("00"), empWorkingHours.Minutes.ToStringWithPadding("00"));
+                newRow2["EmpTotalWorkingHourse"] = string.Format("{0}:{1}", ((int)empWorkingHours.TotalHours).ToStringWithPadding("00"), empWorkingHours.Minutes.ToStringWithPadding("00"));
+
+                TimeSpanDt.Rows.Add(newRow1);
+                TimeSpanDt.Rows.Add(newRow2);
+            }
+
+            /* Class for exporting final datatable to excel sheet */
+
+            ExcelExport exExport = null;
+
+
+            if (rbEmployeeWise.Checked)
+            {
+                exExport = new ExcelExport(true,
+                        string.Format("TimeSpan Report for ({0}-{1})", ddlMonth.SelectedItem.Text.Trim(), ddlYear.SelectedItem.Text.Trim()),
+                        100,
+                        8.5f,
+                        10.5f,
+                        false,
+                        "",
+                        "",
+                        false
+                        );
+
+                exExport.MainSheetName = "EmployeeTimeSpanRpt";
+            }
+            else if (ddlDepartment.SelectedValue.Trim() != "00" &&
+                       !string.IsNullOrEmpty(ddlDepartment.SelectedValue.Trim()))
+            {
+                exExport = new ExcelExport(true,
+                       string.Format("TimeSpan Report for ({0}-{1}) , {2} Department", ddlMonth.SelectedItem.Text.Trim(), ddlYear.SelectedItem.Text.Trim(), ddlDepartment.SelectedItem.Text.Trim().ToUpper()),
+                       100,
+                       8.5f,
+                       10.5f,
+                       false,
+                       "",
+                       "",
+                       false
+                       );
+
+                exExport.MainSheetName = string.Format("{0}", new string(string.Format("{0}-{1}-MainSheet", ddlYear.SelectedValue.Trim(), ddlMonth.SelectedValue.Trim()).Take(30).ToArray()));
+            }
+            else
+            {
+                exExport = new ExcelExport(true,
+                       string.Format("TimeSpan Report for ({0}-{1}) , {2} City", ddlMonth.SelectedItem.Text.Trim(), ddlYear.SelectedItem.Text.Trim(), ddlCity.SelectedItem.Text.Trim().ToUpper()),
+                       100,
+                       8.5f,
+                       10.5f,
+                       true,
+                       "Department",
+                       "Department : ",
+                       false
+                       );
+                exExport.MainSheetName = string.Format("{0}", new string(string.Format("{0}-{1}-MainSheet", ddlYear.SelectedValue.Trim(), ddlMonth.SelectedValue.Trim()).Take(30).ToArray()));
+            }
+            exExport.FreezingColumnIndex = 3;
+            exExport.EnableFilter = true;
+
+            /* Fetching Excel package for further edition (i.e. Merging cells and formatting) */
+            ExcelPackage excelPackage = exExport.GetExcelPackageFromDataTable(TimeSpanDt);
+            ReformatExcelSheet(excelPackage);
+            exExport.ExportToHttpResponse(excelPackage, Response, Context);
+            //exExport.ExportToHttpResponse(TimeSpanDt,Response,Context);
+
+        }
+        catch (Exception ex)
+        {
+
+            message(ex.Message, true);
+        }
+    }
+
+    private DateTime? GetOutThumb(EnumerableRowCollection<DataRow> empLogsCurrentMonth, int day)
+    {
+        return empLogsCurrentMonth
+                                    .Where(a => a.Field<int>("Year") == year && a.Field<int>("Month") == month
+                                        && a.Field<int>("Day") == day && a.Field<string>("CHECKTYPE") == "O"
+                                        ).Select(a => a.Field<DateTime?>("CHECKTIME"))
+                                        .SingleOrDefault();
+    }
+    private DateTime? GetInThumb(EnumerableRowCollection<DataRow> empLogsCurrentMonth, int day)
+    {
+        return empLogsCurrentMonth
+                                    .Where(a => a.Field<int>("Year") == year && a.Field<int>("Month") == month
+                                        && a.Field<int>("Day") == day && a.Field<string>("CHECKTYPE") == "I"
+                                        ).Select(a => a.Field<DateTime?>("CHECKTIME"))
+                                        .SingleOrDefault();
+    }
+    private void ReformatExcelSheet(ExcelPackage excelPackage)
+    {
+        if (excelPackage != null)
+        {
+            foreach (ExcelWorksheet workSheet in excelPackage.Workbook.Worksheets)
+            {
+                //var workSheet = excelPackage.Workbook.Worksheets[1];
+                var columns = workSheet.Dimension.Columns;
+                var rows = workSheet.Dimension.Rows;
+
+                /* Formatting first and end columns*/
+                for (int row = 3; row <= rows; row += 2)
+                {
+                    var empnoRange = workSheet.Cells[row, 1, row + 1, 1];
+                    ApplyCustomStyle(empnoRange);
+
+                    var empNameRange = workSheet.Cells[row, 2, row + 1, 2];
+                    ApplyCustomStyle(empNameRange);
+
+                    var empDepartmentRange = workSheet.Cells[row, 3, row + 1, 3];
+                    ApplyCustomStyle(empDepartmentRange);
+
+                    var totlOfficialRange = workSheet.Cells[row, columns - 1, row + 1, columns - 1];
+                    ApplyCustomStyle(totlOfficialRange);
+
+                    var totalWoringRange = workSheet.Cells[row, columns, row + 1, columns];
+                    ApplyCustomStyle(totalWoringRange);
+
+                    //workSheet.Row(row+1).Style.Border.BorderAround(ExcelBorderStyle.Thick);
+                    workSheet.Row(row + 1).Style.Border.Bottom.Style = ExcelBorderStyle.Thick;
+
+                }
+
+                /* Centeralizing center cells*/
+                var centersCellsRange = workSheet.Cells[3, 3, workSheet.Dimension.Rows, columns - 2];
+                centersCellsRange.Style.HorizontalAlignment = ExcelHorizontalAlignment.Center; // Alignment is center
+                centersCellsRange.Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+                GetHighlightNegatives(workSheet);
+            }
+
+
+
+        }
+    }
+
+    private void GetHighlightNegatives(ExcelWorksheet subSheet)
+    {
+        var _cond = subSheet.ConditionalFormatting.AddEqual(new ExcelAddress(subSheet.Dimension.Address));
+
+        _cond.Formula = @"~".ToDQuote();
+        _cond.Style.Fill.PatternType = ExcelFillStyle.Solid;
+        _cond.Style.Fill.BackgroundColor.Color = Color.Pink;
+
+
+
+        var _adjustmentCond = subSheet.ConditionalFormatting.AddEqual(new ExcelAddress(subSheet.Dimension.Address));
+
+        _adjustmentCond.Formula = @"Adj".ToDQuote();
+        _adjustmentCond.Style.Fill.PatternType = ExcelFillStyle.Solid;
+        _adjustmentCond.Style.Fill.BackgroundColor.Color = ColorTranslator.FromHtml("#FDE9D9");
+
+
+
+
+        var sundayCondition = subSheet.ConditionalFormatting.AddEqual(new ExcelAddress(subSheet.Dimension.Address));
+        sundayCondition.Style.Fill.PatternType = ExcelFillStyle.Solid;
+        sundayCondition.Style.Fill.BackgroundColor.Color = Color.LightGray;
+        sundayCondition.Formula = "S".ToDQuote();
+
+
+
+        var holidayCondition = subSheet.ConditionalFormatting.AddEqual(new ExcelAddress(subSheet.Dimension.Address));
+        holidayCondition.Style.Fill.PatternType = ExcelFillStyle.Solid;
+
+        holidayCondition.Style.Fill.BackgroundColor.Color = ColorTranslator.FromHtml("#7CFC00");
+        holidayCondition.Formula = "H".ToDQuote();
+    }
+
+    /// <summary>
+    /// For Applying Custom Style (e.g. Horizontal Alignment etc) to the selected Cells Range
+    /// </summary>
+    /// <param name="empnoRange">Selected Cells Range</param>
+    private void ApplyCustomStyle(ExcelRange empnoRange)
+    {
+        empnoRange.Merge = true;
+        empnoRange.Style.Font.Bold = true; //Font should be bold
+        empnoRange.Style.HorizontalAlignment = ExcelHorizontalAlignment.Center; // Alignment is center
+        empnoRange.Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+    }
+
+    private DataTable GetTimeSpanDt()
+    {
+        DataTable _tsDt = new DataTable();
+        DataColumn _col = new DataColumn("emp_no", typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = null;
+        _tsDt.Columns.Add(_col);
+
+        _col = new DataColumn("Name", typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = null;
+        _tsDt.Columns.Add(_col);
+
+        _col = new DataColumn("Department", typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = null;
+        _tsDt.Columns.Add(_col);
+
+        for (int day = 1; day <= DateTime.DaysInMonth(year, month); day++)
+        {
+
+            _col = new DataColumn(day.ToString(), typeof(string));
+            _col.AllowDBNull = true;
+            _col.DefaultValue = null;
+            _tsDt.Columns.Add(_col);
+        }
+
+        _col = new DataColumn("OfficialTotalHourse", typeof(string));
+        _col.AllowDBNull = true;
+        _tsDt.Columns.Add(_col);
+
+        _col = new DataColumn("EmpTotalWorkingHourse", typeof(string));
+        _col.AllowDBNull = true;
+        _tsDt.Columns.Add(_col);
+
+
+
+        return _tsDt;
+    }
+    protected void btnreset_Click(object sender, EventArgs e)
+    {
+        Response.Redirect(Request.RawUrl, false);
+        Context.ApplicationInstance.CompleteRequest();
+
+    }
+
+
+    protected void dept_CheckedChanged(object sender, EventArgs e)
+    {
+        ResetControlsCityWise();
+    }
+    protected void emp_CheckedChanged(object sender, EventArgs e)
+    {
+        ResettControlEmpWise();
+    }
+    private void ResettControlEmpWise()
+    {
+        lblCity.InnerText = "Employee";
+        lblCity.Visible = true;
+        ddlCity.Visible = false;
+
+        spanCity.Visible = false;
+        txtEmpDescription.Text = "";
+        txtEmpCode.Text = "";
+        ddlDepartment.Visible = false;
+        txtEmpDescription.Visible = true;
+        txtEmpCode.Visible = true;
+        rfvddlCity.Enabled = false;
+        rfvEmp.Enabled = true;
+
+        spanDepartment.Visible = false;
+    }
+    private void ResetControlsCityWise()
+    {
+        lblCity.InnerText = "City";
+        lblCity.Visible = false;
+        spanCity.Visible = true;
+        //ddlDepartment.SelectedValue = "00";
+        cddDdlDepartments.SelectedValue = "00";
+        cddDdlCity.SelectedValue = "00";
+        ddlDepartment.Visible = true;
+
+        ddlCity.Visible = true;
+        spanDepartment.Visible = true;
+
+        txtEmpDescription.Visible = false;
+        txtEmpCode.Visible = false;
+        rfvddlCity.Enabled = true;
+        rfvEmp.Enabled = false;
+    }
+    protected void txtempdesc_TextChanged(object sender, EventArgs e)
+    {
+        try
+        {
+            string[] result = LCS.SplitString(txtEmpDescription.Text.Trim());
+            if (result != null)
+            {
+                if (result.Length == 2)
+                {
+
+
+                    if (result[0].Split('~').Count() == 2)
+                    {
+                        if (LCS.CheckEmployeeExistence(result[0].Split('~')[1], result[1]))
+                        {
+                            txtEmpDescription.Text = result[0].Split('~')[1];
+                            txtEmpCode.Text = result[1];
+
+                        }
+                        else
+                        {
+                            CleanUp();
+                        }
+                    }
+                    else
+                    {
+                        CleanUp();
+                    }
+                }
+                else
+                {
+                    CleanUp();
+                }
+            }
+            else
+            {
+                CleanUp();
+            }
+        }
+        catch
+        {
+            CleanUp();
+        }
+    }
+    private void CleanUp()
+    {
+        txtEmpDescription.Clear();
+        txtEmpCode.Clear();
+        txtEmpDescription.Focus();
+    }
+    protected void ddlYear_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        if (int.Parse(ddlYear.SelectedValue.Trim()) < StateHelper.workingdate.Year)
+        {
+            LCS.BindMonthDropDown(ddlMonth);
+        }
+        else
+        {
+            LCS.BindMonthDropDown(ddlMonth, StateHelper.workingdate.Month);
+        }
+    }
+}

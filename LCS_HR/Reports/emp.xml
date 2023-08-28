@@ -1,0 +1,67 @@
+<?xml version="1.0" standalone="yes"?>
+<EmployeeSalaries>
+  <SalaryHeaders>
+    <YEAR>2016</YEAR>
+    <MONTH>10</MONTH>
+    <Emp_No>00000000004528</Emp_No>
+    <emp_code>08043704528</emp_code>
+    <voucherno>20161004528</voucherno>
+    <NAME>ALI JAFFERI</NAME>
+    <APPOINT_DATE>1992-01-01T00:00:00+05:00</APPOINT_DATE>
+    <Dept>437</Dept>
+    <fullname>administration (ISLAMABAD)</fullname>
+    <SalaryProcessedDate>2016-11-03T18:29:29+05:00</SalaryProcessedDate>
+    <BasicSalary>12000.00</BasicSalary>
+    <WorkedDays>29</WorkedDays>
+    <currentsalary>12000.00</currentsalary>
+    <AbsentDays>1</AbsentDays>
+    <RAbsentDays>0</RAbsentDays>
+    <Absent_amt>400.00</Absent_amt>
+    <OT_Amount>0.00</OT_Amount>
+    <PT_Amount>0.00</PT_Amount>
+    <extra_hours>0.00</extra_hours>
+    <extra_hours_amt>0.00</extra_hours_amt>
+    <extra_days>2.00</extra_days>
+    <extra_days_amt>800.00</extra_days_amt>
+    <extra_fuel>0.00</extra_fuel>
+    <extra_fuel_amt>0.00</extra_fuel_amt>
+    <extra_amount>3780.00</extra_amount>
+    <Fuel_pday>0.00</Fuel_pday>
+    <Fuel_days>23</Fuel_days>
+    <Fuel_Amount>0.00</Fuel_Amount>
+    <CommAmount>0.00</CommAmount>
+    <Allowances>3000.00</Allowances>
+    <deductions>100.00</deductions>
+    <Loan>0.00</Loan>
+    <loan_balance>0.00</loan_balance>
+    <Advance>0.00</Advance>
+    <Tax>0.00</Tax>
+    <GrossPay>19580.00</GrossPay>
+    <Total_Deduction>500.00</Total_Deduction>
+    <NetPay>19080.00</NetPay>
+    <CashPayment>0.00</CashPayment>
+    <amount_bank>0.00</amount_bank>
+    <amount_cash>19080.00</amount_cash>
+    <payment_mode>Cash</payment_mode>
+    <Comments>Salary of October 2016</Comments>
+    <status>DUPLICATE</status>
+  </SalaryHeaders>
+  <SalaryDetailsEarningsDeductions>
+    <Year>2016</Year>
+    <Month>10</Month>
+    <emp_no>00000000004528</emp_no>
+    <Description>Allowance Absent(s) Deduction: </Description>
+    <Amount>100.000</Amount>
+    <Deduction_Type>AD</Deduction_Type>
+    <type>D</type>
+  </SalaryDetailsEarningsDeductions>
+  <SalaryDetailsEarningsDeductions>
+    <Year>2016</Year>
+    <Month>10</Month>
+    <emp_no>00000000004528</emp_no>
+    <Description>Allowance: Maintenance Allowance 3000</Description>
+    <Amount>3000.000</Amount>
+    <Deduction_Type>AD</Deduction_Type>
+    <type>A</type>
+  </SalaryDetailsEarningsDeductions>
+</EmployeeSalaries>

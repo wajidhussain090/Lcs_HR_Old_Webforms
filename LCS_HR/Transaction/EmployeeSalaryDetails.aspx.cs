@@ -1,0 +1,1488 @@
+﻿using System;
+using System.Data;
+using System.Collections.Generic;
+using System.Linq;
+using System.Web.UI;
+using System.Web.UI.WebControls;
+using MySql.Data.MySqlClient;
+using System.Text;
+using Dapper;
+using System.Text.RegularExpressions;
+
+public partial class EmployeeSalaryDetails : Page
+{
+
+    string page_id = "";
+    protected void Page_PreInit(object sender, EventArgs e)
+    {
+        Label title = (Label)Master.FindControl("_pageTitle");
+        title.Text = "Employee Salary Details";
+        DataRow dr = LCS.checkrights("003", "002", "004"); page_id = "003002004";
+        if (dr != null)
+        {
+            StateHelper.Insert  = dr[0].ToString();
+            StateHelper.Update  = dr[1].ToString();
+            StateHelper.Delete  = dr[2].ToString();
+            StateHelper.isAdmin = dr[3].ToString();
+        }
+        else
+        {
+            Response.Redirect("~/home.aspx", false);
+            Context.ApplicationInstance.CompleteRequest();
+        }
+    }
+    #region Common Function
+    public void SetColumns()
+    {
+        DataTable dt = new DataTable();
+        dt.Columns.Add("text", typeof(string));
+        dt.Columns.Add("value", typeof(string));
+
+        int coulm = dg1.Columns.Count;
+        for (int i = 0; i < coulm; i++)
+        {
+
+            if (dg1.Columns[i].HeaderText != "")
+            {
+                DataRow dr = dt.NewRow();
+                dr[0] = dg1.Columns[i].HeaderText;
+                dr[1] = dg1.Columns[i].SortExpression;
+                dt.Rows.Add(dr);
+            }
+        }
+        ddlsearch.DataSource = dt;
+        ddlsearch.DataTextField = "text";
+        ddlsearch.DataValueField = "value";
+        ddlsearch.DataBind();
+    }
+    protected void btnSearch_click(object sender, EventArgs e)
+    {
+        try
+        {
+            DataTable dt = GetGridData(DAL.GetConnection());
+            DataView dv = new DataView(dt);
+            StringBuilder sb = new StringBuilder();
+            if (ddlsearch.SelectedItem.Text != "All")
+            {
+
+                if (dv.Table.Columns[ddlsearch.SelectedValue].DataType != typeof(String))
+                {
+                    sb.Append(string.Concat("CONVERT(", dv.Table.Columns[ddlsearch.SelectedValue], ", System.String)"));
+                    sb.Append(string.Concat(" LIKE '%", txtsearch.Text.Trim(), "%'"));
+                    dv.RowFilter = sb.ToString();
+                }
+                else
+                {
+                    dv.RowFilter = ddlsearch.SelectedValue + "  like '%" + txtsearch.Text.Trim() + "%'";
+                }
+            }
+            else
+            {
+                sb.Append(" 1=1 and( ");
+                int counter = 1;
+                foreach (DataColumn col in dv.Table.Columns)
+                {
+                    if (counter > 1)
+                    {
+                        sb.Append(" or ");
+                    }
+                    sb.Append(string.Concat(" CONVERT(", col.ColumnName, ", System.String)"));
+                    sb.Append(string.Concat(" LIKE '%", txtsearch.Text.Trim(), "%'"));
+                    counter++;
+                }
+                sb.Append(" )");
+                dv.RowFilter = sb.ToString();
+            }
+            if (dv.Count == 0)
+            {
+                dv = dt.DefaultView;
+                message("Record not found.", true);
+            }
+            dg1.DataSource = dv;
+            dg1.DataBind();
+            Session[page_id] = dv.ToTable();
+        }
+        catch (Exception ex)
+        {
+            ErrorLogger.LogError(ex);
+            message("Error Occurred.", true);
+        }
+
+    }
+    protected void message(string msg, bool error)
+    {
+        string color = "";
+        if (error)
+        {
+            color = "error";
+            pnlmessage.InnerHtml = "<div class='" + color + "'><div class='message-box-wrap'><strong>Error! </strong>" + msg + "</div></div>";
+        }
+        else
+        {
+            color = "success";
+            pnlmessage.InnerHtml = "<div class='" + color + "'><div class='message-box-wrap'><strong>Success! </strong>" + msg + "</div></div>";
+        }
+        pnlmessage.Visible = true;
+    }
+    protected void buttonscheck()
+    {
+        btnsave.Enabled = false;
+        btnupdate.Enabled = false;
+        btndelete.Enabled = false;
+        if (ModeUpdate.Value == "0")
+        {
+            if (StateHelper.Insert == "1")
+            {
+                btnsave.Enabled = true;
+            }
+        }
+        else
+        {
+            if (StateHelper.Update == "1")
+            {
+                btnupdate.Enabled = true;
+            }
+            if (StateHelper.Delete == "1")
+            {
+                btndelete.Enabled = true;
+            }
+        }
+    }
+
+    #endregion
+    protected void Page_Load(object sender, EventArgs e)
+    {
+        if (Session["userid"] != null && LCS.checkappsession(Session["userid"].ToString()))
+        {
+            pnlmessage.Visible = false;
+            try
+            {
+
+
+                if (!IsPostBack)
+                {
+                    Session[page_id] = null;
+                    getdata();
+                    SetColumns();
+                    buttonscheck();
+                }
+                else
+                {
+                    //if (txtEffectiveTo.Enabled)
+                    //    if (Request[txtEffectiveTo.UniqueID].Length > 0)
+                    //    {
+                    //        if (!string.IsNullOrEmpty(Request[txtEffectiveTo.UniqueID]))
+                    //        {
+                    //            DateTime t;
+
+                    //            if (DateTime.TryParse(Request[txtEffectiveTo.UniqueID], new System.Globalization.CultureInfo("EN-GB"), System.Globalization.DateTimeStyles.AssumeLocal, out t))
+                    //            {
+                    //                txtEffectiveTo.Text = Request[txtEffectiveTo.UniqueID];
+                    //                _effectiveTo.SelectedDate = t;
+                    //            }
+
+                    //        }
+                    //    }
+                    if (txtEffectiveFrom.Enabled)
+                        if (Request[txtEffectiveFrom.UniqueID].Length > 0)
+                        {
+                            txtEffectiveFrom.Text = Request[txtEffectiveFrom.UniqueID];
+                            _effectiveFrom.SelectedDate = DateTime.Parse(Request[txtEffectiveFrom.UniqueID], new System.Globalization.CultureInfo("EN-GB"), System.Globalization.DateTimeStyles.AssumeLocal);
+                        }
+                }
+
+            }
+            catch (ArgumentException ex)
+            {
+                message(ex.Message, true);
+            }
+            catch (MySqlException ex)
+            {
+                ErrorLogger.LogError(ex);
+                message("Database Error", true);
+            }
+            catch (Exception ex)
+            {
+                ErrorLogger.LogError(ex);
+                message("Unknown Error", true);
+            }
+        }
+        else
+        {
+            string redirectPath = LCS.GetRedirectUrl("~/login.aspx", Request);
+            Session.Abandon();
+            Response.Redirect(redirectPath,true);
+            Context.ApplicationInstance.CompleteRequest();
+        }
+
+
+
+    }
+    private static DataTable GetGridData(MySqlConnection con)
+    {
+        var sqlQuery = @"SELECT
+           hr.`Code`,
+           hr.`Emp_No`,
+           empdet.`NAME`,
+           hr.`SalaryAmount`,
+           hr.IncrementAmount,
+           hr.`amtCash`,
+           case hr.Current_Flag WHEN 'C' then 'Cash' WHEN 'Q' then 'Cheque' else 'Bank' END Mode
+     
+         FROM
+           `hr_employeesalarydetails` hr INNER JOIN `hr_employeepersonaldetail` empDet ON hr.`Emp_No`=empDet.`EMP_NO` INNER JOIN lcs_user_location lul ON empDet.P_CITY_CODE = lul.city_code WHERE lul.userid = '" + StateHelper.userid + "' order by hr.`Code` desc";
+
+        /* Binding Grid */
+        DataTable dt = DAL.ExecuteDataTable(con, CommandType.Text, sqlQuery);
+        return dt;
+    }
+    private void BindGridData(MySqlConnection con)
+    {
+        DataTable dt = GetGridData(con);
+        if (dt != null)
+        {
+            if (dt.Rows.Count == 0)
+            {
+                dt.Rows.Add(dt.NewRow());
+                dg1.DataSource = dt;
+                dg1.PageIndex = 0;
+                dg1.DataBind();
+                dg1.Rows[0].Visible = false;
+            }
+            else
+            {
+                dg1.DataSource = dt;
+                dg1.PageIndex = 0;
+                dg1.DataBind();
+            }
+        }
+
+        Session[page_id] = dt;
+
+    }
+
+    protected void getdata()
+    {
+
+        txtSalaryDetailCode.Text = "Auto Generated";
+
+        txtComments.Text = "";
+        txtEmployeeCode.Text = "";
+        txtSalaryAmount.Text = "";
+        txtEmployeeDescription.Text = "";
+        txtEffectiveFrom.Text = "";
+        txtAmountCash.Text = "";
+        txtIncrementAmount.Text = "";
+        //  txtEffectiveTo.Text = "";
+        rdbCash.Checked = true;
+        rdbBank.Checked = false;
+        rdbchk.Checked = false;
+        banktax.Visible = false;
+        txtEmployeeDescription.Enabled = true;
+        txtSalaryAmount.Enabled = true;
+        txtIncrementAmount.Enabled = true;
+        txtEffectiveFrom.Enabled = true;
+        txtbasicsalary.Clear();
+        txtGrossSalary.Clear();
+
+        _effectiveFrom.SelectedDate = StateHelper.workingdate;
+        // _effectiveTo.SelectedDate = null;
+        rdbCash_CheckedChanged(null, null);
+
+
+
+        ModeUpdate.Value = "0";
+
+        try
+        {
+            using (var con = DAL.GetConnection())
+            {
+                BindGridData(con);
+            }
+        }
+        catch (Exception)
+        {
+            throw new ArgumentException("Error while fetching data from database.");
+        }
+
+    }
+    protected void txtEmployeeDescription_TextChanged(object sender, EventArgs e)
+    {
+        try
+        {
+            string[] result = LCS.SplitString(txtEmployeeDescription.Text.Trim());
+            if (result != null)
+            {
+                if (result.Length == 2)
+                {
+                    txtEmployeeDescription.Text = result[0].Split('~')[1];
+                    txtEmployeeCode.Text = result[1];
+                    txtSalaryAmount.Focus();
+                }
+            }
+        }
+        catch
+        {
+            //do nothing.
+        }
+    }
+    protected void lnkCode_Click(object sender, EventArgs e)
+    {
+        try
+        {
+
+            LinkButton _salaryDetailCode = (LinkButton)sender;
+
+            string __trainingCode = _salaryDetailCode.Text.Trim();
+
+            ModeUpdate.Value = "1";
+            using (var _connection = DAL.GetConnection())
+            {
+                string sqlQuery = @"SELECT 
+  hr.`Code`,
+  hr.`Emp_No`,
+  empdet.`NAME`,
+  (SELECT `FixGrossSalary`(hr.`Emp_No`)) AS FixGrossSalary,
+  (SELECT `GrossSalaryWithFixAllownce`(hr.`Emp_No`)) as GrossSalaryWithFixAllownce,
+ (SELECT GetEmpFuel(hr.`Emp_No`)) AS EmpFuel,
+  (SELECT
+  ((IFNULL((SELECT Amount FROM hr_employee_parttime WHERE emp_no = hr.`Emp_No` AND
+ NOW() BETWEEN fromdate AND IFNULL(todate,'2099-08-28') ORDER BY CODE DESC LIMIT 1),0)+
+ IFNULL((SELECT  SUM(VALUE) amt 
+ FROM hr_employeeextras WHERE emp_no=hr.`Emp_No` 
+ AND YEAR=" + DateTime.Now.Year + " AND MONTH=" + DateTime.Now.Month + " AND `Extra_type`='A'),0)+ " +
+ " (IFNULL((SELECT  SUM(VALUE) amt  FROM hr_employeeextras WHERE emp_no=hr.`Emp_No`  AND YEAR=" + DateTime.Now.Year + " AND MONTH=" + DateTime.Now.Month + " AND `Extra_type`='D'),0) * ((SELECT `GetCurrentSalary`(hr.`Emp_No`,NOW()))/30))+ "+
+" (IFNULL((SELECT  SUM(VALUE) amt FROM hr_employeeextras WHERE emp_no=hr.`Emp_No` AND YEAR=" + DateTime.Now.Year+ " AND MONTH=" + DateTime.Now.Month + " AND `Extra_type`='H'),0) *  ((((SELECT `GetCurrentSalary`(hr.`Emp_No`,NOW()))/30))/8)) + IFNULL((SELECT  SUM(Amount) Amount  FROM hr_employeecommissiondetails WHERE "+
+ " Emp_No = hr.`Emp_No` AND YEAR = YEAR(CURRENT_DATE()) AND MONTH = MONTH(CURRENT_DATE()) GROUP BY CommType),0.00) ) " +
+ " +(IFNULL(( SELECT SUM(`Fix_Amount`) FROM `hr_allow_ded_details` al " +
+ "     INNER JOIN `hr_employeead_details` ad ON ad.`AD_Code` = al.`Code` " +
+  "    WHERE ad.`Emp_No` = hr.`Emp_No` AND ad.IsFixedAllownce = b'0' AND al.Type='A' AND ad.`EffectiveTo` IS NULL),0))  " +
+" ) ) AS OtherAllownces, hr.`EffectiveFrom`,hr.`EffectiveTo`, hr.`amtCash`,hr.`current_flag`,hr.comments "+
+  
+" FROM `hr_employeesalarydetails` hr INNER JOIN `hr_employeepersonaldetail` empDet ON hr.`Emp_No`=empDet.`EMP_NO` "+
+" WHERE hr.`Code`=@Code order by hr.`Code` asc";
+
+                var _salaryDetailList = DAL.ExecuteDataTable(_connection, CommandType.Text, sqlQuery, new MySqlParameter("@Code", __trainingCode));
+
+
+
+
+                if (_salaryDetailList != null)
+                {
+                    if (_salaryDetailList.Rows.Count > 0)
+                    {
+                        txtSalaryDetailCode.Text = _salaryDetailList.Rows[0]["Code"].ToString();
+                        txtEmployeeCode.Text = _salaryDetailList.Rows[0]["Emp_No"].ToString();
+                        txtEmployeeDescription.Text = _salaryDetailList.Rows[0]["NAME"].ToString();
+                        txtSalaryAmount.Text = _salaryDetailList.Rows[0]["FixGrossSalary"].ToString();
+                        txtIncrementAmount.Text = _salaryDetailList.Rows[0]["FixGrossSalary"].ToString();
+                        txtAmountCash.Text = _salaryDetailList.Rows[0]["amtCash"].ToString();
+                     
+
+                        _effectiveFrom.SelectedDate = Convert.ToDateTime(_salaryDetailList.Rows[0]["EffectiveFrom"]);
+                        //if (!Convert.IsDBNull(_salaryDetailList.Rows[0]["EffectiveTo"]))
+                        //{
+
+                        //    _effectiveTo.SelectedDate = Convert.ToDateTime(_salaryDetailList.Rows[0]["EffectiveTo"].ToString());
+                        //}
+                        //else
+                        //{
+                        //    _effectiveTo.SelectedDate = null;
+                        //    txtEffectiveTo.Text = "";
+                        //}
+                        if (_salaryDetailList.Rows[0]["current_flag"].ToString() == "C")
+                        {
+                            rdbCash.Checked = true;
+                            rdbBank.Checked = false;
+                            rdbchk.Checked = false;
+                            txtAmountCash.Enabled = false;
+                            banktax.Visible = false;
+                        }
+                        else
+                        {
+                            if (_salaryDetailList.Rows[0]["current_flag"].ToString() == "B")
+                            {
+                                rdbBank.Checked = true;
+                                rdbchk.Checked = false;
+                            }
+                            else
+                            {
+                                rdbBank.Checked = false;
+                                rdbchk.Checked = true;
+
+                            }
+                            rdbCash.Checked = false;
+                            txtAmountCash.Enabled = true;
+                            banktax.Visible = true;
+                        }
+                        txtComments.Text = _salaryDetailList.Rows[0]["Comments"].ToString();
+                        txtEmployeeCode.Enabled = false;
+                        txtEmployeeDescription.Enabled = false;
+
+                        int curyear = DateTime.Now.Year;
+                        int curmonth = DateTime.Now.Month - 1;
+
+                        var result = DAL.ExecuteScalar(_connection, CommandType.Text, "SELECT 1 FROM hr_salaryprocessed_hdr hsh WHERE hsh.SalaryYear='" + curyear + "' AND hsh.SalaryMonth='" + curmonth + "' AND hsh.Emp_No='" + txtEmployeeCode.Text.Trim() + "'");
+                        if (result != null && result != DBNull.Value)
+                        {
+                            txtSalaryAmount.Enabled = false;
+                            txtIncrementAmount.Enabled = false;
+                            txtEffectiveFrom.Enabled = false;
+                        }
+                        else
+                        {
+                            txtSalaryAmount.Enabled = true;
+                            txtIncrementAmount.Enabled = true;
+                            txtEffectiveFrom.Enabled = true;
+                        }
+
+                        GLService service = new GLService();
+                        var serviceResult = service.EmployeeBasicAndNetSalary(txtEmployeeCode.Text.Trim(), txtEmployeeCode.Text.Trim(), DateTime.Now.ToString());
+                        if (serviceResult != "0")
+                        {
+                            var splitedValue = serviceResult.Split('~');
+                            if (splitedValue.Length == 2)
+                            {
+                                decimal bSal = Convert.ToDecimal(splitedValue[0]);
+                                if (Convert.ToDecimal(txtSalaryAmount.Text) >= 40000)
+                                {
+                                    txtFixBasicSalary.Text = string.Empty;
+                                    txtbasicsalary.Text = bSal.ToString();
+                                }
+                                else
+                                {
+                                    txtbasicsalary.Text = string.Empty;
+                                    txtFixBasicSalary.Text = bSal.ToString();
+                                }
+                   
+                                
+                                txtGrossSalary.Text = splitedValue[1];
+                                
+
+                            }
+                            else
+                            {
+                                txtbasicsalary.Text = "0";
+                                txtGrossSalary.Text = "0";
+                            }
+                            //  if (decimal.Parse(txtGrossSalary.Text) >= 40000)
+                            //  {
+                            decimal allAmt = 0;
+                            decimal basic = 0;
+                            decimal grossSal = 0;
+                            //Convert.ToDecimal(_salaryDetailList.Rows[0]["FixGrossSalary"]) - (!string.IsNullOrEmpty(txtbasicsalary.Text) ?  Convert.ToDecimal(txtbasicsalary.Text) : Convert.ToDecimal(txtFixBasicSalary.Text));
+                            //  var cola = Math.round((allowncesAmt - (houseRent + medical + utility + entertainment + conveyance)));
+                            if (Convert.ToDecimal(txtGrossSalary.Text) >=40000 && string.IsNullOrEmpty( txtFixBasicSalary.Text))
+                            {
+                              
+                                txtbasicsalary.Text = ((Convert.ToDecimal(_salaryDetailList.Rows[0]["GrossSalaryWithFixAllownce"]) * 65) / 100).ToString();
+                                basic = Convert.ToDecimal(txtbasicsalary.Text);
+                                allAmt = Convert.ToDecimal(_salaryDetailList.Rows[0]["GrossSalaryWithFixAllownce"]) - Convert.ToDecimal(txtbasicsalary.Text);
+                                txtHouseRent.Text = (basic * 30 / 100).ToString();
+                                txtMedical.Text = (basic * 10 / 100).ToString();
+                                txtUtility.Text = (allAmt - (Convert.ToDecimal(txtHouseRent.Text) + Convert.ToDecimal(txtMedical.Text))).ToString();
+                                txtFuel.Text = "0.00"; //_salaryDetailList.Rows[0]["EmpFuel"].ToString();
+                                txtOtherAllownces.Text = Math.Round(Convert.ToDecimal(_salaryDetailList.Rows[0]["OtherAllownces"]),2).ToString();
+                                grossSal = basic + allAmt + Convert.ToDecimal(txtOtherAllownces.Text) + Convert.ToDecimal(txtFuel.Text);
+                                txtGrossSalary.Text = Math.Round(grossSal,2).ToString();
+
+                              
+                            }
+                            else
+                            {
+                                txtHouseRent.Text = string.Empty;
+                                txtMedical.Text = string.Empty;
+                                txtUtility.Text = string.Empty;
+                             
+                                txtFuel.Text = _salaryDetailList.Rows[0]["EmpFuel"].ToString();
+
+                               
+                                txtOtherAllownces.Text = _salaryDetailList.Rows[0]["OtherAllownces"].ToString();
+                            }
+
+                            
+                           // }
+                        }
+
+                    }
+
+                }
+
+
+            }
+
+
+            buttonscheck();
+        }
+        catch (Exception ex)
+        {
+            ErrorLogger.LogError(ex);
+            message("Error while fetching data from database.", true);
+        }
+    }
+    protected void btnreset_Click(object sender, EventArgs e)
+    {
+        Response.Redirect(Request.RawUrl, false);
+        Context.ApplicationInstance.CompleteRequest();
+    }
+    protected void btnsave_Click(object sender, EventArgs e)
+    {
+        MySqlTransaction _transaction = null;
+        try
+        {
+            //if (StateHelper.roleDesc != "Developers")
+            if (StateHelper.isAdmin != "1")
+            {
+                if (Convert.ToDateTime(StateHelper.workingdate.ToString("MM/dd/yyyy")) != Convert.ToDateTime(LCS.GetEmpCreatedate(txtEmployeeCode.Text.Trim()).ToString("MM/dd/yyyy")))
+                {
+                    throw new ArgumentException("Employee Entry Date is not matched.");
+                }
+
+            }
+            using (var con = DAL.GetConnection())
+            {
+                var chkentry = DAL.ExecuteDataTable(con, CommandType.Text, "select if(exists(select 1 from hr_employeesalarydetails where EMP_NO='" + txtEmployeeCode.Text.Trim() + "' limit 1),1,0);");
+                if (chkentry != null)
+                {
+                    if (chkentry.Rows[0][0].ToString() == "1")
+                    {
+                        throw new ArgumentException("Record already exist, For increment use Increment Form.");
+                    }
+
+                }
+
+                DataRow lastEffectiveFromDate = ValidatePage(con);
+                var currentflag = "";
+                if (rdbCash.Checked)
+                {
+                    currentflag = "C";
+                }
+                else if (rdbchk.Checked)
+                {
+                    currentflag = "Q";
+                }
+                else
+                {
+                    currentflag = "B";
+                }
+
+               
+
+
+
+                string _salaryDetCode = LCS.GetID("hr_employeesalarydetails", "Code");
+                string _insertQuery = @"INSERT INTO hr_employeesalarydetails 
+VALUES
+  (
+    @Code,
+    @Emp_No,
+    @SalaryAmount,
+    @EffectiveFrom,
+    @EffectiveTo,
+    @SalaryYear,
+    @IncrementAmount,
+    @Current_Flag,
+    @AmtCash,
+    @Comments,
+    @CreatedBy,
+    @Created_Date,
+    @UpdatedBy,
+    @Updated_Date
+  );";
+
+                if (string.IsNullOrEmpty(txtFixBasicSalary.Text) && Convert.ToDecimal( txtSalaryAmount.Text)>=40000)
+                {
+
+                
+
+                var allowncesCodes = con.QueryAsync<EmpAllowncesDetail>(@"SELECT * FROM (SELECT 1 AS ID,`Code`,Fix_Amount FROM `hr_allow_ded_details` WHERE `TYPE` = 'A' AND ( FUllName LIKE '%HOUSE%' OR SHortName = 'HR') AND `Fix_Amount` = @hRent 
+UNION
+SELECT 2 AS ID,`Code`,Fix_Amount FROM `hr_allow_ded_details` WHERE `TYPE` = 'A' AND ( FUllName LIKE '%MEDICAL%' OR SHortName = 'MD') AND `Fix_Amount` = @medical 
+UNION
+SELECT 3 AS ID,`Code`,Fix_Amount FROM `hr_allow_ded_details` WHERE `TYPE` = 'A' AND ( FUllName LIKE '%UTILITY%' OR SHortName = 'UT') AND `Fix_Amount` = @utility  
+UNION
+SELECT 4 AS ID,`Code`,Fix_Amount FROM `hr_allow_ded_details` WHERE `TYPE` = 'A' AND ( FUllName LIKE '%Entertainment%' OR SHortName = 'ENT') AND `Fix_Amount` =  @entr 
+UNION
+SELECT 5 AS ID,`Code`,Fix_Amount FROM `hr_allow_ded_details` WHERE `TYPE` = 'A' AND ( FUllName LIKE '%CONVEYANCE%' OR SHortName = 'CA') AND `Fix_Amount` = @conv 
+UNION
+SELECT 6 AS ID,`Code`,Fix_Amount FROM `hr_allow_ded_details` WHERE `TYPE` = 'A' AND ( FUllName LIKE '%COLA%') AND `Fix_Amount` = @cola ) AS xb GROUP BY xb.Id", new { @hRent = txtHouseRent.Text, @medical = txtMedical.Text, @utility = txtUtility.Text }, commandTimeout: int.MaxValue).Result;
+
+                    var dictionary = new Dictionary<int, string> { { 1, "House Rent " + txtHouseRent.Text }, { 2, "Medical " + txtMedical.Text }, { 3, "Utility " + txtUtility.Text } };
+                    var ShortName = new Dictionary<int, string> { { 1, "HR"}, { 2, "MD"}, { 3, "UT"} /* , { 4, "ENT"}, { 5, "CN"}, { 6, "COLA"} */ };
+                    var glCodes = new Dictionary<int, int> { { 1, 164}, { 2, 167}, { 3, 164} /* , { 4, 263 }, { 5, 306 }, { 6, 164 } */};
+                 
+                    if (allowncesCodes.ToList().Count == 0)
+                    {
+                        string QueryinsertAllownces = string.Empty;
+                        for (int i = 1; i <=3; i++)
+                        {
+                            string val = dictionary.Single(x => x.Key == i).Value;
+                            string shtName = ShortName.Single(x => x.Key == i).Value;
+                            int glCodeID = glCodes.Single(x => x.Key == i).Value;
+
+                            QueryinsertAllownces += @"SET @CID = (SELECT RIGHT(CONCAT('000000',MAX(Code)+ 1),6) AS Code FROM `hr_allow_ded_details`);
+                          Insert into hr_allow_ded_details Values(@CID,'"+ val + "','"+ shtName + "','A',0,"+ Regex.Match(val, @"\d+").Value +",'M','NIL','Auto Allownce Open','"+StateHelper.userid+ "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','" + StateHelper.userid + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "',"+glCodeID+");";
+                        }
+
+                         DAL.ExecuteNonQuery(con, CommandType.Text, QueryinsertAllownces);
+
+                         allowncesCodes = con.QueryAsync<EmpAllowncesDetail>(@"SELECT * FROM (SELECT 1 AS ID,`Code`,Fix_Amount FROM `hr_allow_ded_details` WHERE `TYPE` = 'A' AND ( FUllName LIKE '%HOUSE%' OR SHortName = 'HR') AND `Fix_Amount` = @hRent 
+UNION
+SELECT 2 AS ID,`Code`,Fix_Amount FROM `hr_allow_ded_details` WHERE `TYPE` = 'A' AND ( FUllName LIKE '%MEDICAL%' OR SHortName = 'MD') AND `Fix_Amount` = @medical 
+UNION
+SELECT 3 AS ID,`Code`,Fix_Amount FROM `hr_allow_ded_details` WHERE `TYPE` = 'A' AND ( FUllName LIKE '%UTILITY%' OR SHortName = 'UT') AND `Fix_Amount` = @utility  
+UNION
+SELECT 4 AS ID,`Code`,Fix_Amount FROM `hr_allow_ded_details` WHERE `TYPE` = 'A' AND ( FUllName LIKE '%Entertainment%' OR SHortName = 'ENT') AND `Fix_Amount` =  @entr 
+UNION
+SELECT 5 AS ID,`Code`,Fix_Amount FROM `hr_allow_ded_details` WHERE `TYPE` = 'A' AND ( FUllName LIKE '%CONVEYANCE%' OR SHortName = 'CA') AND `Fix_Amount` = @conv 
+UNION
+SELECT 6 AS ID,`Code`,Fix_Amount FROM `hr_allow_ded_details` WHERE `TYPE` = 'A' AND ( FUllName LIKE '%COLA%') AND `Fix_Amount` = @cola ) AS xb GROUP BY xb.Id", new { @hRent = txtHouseRent.Text, @medical = txtMedical.Text, @utility = txtUtility.Text }, commandTimeout: int.MaxValue).Result;
+
+                    }
+
+
+                if (allowncesCodes.ToList().Count > 0)
+                {
+                   
+                    for (int i = 1; i <= 3; i++)
+                    {
+                        var allownceObj = allowncesCodes.FirstOrDefault(x=>x.ID ==i);
+                        if (allownceObj == null)
+                        {
+                            string val = dictionary.Single(x => x.Key == i).Value;
+                                string shtName = ShortName.Single(x => x.Key == i).Value;
+                                int glCodeID = glCodes.Single(x => x.Key == i).Value;
+
+                                string QueryinsertAllowncesSingle = @"SET @CID = (SELECT RIGHT(CONCAT('000000',MAX(Code)+ 1),6) AS Code FROM `hr_allow_ded_details`);
+                          Insert into hr_allow_ded_details Values(@CID,'" + val + "','" + shtName + "','A',0," + Regex.Match(val, @"\d+").Value + ",'M','NIL','Auto Allownce Open','" + StateHelper.userid + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','" + StateHelper.userid + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "'," + glCodeID + ");";
+                                DAL.ExecuteNonQuery(con, CommandType.Text, QueryinsertAllowncesSingle);
+                               // throw new ArgumentException(val+" Allownce not Found.Firstly Open Allownce!");
+                        }
+                        else
+                        {
+                            _insertQuery += @"
+                            SET @CID = (SELECT RIGHT(CONCAT('000000',MAX(Code)+ 1),6) AS Code FROM `hr_employeead_details`);
+                            INSERT INTO hr_employeead_details VALUES (@CID,@Emp_No,'"+ allownceObj.Code + "',@EffectiveFrom,@EffectiveTo,@SalaryYear,@Current_Flag,'Salary Breakup',b'1'," +
+                            "@CreatedBy,@Created_Date,@UpdatedBy,@Updated_Date);";
+                        }
+                    }
+
+
+                }
+                else
+                {
+                    throw new ArgumentException("Allownce not Found.Firstly Open Allownce!");
+                }
+
+                }
+                string BSalary = string.IsNullOrEmpty(txtbasicsalary.Text.Trim()) ? txtFixBasicSalary.Text.Trim() : txtbasicsalary.Text.Trim();
+                List <MySqlParameter> paramaters = new List<MySqlParameter>()
+                                        {
+                                           new MySqlParameter("@Code",_salaryDetCode),
+                                            new MySqlParameter("@Emp_No",txtEmployeeCode.Text.Trim()),
+                                            new MySqlParameter("@SalaryAmount", BSalary),
+                                            new MySqlParameter("@EffectiveFrom",_effectiveFrom.SelectedDate),                                    
+                                            new MySqlParameter("@EffectiveTo", DBNull.Value),
+                                            new MySqlParameter("@SalaryYear",_effectiveFrom.SelectedDate.Value.Year),
+                                            new MySqlParameter("@IncrementAmount",string.IsNullOrEmpty(txtbasicsalary.Text)?txtFixBasicSalary.Text.Trim():txtbasicsalary.Text.Trim()),
+                                            new MySqlParameter("@Current_Flag",currentflag),
+                                            new MySqlParameter("@AmtCash",string.IsNullOrEmpty(txtAmountCash.Text)?"0":(object)txtAmountCash.Text.Trim ()),
+                                            new MySqlParameter("@Comments",string.IsNullOrEmpty(txtComments.Text)?DBNull.Value:(object)txtComments.Text.Trim()),
+                                             new MySqlParameter("@CreatedBy",StateHelper.userid),
+                                             new MySqlParameter("@Created_Date",DateTime.Now),
+                                             new MySqlParameter("@UpdatedBy",StateHelper.userid),
+                                             new MySqlParameter("@Updated_Date",DateTime.Now)
+                                            
+                                        };
+
+
+
+
+                if (lastEffectiveFromDate != null)
+                {
+                    _insertQuery += "Update hr_employeesalarydetails Set EffectiveTo=@EffectiveFromCurrent where Code=@lastestCode;";
+                    paramaters.Add(new MySqlParameter("@lastestCode", lastEffectiveFromDate.Field<string>("Code")));
+                    paramaters.Add(new MySqlParameter("@EffectiveFromCurrent", _effectiveFrom.SelectedDate.Value.AddDays(-1)));
+                }
+
+
+                _transaction = con.BeginTransaction();
+                int NoOfRowsInserted = DAL.ExecuteNonQuery(con, CommandType.Text, _insertQuery, paramaters.ToArray());
+
+                if (NoOfRowsInserted == -1)
+                {
+                    throw new ArgumentException("Error while inserting data in the database.");
+                }
+                _transaction.Commit();
+                getdata();
+                buttonscheck();
+                message("Record Saved Successfully", false);
+
+            }
+        }
+        catch (ArgumentException ex)
+        {
+
+            try
+            {
+                if (_transaction != null)
+                    if(_transaction.Connection != null)
+                        if(_transaction.Connection.State == ConnectionState.Open)
+                    _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+            message(ex.Message, true);
+        }
+        catch (MySqlException ex)
+        {
+            try
+            {
+                if (_transaction != null)
+                    if(_transaction.Connection != null)
+                        if(_transaction.Connection.State == ConnectionState.Open)
+                    _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+            ErrorLogger.LogError(ex);
+            message("Database Error", true);
+
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                if (_transaction != null)
+                    if(_transaction.Connection != null)
+                        if(_transaction.Connection.State == ConnectionState.Open)
+                    _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+            ErrorLogger.LogError(ex);
+            message("Unknown Error", true);
+
+        }
+    }
+    #region Custom Functions
+    private DataRow ValidatePage(MySqlConnection connection)
+    {
+        decimal _salary;
+
+        if (decimal.TryParse(txtSalaryAmount.Text, out _salary))
+        {
+            if (!string.IsNullOrEmpty(txtIncrementAmount.Text))
+            {
+                decimal _increment;
+                decimal compareamount;
+                if (decimal.TryParse(txtIncrementAmount.Text, out _increment))
+                {
+                    if (_increment < _salary)
+                    {
+
+                        txtIncrementAmount.Focus();
+                        throw new ArgumentException("After Probation must be greater or equal salary amount.");
+                    }
+                    if (ModeUpdate.Value == "1")
+                    {
+                   
+                      decimal.TryParse(txtGrossSalary.Text, out compareamount);//LCS.GetCurrentSalary(DAL.GetConnection(), txtEmployeeCode.Text.Trim(), StateHelper.workingdate, out test);
+              
+
+                    }
+                    else
+                    {
+                        compareamount = _increment;
+                    }
+
+                    if (!string.IsNullOrEmpty(txtAmountCash.Text))
+                    {
+                        decimal _cashAmount;
+                        if (decimal.TryParse(txtAmountCash.Text, out _cashAmount))
+                        {
+                            if (_cashAmount > compareamount)
+                            {
+                                txtAmountCash.Focus();
+                                throw new ArgumentException("Tax Payable Amount can not be greater than salary amount.");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        List<MySqlParameter> _params = new List<MySqlParameter>(){
+         new MySqlParameter("@Emp_No", txtEmployeeCode.Text.Trim())
+        };
+
+        string validationQuery = "";
+
+        if (ModeUpdate.Value == "0")
+        {
+            validationQuery = @"SELECT  Code,`EffectiveFrom`,SalaryAmount,IncrementAmount,AmtCash FROM `hr_employeesalarydetails` WHERE `EMP_NO`=@Emp_No
+ORDER BY CODE DESC LIMIT 0,1";
+        }
+        else
+        {
+
+
+            var validations = LCS.Exists(new List<Tuple<string, string>>(){
+                Tuple.Create<string,string>("hr_employeesalarydetails","code=@code and EffectiveTo IS NOT NULL")
+
+        }, connection, new MySqlParameter[] {new MySqlParameter("@code",txtSalaryDetailCode.Text.Trim())
+
+        });
+
+            if (validations.Tables[0].Rows[0][0].ToString().Equals("1", StringComparison.OrdinalIgnoreCase))
+            {
+
+                txtComments.Focus();
+                throw new ArgumentException("You cannot delete this record.You have to update or delete Employee's current Salary Detail record.");
+            }
+
+
+
+            validationQuery = @"SELECT  Code,`EffectiveFrom`,SalaryAmount,IncrementAmount,AmtCash FROM `hr_employeesalarydetails` WHERE `EMP_NO`=@Emp_No
+and code<>@code
+ORDER BY CODE DESC LIMIT 0,1";
+
+            _params.Add(new MySqlParameter("@code", txtSalaryDetailCode.Text.Trim()));
+        }
+
+        var lastEmpSalaryDetail = DAL.ExecuteDataTable(connection, CommandType.Text, validationQuery, _params.ToArray());
+        if (lastEmpSalaryDetail != null)
+        {
+            if (lastEmpSalaryDetail.Rows.Count > 0)
+            {
+
+
+                DateTime? latestTime = null;
+                decimal SalaryAmount = 0, IncrementAmount = 0, AmtCash = 0;
+                decimal frmSalaryAmount = 0, frmIncrementAmount = 0, frmAmtCash = 0;
+                if (lastEmpSalaryDetail != null)
+                {
+                    if (lastEmpSalaryDetail.Rows.Count > 0)
+                    {
+                        if (lastEmpSalaryDetail.Rows[0].Field<DateTime>("EffectiveFrom") != null)
+                        {
+                            latestTime = lastEmpSalaryDetail.Rows[0].Field<Nullable<DateTime>>("EffectiveFrom");
+                        }
+                        if (lastEmpSalaryDetail.Rows[0]["SalaryAmount"] != DBNull.Value)
+                        {
+                            SalaryAmount = decimal.Parse(lastEmpSalaryDetail.Rows[0]["SalaryAmount"].ToString());
+                        }
+                        if (lastEmpSalaryDetail.Rows[0]["IncrementAmount"] != DBNull.Value)
+                        {
+                            IncrementAmount = decimal.Parse(lastEmpSalaryDetail.Rows[0]["IncrementAmount"].ToString());
+                        }
+                        if (lastEmpSalaryDetail.Rows[0]["AmtCash"] != DBNull.Value)
+                        {
+                            AmtCash = decimal.Parse(lastEmpSalaryDetail.Rows[0]["AmtCash"].ToString());
+                        }
+
+                        decimal.TryParse(txtSalaryAmount.Text.Trim(), out frmSalaryAmount);
+                        decimal.TryParse(txtIncrementAmount.Text.Trim(), out frmIncrementAmount);
+                        decimal.TryParse(txtAmountCash.Text.Trim(), out frmAmtCash);
+
+                        if (SalaryAmount == frmSalaryAmount)
+                        {
+                            if (IncrementAmount == frmIncrementAmount)
+                            {
+                                if (AmtCash == frmAmtCash)
+                                {
+                                    throw new ArgumentException(string.Format("This record cannot be inserted. {0}'s last record has same \"Salary Amount\" , \"Increment Amount\" and \"Amount Cash\".", txtEmployeeDescription.Text.Trim()));
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (latestTime.HasValue)
+                {
+                    if (_effectiveFrom.SelectedDate <= latestTime.Value)
+                    {
+                        txtEffectiveFrom.Focus();
+                        throw new ArgumentException(string.Format("Date from should be greater than \"{0}\"", latestTime.Value.AddDays(1).ToString("dd/MM/yyyy")));
+                    }
+                    if (_effectiveFrom.SelectedDate.Value.AddDays(-1) == latestTime.Value)
+                    {
+                        txtEffectiveFrom.Focus();
+                        throw new ArgumentException(string.Format("There should be at least 2 days difference between \"{0}\" and the date you have selected.", latestTime.Value.ToString("dd/MM/yyyy")));
+                    }
+                }
+
+                return lastEmpSalaryDetail.Rows[0];
+            }
+        }
+
+        return null;
+
+    }
+
+
+    #endregion
+
+    private DataRow ValidatePageForDelete(MySqlConnection _Connection)
+    {
+
+        string validationQuery = @"SELECT  Code,`EffectiveFrom` FROM `hr_employeesalarydetails` WHERE `EMP_NO`=@Emp_No and code<>@code 
+ORDER BY CODE DESC LIMIT 0,1";
+        var lastEffectiveFromDate = DAL.ExecuteDataTable(_Connection, CommandType.Text, validationQuery, new MySqlParameter("@Emp_No", txtEmployeeCode.Text.Trim()), new MySqlParameter("@code", txtSalaryDetailCode.Text.Trim()));
+
+        if (lastEffectiveFromDate != null)
+        {
+            if (lastEffectiveFromDate.Rows.Count > 0)
+            {
+                if (_effectiveFrom.SelectedDate <= Convert.ToDateTime(lastEffectiveFromDate.Rows[0]["EffectiveFrom"]))
+                {
+                    throw new ArgumentException("Effective from date should be greater to the last effecive from date for the same employee.");
+                }
+
+                return lastEffectiveFromDate.Rows[0];
+            }
+        }
+
+        return null;
+    }
+    protected void btnupdate_Click(object sender, EventArgs e)
+    {
+        if (new List<string> {  "135","125","163" }.Contains(StateHelper.userid))
+        {
+            MySqlTransaction _transaction = null;
+            try
+            {
+                var currentflag = "";
+                if (rdbCash.Checked)
+                {
+                    currentflag = "C";
+                }
+                else if (rdbchk.Checked)
+                {
+                    currentflag = "Q";
+                }
+                else
+                {
+                    currentflag = "B";
+                }
+
+                if (chkPaymentMode.Checked)
+                {
+                    using (var _connection = DAL.GetConnection())
+                    {
+
+                        List<MySqlParameter> paramaters = new List<MySqlParameter>
+                        {
+                                            new MySqlParameter("@Code",txtSalaryDetailCode.Text.Trim()),
+                                            new MySqlParameter("@Emp_No",txtEmployeeCode.Text.Trim()),
+                                            new MySqlParameter("@Current_Flag",currentflag),
+                                            new MySqlParameter("@UpdatedBy",StateHelper.userid),
+                                            new MySqlParameter("@Updated_Date",DateTime.Now)
+                        };
+
+                        int noOfRowsUpdated = DAL.ExecuteNonQuery(_connection, CommandType.Text, "UPDATE hr_employeesalarydetails SET  Current_Flag = @Current_Flag, UpdatedBy = @UpdatedBy, Updated_Date = @Updated_Date WHERE Code = @Code ; ", paramaters.ToArray());
+
+                        if (noOfRowsUpdated == -1)
+                        {
+                            throw new ArgumentException("Error while updating data in the database");
+                        }
+
+                        getdata();
+                        buttonscheck();
+                        message("Record updated Successfully", false);
+
+                    }
+
+
+                }
+                else
+                {
+
+                    string _sqlQuery = @"  
+
+ SET @salAmt = " + Convert.ToDecimal(string.IsNullOrEmpty(txtbasicsalary.Text) ? txtFixBasicSalary.Text : txtbasicsalary.Text) + " - ((SELECT IFNULL(SUM(IFNULL( inc.Amount,0)),0)  FROM hr_increment inc " +
+         " WHERE TRIM(inc.ID)='" + txtEmployeeCode.Text + "' AND fromDate<=NOW() AND inc.Type='I')- (SELECT IFNULL(SUM(IFNULL( inc.Amount,0)),0)  FROM hr_increment inc " +
+         " WHERE TRIM(inc.ID)= '" + txtEmployeeCode.Text + "' AND fromDate<=NOW() AND inc.Type='D')); " +
+        "UPDATE hr_employeesalarydetails SET SalaryAmount=@salAmt, EffectiveFrom=@EffectiveFrom,  IncrementAmount= @salAmt, Current_Flag = @Current_Flag,AmtCash = @AmtCash,Comments = @Comments,   UpdatedBy = @UpdatedBy,Updated_Date = @Updated_Date WHERE Code = @Code ;";
+                  
+                    
+                    using (var _connection = DAL.GetConnection())
+                    {
+
+
+
+                        if (string.IsNullOrEmpty(txtFixBasicSalary.Text) && Convert.ToDecimal(txtSalaryAmount.Text) >= 40000)
+                        {
+                            decimal hR = !string.IsNullOrEmpty(txtHouseRent.Text) ? Math.Round(Convert.ToDecimal(txtHouseRent.Text)) : Convert.ToDecimal(txtHouseRent.Text);
+                            decimal med = !string.IsNullOrEmpty(txtMedical.Text) ? Math.Round(Convert.ToDecimal(txtMedical.Text)) : Convert.ToDecimal(txtMedical.Text);
+                            decimal utility = !string.IsNullOrEmpty(txtUtility.Text) ? Math.Round(Convert.ToDecimal(txtUtility.Text)) : Convert.ToDecimal(txtUtility.Text);
+                            //decimal ent = !string.IsNullOrEmpty(txtEntertainment.Text) ? Math.Round(Convert.ToDecimal(txtEntertainment.Text)) : Convert.ToDecimal(txtEntertainment.Text);
+                            //decimal conv = !string.IsNullOrEmpty(txtConveyance.Text) ? Math.Round(Convert.ToDecimal(txtConveyance.Text)) : Convert.ToDecimal(txtConveyance.Text);
+                            //decimal cola = !string.IsNullOrEmpty(txtCOLA.Text) ? Math.Round(Convert.ToDecimal(txtCOLA.Text)) : Convert.ToDecimal(txtCOLA.Text);
+
+                            var allowncesCodes = _connection.QueryAsync<EmpAllowncesDetail>(@"SELECT * FROM (SELECT 1 AS ID,`Code`,Fix_Amount FROM `hr_allow_ded_details` WHERE `TYPE` = 'A' AND ( FUllName LIKE '%HOUSE%' OR SHortName = 'HR') AND `Fix_Amount` = @hRent 
+UNION
+SELECT 2 AS ID,`Code`,Fix_Amount FROM `hr_allow_ded_details` WHERE `TYPE` = 'A' AND ( FUllName LIKE '%MEDICAL%' OR SHortName = 'MD') AND `Fix_Amount` = @medical 
+UNION
+SELECT 3 AS ID,`Code`,Fix_Amount FROM `hr_allow_ded_details` WHERE `TYPE` = 'A' AND ( FUllName LIKE '%UTILITY%' OR SHortName = 'UT') AND `Fix_Amount` = @utility  
+UNION
+SELECT 4 AS ID,`Code`,Fix_Amount FROM `hr_allow_ded_details` WHERE `TYPE` = 'A' AND ( FUllName LIKE '%Entertainment%' OR SHortName = 'ENT') AND `Fix_Amount` =  @entr 
+UNION
+SELECT 5 AS ID,`Code`,Fix_Amount FROM `hr_allow_ded_details` WHERE `TYPE` = 'A' AND ( FUllName LIKE '%CONVEYANCE%' OR SHortName = 'CA') AND `Fix_Amount` = @conv 
+UNION
+SELECT 6 AS ID,`Code`,Fix_Amount FROM `hr_allow_ded_details` WHERE `TYPE` = 'A' AND ( FUllName LIKE '%COLA%') AND `Fix_Amount` = @cola ) AS xb GROUP BY xb.Id", new { @hRent = hR, @medical = med, @utility = utility }, commandTimeout: int.MaxValue).Result;
+
+
+                            var dictionary = new Dictionary<int, string> { { 1, "House Rent " + hR }, { 2, "Medical " + med }, { 3, "Utility " + utility }};
+                            var ShortName = new Dictionary<int, string> { { 1, "HR" }, { 2, "MD" }, { 3, "UT" } /*, { 4, "ENT" }, { 5, "CN" }, { 6, "COLA" } */ };
+                            var glCodes = new Dictionary<int, int> { { 1, 164 }, { 2, 167 }, { 3, 164 } /* , { 4, 263 }, { 5, 306 }, { 6, 164 } */ };
+
+                            if (allowncesCodes.ToList().Count == 0)
+                            {
+                                string QueryinsertAllownces = string.Empty;
+                                for (int i = 1; i <= 3; i++)
+                                {
+                                    string val = dictionary.Single(x => x.Key == i).Value;
+                                    string shtName = ShortName.Single(x => x.Key == i).Value;
+                                    int glCodeID = glCodes.Single(x => x.Key == i).Value;
+
+                                    QueryinsertAllownces += @"SET @CID = (SELECT RIGHT(CONCAT('000000',MAX(Code)+ 1),6) AS Code FROM `hr_allow_ded_details`);
+                          Insert into hr_allow_ded_details Values(@CID,'" + val + "','" + shtName + "','A',0," + Regex.Match(val, @"\d+").Value + ",'M','NIL','Auto Allownce Open','" + StateHelper.userid + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','" + StateHelper.userid + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "'," + glCodeID + ");";
+                                }
+
+                                DAL.ExecuteNonQuery(_connection, CommandType.Text, QueryinsertAllownces);
+
+
+                                var abc = _connection.QueryAsync<EmpAllowncesDetail>(@"SELECT * FROM (
+SELECT 1 AS ID,`Code`,Fix_Amount FROM `hr_allow_ded_details` WHERE `TYPE` = 'A' AND ( FUllName LIKE '%HOUSE%' OR SHortName = 'HR') AND `Fix_Amount` = @hRent 
+UNION
+SELECT 2 AS ID,`Code`,Fix_Amount FROM `hr_allow_ded_details` WHERE `TYPE` = 'A' AND ( FUllName LIKE '%MEDICAL%' OR SHortName = 'MD') AND `Fix_Amount` = @medical 
+UNION
+SELECT 3 AS ID,`Code`,Fix_Amount FROM `hr_allow_ded_details` WHERE `TYPE` = 'A' AND ( FUllName LIKE '%UTILITY%' OR SHortName = 'UT') AND `Fix_Amount` = @utility  
+UNION
+SELECT 4 AS ID,`Code`,Fix_Amount FROM `hr_allow_ded_details` WHERE `TYPE` = 'A' AND ( FUllName LIKE '%Entertainment%' OR SHortName = 'ENT') AND `Fix_Amount` =  @entr 
+UNION
+SELECT 5 AS ID,`Code`,Fix_Amount FROM `hr_allow_ded_details` WHERE `TYPE` = 'A' AND ( FUllName LIKE '%CONVEYANCE%' OR SHortName = 'CA') AND `Fix_Amount` = @conv 
+UNION
+SELECT 6 AS ID,`Code`,Fix_Amount FROM `hr_allow_ded_details` WHERE `TYPE` = 'A' AND ( FUllName LIKE '%COLA%') AND `Fix_Amount` = @cola ) AS xb GROUP BY xb.Id", new { @hRent = txtHouseRent.Text, @medical = txtMedical.Text, @utility = txtUtility.Text }, commandTimeout: int.MaxValue).Result;
+
+
+                                allowncesCodes = abc;
+
+                            }
+
+
+                            if (allowncesCodes.ToList().Count > 0)
+                            {
+
+                                string _insertQuery = string.Empty;
+                                _insertQuery = @"UPDATE hr_employeead_details SET `EffectiveTo` = NOW() WHERE Emp_no = '" + txtEmployeeCode.Text.ToString() + "' AND `EffectiveTo` IS NULL AND IsFixedAllownce = b'1';";
+
+                                for (int i = 1; i <= 3; i++)
+                                {
+                                    var allownceObj = allowncesCodes.FirstOrDefault(x => x.ID == i);
+                                    if (allownceObj == null)
+                                    {
+                                        string val = dictionary.Single(x => x.Key == i).Value;
+                                        string shtName = ShortName.Single(x => x.Key == i).Value;
+                                        int glCodeID = glCodes.Single(x => x.Key == i).Value;
+
+                                        string QueryinsertAllowncesSingle = @"SET @CID = (SELECT RIGHT(CONCAT('000000',MAX(Code)+ 1),6) AS Code FROM `hr_allow_ded_details`);
+                              Insert into hr_allow_ded_details Values(@CID,'" + val + "','" + shtName + "','A',0," + Regex.Match(val, @"\d+").Value + ",'M','NIL','Auto Allownce Open','" + StateHelper.userid + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "','" + StateHelper.userid + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "'," + glCodeID + ");";
+
+
+                                        DAL.ExecuteNonQuery(_connection, CommandType.Text, QueryinsertAllowncesSingle);
+                                        // throw new ArgumentException(val+" Allownce not Found.Firstly Open Allownce!");
+                                    }
+                                    _insertQuery += @"
+                            SET @CID = (SELECT RIGHT(CONCAT('000000',MAX(Code)+ 1),6) AS Code FROM `hr_employeead_details`);
+                            INSERT INTO hr_employeead_details VALUES (@CID,'" + txtEmployeeCode.Text + "','" + allownceObj.Code + "',Now(),NULL," + _effectiveFrom.SelectedDate.Value.Year + ",NULL,'Salary Breakup',b'1','" + StateHelper.userid + "',Now(),'" + StateHelper.userid + "',Now());";
+
+                                }
+
+                                DAL.ExecuteNonQuery(_connection, CommandType.Text, _insertQuery);
+
+                            }
+
+                        }
+
+                        else if (!string.IsNullOrEmpty(txtFixBasicSalary.Text) && string.IsNullOrEmpty(txtSalaryAmount.Text))
+                        {
+                            if (Convert.ToDecimal(txtFixBasicSalary.Text) < 40000)
+                            {
+                                string _insertQuery = string.Empty;
+                                _insertQuery = "UPDATE hr_employeead_details SET `EffectiveTo` = NOW() WHERE Emp_no = '" + txtEmployeeCode.Text.ToString() + "' AND `EffectiveTo` IS NULL AND IsFixedAllownce = 1;";
+                                DAL.ExecuteNonQuery(_connection, CommandType.Text, _insertQuery);
+
+                            }
+
+                        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                        DataRow lastEffectiveFromDate = ValidatePage(_connection);
+
+                        List<MySqlParameter> paramaters = new List<MySqlParameter>
+                        {
+                                            new MySqlParameter("@Code",txtSalaryDetailCode.Text.Trim()),
+                                            new MySqlParameter("@Emp_No",txtEmployeeCode.Text.Trim()),
+                                            new MySqlParameter("@SalaryAmount",txtSalaryAmount.Text.Trim()),
+                                            new MySqlParameter("@EffectiveFrom",_effectiveFrom.SelectedDate),
+                                            new MySqlParameter("@IncrementAmount",string.IsNullOrEmpty(txtIncrementAmount.Text)?DBNull.Value:(object)txtIncrementAmount.Text.Trim()),
+                                            new MySqlParameter("@Current_Flag",currentflag),
+                                            new MySqlParameter("@AmtCash",string.IsNullOrEmpty(txtAmountCash.Text)?"0":(object)txtAmountCash.Text.Trim ()),
+                                            new MySqlParameter("@Comments",string.IsNullOrEmpty(txtComments.Text)?DBNull.Value:(object)txtComments.Text.Trim()),
+                                            new MySqlParameter("@CreatedBy",StateHelper.userid),
+                                            new MySqlParameter("@Created_Date",DateTime.Now),
+                                            new MySqlParameter("@UpdatedBy",StateHelper.userid),
+                                            new MySqlParameter("@Updated_Date",DateTime.Now)
+                        };
+
+
+
+                        if (lastEffectiveFromDate != null)
+                        {
+                            _sqlQuery += "Update hr_employeesalarydetails Set EffectiveTo=@EffectiveFromCurrent where Code=@lastestCode;";
+                            paramaters.Add(new MySqlParameter("@lastestCode", lastEffectiveFromDate.Field<string>("Code")));
+                            paramaters.Add(new MySqlParameter("@EffectiveFromCurrent", _effectiveFrom.SelectedDate.Value.AddDays(-1)));
+                        }
+
+                        _transaction = _connection.BeginTransaction();
+
+                        /* Recording Changes before update */
+
+                        var _params = new MySqlParameter[] {
+                    new MySqlParameter("@Code",txtSalaryDetailCode.Text.Trim()),
+                    new MySqlParameter("@Emp_No",txtEmployeeCode.Text.Trim())
+                };
+
+                        LCS.AuditChanges(_connection, "hr_employeesalarydetails", "U", _params);
+                        int noOfRowsUpdated = DAL.ExecuteNonQuery(_connection, CommandType.Text, _sqlQuery, paramaters.ToArray());
+
+                        if (noOfRowsUpdated == -1)
+                        {
+                            throw new ArgumentException("Error while updating data in the database");
+                        }
+                        _transaction.Commit();
+                        getdata();
+                        buttonscheck();
+                        message("Record updated Successfully", false);
+
+                    }
+
+                }
+            }
+            catch (ArgumentException ex)
+            {
+
+                try
+                {
+                    if (_transaction != null)
+                        if (_transaction.Connection != null)
+                            if (_transaction.Connection.State == ConnectionState.Open)
+                                _transaction.Rollback();
+                }
+                catch (Exception exx)
+                {
+                    ErrorLogger.LogError(exx);
+                }
+
+                message(ex.Message, true);
+            }
+            catch (MySqlException ex)
+            {
+                try
+                {
+                    if (_transaction != null)
+                        if (_transaction.Connection != null)
+                            if (_transaction.Connection.State == ConnectionState.Open)
+                                _transaction.Rollback();
+                }
+                catch (Exception exx)
+                {
+                    ErrorLogger.LogError(exx);
+                }
+                ErrorLogger.LogError(ex);
+                message("Database Error", true);
+
+            }
+            catch (Exception ex)
+            {
+                try
+                {
+                    if (_transaction != null)
+                        if (_transaction.Connection != null)
+                            if (_transaction.Connection.State == ConnectionState.Open)
+                                _transaction.Rollback();
+                }
+                catch (Exception exx)
+                {
+                    ErrorLogger.LogError(exx);
+                }
+                ErrorLogger.LogError(ex);
+                message("Unknown Error", true);
+
+            }
+        }
+        else
+        {
+           
+            message("You are not a authorized person modify this record.", true);
+        }
+
+       
+
+    }
+
+    protected void btndelete_Click(object sender, EventArgs e)
+    {
+        MySqlTransaction _transaction = null;
+        try
+        {
+            using (var _connection = DAL.GetConnection())
+            {
+                /* Checking for last  record for updation*/
+                DataRow lastEffectiveFromDate = ValidatePage(_connection);
+
+                string deleteQuery = @"DELETE FROM hr_employeesalarydetails WHERE Code = @Code;
+Delete From hr_employeead_details Where EffectiveTo Is NULL And Emp_no = '"+txtEmployeeCode.Text+"';";
+
+                List<MySqlParameter> paramaters = new List<MySqlParameter>
+						{
+						  new MySqlParameter("@Code",txtSalaryDetailCode.Text.Trim())
+						};
+
+
+                if (LCS.CheckReferences("hr_employeesalarydetails", new Dictionary<string, object> { { "Code", txtSalaryDetailCode.Text.Trim() } }))
+                {
+                    throw new ArgumentException("Cannot delete selected record.");
+                }
+
+                if (lastEffectiveFromDate != null)
+                {
+                    deleteQuery += "Update hr_employeesalarydetails Set EffectiveTo=@EffectiveFromCurrent where Code=@lastestCode;";
+                    paramaters.Add(new MySqlParameter("@lastestCode", lastEffectiveFromDate[0].ToString()));
+                    paramaters.Add(new MySqlParameter("@EffectiveFromCurrent", DBNull.Value));
+                }
+
+                _transaction = _connection.BeginTransaction();
+
+                /* Recording Changes before delete */
+
+                var _params = new MySqlParameter[] {
+                    new MySqlParameter("@Code",txtSalaryDetailCode.Text.Trim()),
+                    new MySqlParameter("@Emp_No",txtEmployeeCode.Text.Trim())
+                };
+
+                LCS.AuditChanges(_connection,"hr_employeesalarydetails","D",_params);
+                int noOfRowsDeleted = DAL.ExecuteNonQuery(_connection, CommandType.Text, deleteQuery, paramaters.ToArray());
+
+                if (noOfRowsDeleted == -1)
+                {
+                    throw new ArgumentException("Error while deleting data in the database");
+                }
+                _transaction.Commit();
+                getdata();
+                buttonscheck();
+                message("Record deleted successfully", false);
+            }
+        }
+        catch (ArgumentException ex)
+        {
+
+            try
+            {
+                if (_transaction != null)
+                    if(_transaction.Connection != null)
+                        if(_transaction.Connection.State == ConnectionState.Open)
+                    _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+
+
+            message(ex.Message, true);
+        }
+        catch (MySqlException ex)
+        {
+            try
+            {
+                if (_transaction != null)
+                    if(_transaction.Connection != null)
+                        if(_transaction.Connection.State == ConnectionState.Open)
+                    _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+            ErrorLogger.LogError(ex);
+            message("Database Error", true);
+
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                if (_transaction != null)
+                    if(_transaction.Connection != null)
+                        if(_transaction.Connection.State == ConnectionState.Open)
+                    _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+            ErrorLogger.LogError(ex);
+            message("Unknown Error", true);
+
+        }
+
+    }
+
+    protected void dg1_PageIndexChanging(object sender, GridViewPageEventArgs e)
+    {
+        try
+        {
+            if (Session[page_id] != null)
+            {
+                DataTable _dataTable = (DataTable)Session[page_id];
+                if (_dataTable != null)
+                {
+                    if (_dataTable.Rows.Count > 0)
+                    {
+                        dg1.PageIndex = e.NewPageIndex;
+                        dg1.DataSource = _dataTable;
+                        dg1.DataBind();
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+
+            ErrorLogger.LogError(ex);
+            message("Unknown Error", true);
+        }
+
+    }
+
+    protected void dg1_RowDataBound(object sender, GridViewRowEventArgs e)
+    {
+        //if (e.Row.RowType == DataControlRowType.DataRow)
+        //{
+
+        //    Label fromDate = (Label)e.Row.FindControl("lblEffectiveFrom");
+        //    Label toDate = (Label)e.Row.FindControl("lblEffectiveTo");
+
+
+        //    if (fromDate != null)
+        //    {
+        //        if (!string.IsNullOrEmpty(fromDate.Text))
+        //        {
+        //            fromDate.Text = DateTime.Parse(fromDate.Text.Trim()).ToString("dd/MM/yyyy");
+
+        //        }
+        //    }
+        //    if (toDate != null)
+        //    {
+        //        if (!string.IsNullOrEmpty(toDate.Text))
+        //        {
+
+        //            toDate.Text = DateTime.Parse(toDate.Text.Trim()).ToString("dd/MM/yyyy");
+        //        }
+        //    }
+
+        //}
+    }
+    protected void rdbCash_CheckedChanged(object sender, EventArgs e)
+    {
+        try
+        {
+            if (rdbCash.Checked)
+            {
+                txtAmountCash.Enabled = false;
+                RFVTPA.Enabled = false;
+                txtAmountCash.Text = "0";
+                rdbBank.Checked = false;
+                rdbchk.Checked = false;
+                rdbCash.Checked = true;
+                banktax.Visible = false;
+
+            }
+            else
+            {
+                if (rdbBank.Checked)
+                {
+                    rdbBank.Checked = true;
+                    rdbchk.Checked = false;
+                }
+                else
+                {
+                    rdbchk.Checked = true;
+                    rdbBank.Checked = false;
+                }
+                txtAmountCash.Enabled = true;
+                RFVTPA.Enabled = true;
+                txtAmountCash.Text = "0";
+                rdbCash.Checked = false;
+                banktax.Visible = true;
+            }
+
+
+        }
+        catch (Exception ex)
+        {
+
+            ErrorLogger.LogError(ex);
+            message("Unknown Error", true);
+        }
+
+    }
+
+
+    protected void btnClearSearch_Click(object sender, EventArgs e)
+    {
+        try
+        {
+            getdata();
+            txtsearch.Clear();
+            ddlsearch.SelectedIndex = 0;
+            ModeUpdate.Value = "0";
+            buttonscheck();
+        }
+        catch (Exception ex)
+        {
+            ErrorLogger.LogError(ex);
+        }
+    }
+}
+
+public class EmpAllowncesDetail
+{
+    public int ID { get; set; }
+    public string Code { get; set; }
+    public int Fix_Amount { get; set; }
+
+}

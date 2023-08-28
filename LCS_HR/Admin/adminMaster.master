@@ -1,0 +1,142 @@
+﻿<%@ Master Language="C#" AutoEventWireup="true" CodeFile="adminMaster.master.cs" Inherits="adminMasterPage" %>
+
+<!doctype html>
+<html lang="en-gb" class="no-js">
+<!--<![endif]-->
+
+<head runat="server">
+    <title></title>
+    <!-- Favicon -->
+    <link rel="shortcut icon" href="../images/favicon.ico">
+    <!-- ######### CSS STYLES ######### -->
+
+    <link rel="stylesheet" href="~/css/reset.css" type="text/css" />
+    <link rel="stylesheet" href="~/css/style.css" type="text/css" />
+    <link rel="stylesheet" href="~/Css/general.css" type="text/css" />
+    <link rel="stylesheet" href="~/css/LCS.css" />
+    <link rel="stylesheet" href="~/css/mainmenu.css">
+    <link rel="stylesheet" href="~/css/menu.css">
+
+    <!-- just remove the below comments witch bg patterns you want to use -->
+    <!--<link rel="stylesheet" href="css/bg-patterns/pattern-default.css" />-->
+    <!--<link rel="stylesheet" href="css/bg-patterns/pattern-one.css" />-->
+    <!--<link rel="stylesheet" href="css/bg-patterns/pattern-two.css" />-->
+    <!--<link rel="stylesheet" href="css/bg-patterns/pattern-three.css" />-->
+    <!--<link rel="stylesheet" href="css/bg-patterns/pattern-four.css" />-->
+    <!--<link rel="stylesheet" href="css/bg-patterns/pattern-five.css" />-->
+    <!--<link rel="stylesheet" href="css/bg-patterns/pattern-six.css" />-->
+    <!--<link rel="stylesheet" href="css/bg-patterns/pattern-seven.css" />-->
+    <!--<link rel="stylesheet" href="css/bg-patterns/pattern-eight.css" />-->
+    <!--<link rel="stylesheet" href="css/bg-patterns/pattern-nine.css" />-->
+    <!--<link rel="stylesheet" href="css/bg-patterns/pattern-ten.css" />-->
+    <!--<link rel="stylesheet" href="css/bg-patterns/pattern-eleven.css" />-->
+    <!--<link rel="stylesheet" href="css/bg-patterns/pattern-twelve.css" />-->
+    <!--<link rel="stylesheet" href="css/bg-patterns/pattern-thirteen.css" />-->
+
+    <script src="../js/jquery-1.11.2.js" type="text/javascript"></script>
+    <script src="../js/ScrollableGridViewPlugin_ASP.NetAJAXmin.js" type="text/javascript"></script>
+    <script src="../js/NumericTextBox.js" type="text/javascript"></script>  
+
+
+    <%--    <script src="js/jquery-1.4.2.min.js" type="text/javascript"></script>--%>
+    <asp:ContentPlaceHolder ID="head" runat="server">
+    </asp:ContentPlaceHolder>
+</head>
+<body onkeydown="return (event.keyCode!=13);">
+    <form id="form1" runat="server">
+        <asp:ScriptManager ID="ScriptManager1" runat="server" AsyncPostBackTimeout="3600">
+        </asp:ScriptManager>
+        <div class="wrapper_boxed">
+            <div class="site_wrapper">
+                <header id="header">
+                    <div id="trueHeader">
+                        <div class="wrapper">
+                            <div class="logoarea">
+                                <div class="container">
+                                    <!-- Logo -->
+                                    <div class="logo"><a href="home.aspx" id="logo"></a></div>
+                                    <div class="right_links">
+                                        <ul>
+                                            <li>
+                                                <img id="ctl00_UserImage" style="border-width: 0px; padding-top: 5px;" src="../images/usericon.png">&nbsp;</li>
+                                            <li class="link" style="color: white;" runat="server" id="welcome">Welcome </li>
+                                            <li>
+                                                <img id="ctl00_UserImag2e" style="border-width: 0px; padding-top: 5px;" src="../images/exiticon.png">&nbsp;</li>
+                                            <li class="link" runat="server" onclick="lnkBtnLogout_Click"><a class="fancybox fancybox.ajax" href="../login.aspx?action=logout"><i class="fa fa-edit"></i>Logout</a></li>
+                                        </ul>
+
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="menu_main">
+                                <div class="container">
+                                    <div class="navbar yamm navbar-default">
+                                        <div class="container">
+                                            <div class="navbar-header">
+                                                <div class="navbar-toggle .navbar-collapse .pull-right " data-toggle="collapse" data-target="#navbar-collapse-1">
+                                                    <span>Menu</span>
+                                                    <button type="button"><i class="fa fa-bars"></i></button>
+                                                </div>
+                                            </div>
+                                            <div id="navbar-collapse-1" class="navbar-collapse collapse">
+                                                <ul class="nav navbar-nav" id="dynamicmenu">
+                                                    <li class='dropdown'><a data-toggle='dropdown' class='dropdown-toggle' href="home.aspx">Home</a></li>
+                                                    <li class='dropdown'><a data-toggle='dropdown' class='dropdown-toggle' href="home.aspx">Administrator</a>
+                                                        <ul class='dropdown-menu multilevel' role='menu'>
+                                                            <li class='dropdown-submenu mul'><a href="#">Setup</a>
+                                                                <ul class='dropdown-menu'>
+                                                                    <li><a href="user.aspx">Users</a></li>
+                                                                    <li><a href="UserLocation.aspx">User Locations</a></li>
+                                                                    <li><a href="Userroles.aspx">User Roles</a></li>
+                                                                </ul>
+                                                            </li>
+                                                            <li class='dropdown-submenu mul'><a href="#">Security</a>
+                                                                <ul class='dropdown-menu'>
+                                                                    <li><a href="userPrivileges.aspx">User Privileges</a></li>
+                                                                </ul>
+                                                            </li>
+                                                        </ul>
+                                                    </li>
+                                                    <%-- <li class='dropdown'><a data-toggle='dropdown' class='dropdown-toggle' href="reports.aspx">Reports</a>  </li>--%>
+                                                </ul>
+                                                <div id="wrap" runat="server">
+                                                    <%--<input id="search" name="search" type="text" placeholder=""><input id="search_submit" value="search" type="submit">--%>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+                <div class="page_title3">
+                    <div class="container">
+                        <h1 runat="server" id="pageheading">
+                            <asp:Label ID="_pageTitle" runat="server"></asp:Label></h1>
+                    </div>
+
+                </div>
+                <asp:ContentPlaceHolder ID="ContentPlaceHolder1" runat="server">
+                </asp:ContentPlaceHolder>
+            </div>
+        </div>
+        <div class="clearfix"></div>
+        <div class="clearfix margin_top5"></div>
+        <div class="footer1">
+            <div class="container">
+                <div class="one_half">
+                    Copyright © 2015 Leopards Courier Service Pvt Ltd. All rights reserved
+                </div>
+                <div class="one_half last">
+                    <%--<img width="157" height="94" alt="Leopards" src="images/leopardslogo_footer.png">--%>
+                </div>
+            </div>
+        </div>
+        <div class="clearfix"></div>
+        <a href="#" class="scrollup">Scroll</a><!-- end scroll to top of the page-->
+        </div>
+        </div>
+    </form>
+</body>
+</html>

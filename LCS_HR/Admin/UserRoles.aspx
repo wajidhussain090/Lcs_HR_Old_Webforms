@@ -1,0 +1,183 @@
+﻿<%@ Page Title="User Roles" Language="C#" AutoEventWireup="true" CodeFile="UserRoles.aspx.cs" Inherits="UserRoles" MasterPageFile="~/Admin/adminMaster.master" EnableEventValidation="false" %>
+
+<%@ Register Assembly="AjaxControlToolkit" Namespace="AjaxControlToolkit" TagPrefix="cc1" %>
+
+<asp:Content ID="content1" ContentPlaceHolderID="head" runat="server">
+    <script type="text/javascript">
+        $(document).ready(function () {
+            $('#<%=dg1.ClientID %>').Scrollable({
+                ScrollHeight: $(document).height() / 2,
+                IsInUpdatePanel: true
+            });
+        });
+    </script>
+
+</asp:Content>
+<asp:Content ID="content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
+
+    <asp:UpdatePanel ID="UpdatePanel1" runat="server">
+
+        <ContentTemplate>
+            <div class="content_fullwidth">
+                <div id="pnlmessage" runat="server">
+                </div>
+                <div style="margin-bottom: 20px;"></div>
+                <div class="container">
+                    <table id="Table1" runat="server" class="shadow backimage Maintabel">
+
+
+                        <tr>
+                            <td colspan="2">
+                                <div id="ctl00_sgpane" class="searchDIV">
+
+                                    <div style="border-bottom: 0px solid #d5d5d5; width: 100%">
+                                        <table width="550" border="0" cellpadding="0" cellspacing="0">
+                                            <tbody>
+                                                <tr>
+                                                    <td>&nbsp;
+                                                    </td>
+                                                    <td>
+                                                        <span id="ctl00_lblST" class="heading_black_thin">Search</span>
+                                                    </td>
+                                                    <td>&nbsp;
+                                                    </td>
+                                                    <td>
+                                                        <asp:TextBox ID="txtsearch" runat="server" ValidationGroup="Search" Width="200px"></asp:TextBox>
+                                                        <cc1:TextBoxWatermarkExtender ID="TxtWatermarkExtender" runat="server"
+                                                            TargetControlID="txtsearch"
+                                                            WatermarkText="Enter keyword to search"
+                                                            WatermarkCssClass="watermarked" />
+                                                    </td>
+                                                    <td>
+
+                                                        <asp:DropDownList ID="ddlsearch" runat="server" CssClass="ddl" AppendDataBoundItems="true"
+                                                            ValidationGroup="Search">
+                                                            <asp:ListItem>All</asp:ListItem>
+                                                        </asp:DropDownList>
+                                                        
+                                                    </td>
+                                                    <td><asp:Button ID="btnSearch" runat="server" Text="Search" Enabled="true" OnClick="btnSearch_click" /></td>
+                                                </tr>
+                                                <tr>
+                                                    <td colspan="5" height="8px"></td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                </div>
+                            </td>
+                        </tr>
+
+
+                        <tr>
+                            <td valign="top" width="50%" style="padding-right: 10px;">
+
+
+                                <asp:GridView ID="dg1" runat="server" AutoGenerateColumns="false" OnPageIndexChanging="dg1_PageIndexChanging" AllowPaging="true" PageSize="12"
+                                    Width="100%" ShowHeader="true" CssClass="tablesorter">
+                                    <HeaderStyle CssClass="listerheader" />
+                                    <RowStyle CssClass="gridRow" />
+                                    <AlternatingRowStyle CssClass="altrow" />
+                                    <PagerStyle CssClass="gridfooter" />
+                                    <Columns>
+
+                                        <asp:TemplateField ItemStyle-HorizontalAlign="left" HeaderText="Role ID" SortExpression="RoleID" HeaderStyle-HorizontalAlign="Left"
+                                            FooterStyle-HorizontalAlign="left">
+                                            <ItemTemplate>
+                                                <asp:LinkButton ID="lnkCode" runat="server" Text='<%#Eval("RoleID") %>' OnClick="lnkCode_Click"></asp:LinkButton>
+                                            </ItemTemplate>
+
+                                        </asp:TemplateField>
+                                        <asp:TemplateField ItemStyle-HorizontalAlign="left" HeaderText="Role Description" SortExpression="Description" HeaderStyle-HorizontalAlign="Left"
+                                            FooterStyle-HorizontalAlign="left">
+                                            <ItemTemplate>
+                                                <asp:Label ID="lblDescription" runat="server" Text='<%#Eval("Description") %>'></asp:Label>
+                                            </ItemTemplate>
+
+                                        </asp:TemplateField>
+                                        <asp:TemplateField ItemStyle-HorizontalAlign="left" HeaderText="Remarks" SortExpression="Remarks" HeaderStyle-HorizontalAlign="Left"
+                                            FooterStyle-HorizontalAlign="left">
+                                            <ItemTemplate>
+                                                <asp:Label ID="lblRemarks" runat="server" Text='<%#Eval("Remarks") %>'></asp:Label>
+                                            </ItemTemplate>
+
+                                        </asp:TemplateField>
+
+
+
+
+                                    </Columns>
+                                </asp:GridView>
+
+                            </td>
+                            <td style="vertical-align: baseline;">
+                                <fieldset>
+                                    <legend>Entry</legend>
+                                    <table width="100%" border="0" cellpadding="0" cellspacing="0">
+                                        <tbody></tbody>
+                                    </table>
+                                    <table class="formTable" width="98%" border="0" cellpadding="0" cellspacing="5">
+                                        <tbody>
+                                            <tr>
+                                                <td class="fCaption" width="100">
+                                                    <span id="lblRolID" class="heading_black_thin">Role ID</span>
+                                                </td>
+                                                <td>
+                                                    <asp:TextBox ID="txtRoleID" runat="server" CssClass="req" Text="Auto Generated" Enabled="false"></asp:TextBox>
+
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td class="fCaption">
+                                                    <span id="lblDescription" class="heading_black_thin">Role Description</span>
+                                                </td>
+                                                <td>
+                                                    <asp:TextBox ID="txtRoleDescription" runat="server" CssClass="req" Width="190px"></asp:TextBox>
+                                                    <cc1:FilteredTextBoxExtender ID="ftb_txtRoleDesc" FilterMode="ValidChars" runat="server" TargetControlID="txtRoleDescription" FilterType="UppercaseLetters,LowercaseLetters,Custom" ValidChars=" '."></cc1:FilteredTextBoxExtender>
+                                                    <asp:RequiredFieldValidator ID="RequiredFieldValidator3" ControlToValidate="txtRoleDescription" ErrorMessage="Required" runat="server" SetFocusOnError="true" CssClass="rfv" ValidationGroup="vg" />
+
+
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td class="fCaption">
+                                                    <span id="lblRemarksSpan" class="heading_black_thin">Remarks</span>
+                                                </td>
+                                                <td>
+                                                    <asp:TextBox ID="txtRemarks" MaxLength="300" runat="server" Width="250px" TextMode="MultiLine" Height="50px"></asp:TextBox>
+
+
+                                                </td>
+                                            </tr>
+
+                                        </tbody>
+                                    </table>
+
+
+                                </fieldset>
+                                <div class="buttonWrapper">
+                                    <asp:HiddenField ID="ModeUpdate" Value="0" runat="server" />
+                                    <asp:Button ID="btnsave" runat="server" Text="Save" OnClick="btnsave_Click" ValidationGroup="vg" />
+                                    <asp:Button ID="btnupdate" runat="server" Text="Update" OnClick="btnupdate_Click" Enabled="true" ValidationGroup="vg" />
+                                    <asp:Button ID="btndelete" runat="server" Text="Delete" OnClick="btndelete_Click" OnClientClick="return confirm('Do you want to delete?')" Enabled="true" />
+                                    <asp:Button ID="btnreset" runat="server" Text="Reset" Enabled="true" OnClick="btnreset_Click" />
+                                </div>
+
+
+
+                            </td>
+                        </tr>
+                    </table>
+                        <asp:UpdateProgress runat="server" ID="PageUpdateProgress" DisplayAfter="0" DynamicLayout="true"
+        AssociatedUpdatePanelID="UpdatePanel1">
+        <ProgressTemplate>
+            <div class="bgTran"></div>
+            <div class="Loading">Please Wait...  <i class="fa fa-cog fa-spin fa-2x"></i></div>
+        </ProgressTemplate>
+
+    </asp:UpdateProgress>
+        </ContentTemplate>
+    </asp:UpdatePanel>
+
+</asp:Content>

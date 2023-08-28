@@ -1,0 +1,811 @@
+﻿using System;
+using System.Data;
+using System.Collections.Generic;
+using System.Linq;
+using System.Web.UI;
+using System.Web.UI.WebControls;
+using MySql.Data.MySqlClient;
+using System.Text;
+using System.Globalization;
+
+
+
+public partial class EmployeeContracts : Page
+{
+    string page_id = "";
+    protected void Page_PreInit(object sender, EventArgs e)
+    {
+        Label title = (Label)Master.FindControl("_pageTitle");
+        title.Text = "Employee Contracts";
+        DataRow dr = LCS.checkrights("003", "001", "007");page_id = "003001007";
+        if (dr != null)
+        {
+            StateHelper.Insert = dr[0].ToString();
+            StateHelper.Update = dr[1].ToString();
+            StateHelper.Delete = dr[2].ToString();
+        }
+        else
+        {
+            Response.Redirect("~/home.aspx", false);
+            Context.ApplicationInstance.CompleteRequest();
+        }
+    }
+    #region Common Function
+    public void SetColumns()
+    {
+        DataTable dt = new DataTable();
+        dt.Columns.Add("text", typeof(string));
+        dt.Columns.Add("value", typeof(string));
+
+        int coulm = dg1.Columns.Count;
+        for (int i = 0; i < coulm; i++)
+        {
+            if (dg1.Columns[i].HeaderText != "")
+            {
+                DataRow dr = dt.NewRow();
+                dr[0] = dg1.Columns[i].HeaderText;
+                dr[1] = dg1.Columns[i].SortExpression;
+                dt.Rows.Add(dr);
+            }
+        }
+        ddlsearch.DataSource = dt;
+        ddlsearch.DataTextField = "text";
+        ddlsearch.DataValueField = "value";
+        ddlsearch.DataBind();
+
+    }
+    protected void btnSearch_click(object sender, ImageClickEventArgs e)
+    {
+        try
+        {
+            DataTable dt = (DataTable)Session[page_id];
+            DataView dv = new DataView(dt);
+            StringBuilder sb = new StringBuilder();
+            if (ddlsearch.SelectedItem.Text != "All")
+            {
+
+                if (dv.Table.Columns[ddlsearch.SelectedValue].DataType != typeof(String))
+                {
+                    sb.Append(string.Concat("CONVERT(", dv.Table.Columns[ddlsearch.SelectedValue], ", System.String)"));
+                    sb.Append(string.Concat(" LIKE '%", txtsearch.Text.Trim(), "%'"));
+                    dv.RowFilter = sb.ToString();
+                }
+                else
+                {
+                    dv.RowFilter = ddlsearch.SelectedValue + "  like '%" + txtsearch.Text.Trim() + "%'";
+                }
+            }
+            if (dv.Count == 0)
+            {
+                dv = dt.DefaultView;
+                message("Record not found.", true);
+            }
+            dg1.DataSource = dv;
+            dg1.DataBind();
+            //Session[page_id] = dv.ToTable();
+        }
+        catch (Exception ex)
+        {
+            ErrorLogger.LogError(ex);
+            message("Error Occurred.", true);
+        }
+
+    }
+    protected void message(string msg, bool error)
+    {
+        string color = "";
+        if (error)
+        {
+            color = "error";
+            pnlmessage.InnerHtml = "<div class='" + color + "'><div class='message-box-wrap'><strong>Error! </strong>" + msg + "</div></div>";
+        }
+        else
+        {
+            color = "success";
+            pnlmessage.InnerHtml = "<div class='" + color + "'><div class='message-box-wrap'><strong>Success! </strong>" + msg + "</div></div>";
+        }
+        pnlmessage.Visible = true;
+    }
+    protected void buttonscheck()
+    {
+        btnsave.Enabled = false;
+        btnupdate.Enabled = false;
+        btndelete.Enabled = false;
+        if (Editmode.Value == "0")
+        {
+            if (StateHelper.Insert == "1")
+            {
+                btnsave.Enabled = true;
+            }
+        }
+        else
+        {
+            if (StateHelper.Update == "1")
+            {
+                btnupdate.Enabled = true;
+            }
+            if (StateHelper.Delete == "1")
+            {
+                btndelete.Enabled = true;
+            }
+        }
+    }
+
+    #endregion
+    protected void Page_Load(object sender, EventArgs e)
+    {
+        if (Session["userid"] != null && LCS.checkappsession(Session["userid"].ToString()))
+        {
+            pnlmessage.Visible = false;
+            try
+            {
+                if (!IsPostBack)
+                {
+                    Session[page_id] = null;
+                    getdata();
+                    SetColumns();
+                    buttonscheck();
+
+                }
+                else
+                {
+                    if (Request[txtToDate.UniqueID].Length > 0)
+                    {
+                        if (!string.IsNullOrEmpty(Request[txtToDate.UniqueID]))
+                        {
+                            DateTime t;
+
+                            if (DateTime.TryParse(Request[txtToDate.UniqueID], new CultureInfo("EN-GB"), DateTimeStyles.AssumeLocal, out t))
+                            {
+                                txtToDate.Text = Request[txtToDate.UniqueID];
+                                _ToDate.SelectedDate = t;
+                            }
+                            else
+                            {
+                                txtToDate.Text = "";
+                                _ToDate.SelectedDate = null;
+
+
+                            }
+
+                        }
+                    }
+                    else
+                    {
+                        txtToDate.Text = "";
+                        _ToDate.SelectedDate = null;
+
+
+                    }
+
+                    if (txtFromDate.Enabled)
+                        if (Request[txtFromDate.UniqueID].Length > 0)
+                        {
+                            txtFromDate.Text = Request[txtFromDate.UniqueID];
+                            _FromDate.SelectedDate = DateTime.Parse(Request[txtFromDate.UniqueID], new CultureInfo("EN-GB"), DateTimeStyles.AssumeLocal);
+                        }
+                }
+
+            }
+            catch (ArgumentException ex)
+            {
+                message(ex.Message, true);
+            }
+            catch (MySqlException ex)
+            {
+                ErrorLogger.LogError(ex);
+                message("Database Error", true);
+
+            }
+            catch (Exception ex)
+            {
+                ErrorLogger.LogError(ex);
+                message("Unknown Error", true);
+            }
+        }
+        else
+        {
+            string redirectPath = LCS.GetRedirectUrl("~/login.aspx", Request);
+            Session.Abandon();
+            Response.Redirect(redirectPath,true);
+            Context.ApplicationInstance.CompleteRequest();
+        }
+
+
+
+    }
+    protected void getdata()
+    {
+        try
+        {
+            Editmode.Value = "0";
+            txtCode.Text = "Auto Generated";
+            txtEmployeeCode.Text = "";
+            txtEmployeeDescription.Text = "";
+            txtContractType.Text = "";
+            _FromDate.SelectedDate = StateHelper.workingdate;
+            _ToDate.SelectedDate = null;
+            txtToDate.Clear();
+            using (var con = DAL.GetConnection())
+            {
+                DataTable dt = DAL.ExecuteDataTable(con, CommandType.Text, @"SELECT 
+  hr.CODE,
+  hr.Emp_No,
+  empDet.Name,
+  DATE_FORMAT(hr.FromDate, '%d/%m/%Y') FromDate,
+  DATE_FORMAT(hr.ToDate, '%d/%m/%Y') ToDate,
+  hr.ContractType 
+FROM
+  hr_employeecontracts hr INNER JOIN `hr_employeepersonaldetail` empDet ON hr.`Emp_No`=empdet.`Emp_No` INNER JOIN lcs_user_location lul ON empDet.P_CITY_CODE = lul.city_code WHERE lul.userid = '" + StateHelper.userid + "' ORDER BY CODE desc  ");
+                if (dt != null)
+                {
+                    if (dt.Rows.Count == 0)
+                    {
+                        dt.Rows.Add(dt.NewRow());
+                    }
+                    dg1.DataSource = dt;
+                    dg1.DataBind();
+                    if (dt.Rows[0][0].ToString() == "")
+                    {
+                        dg1.Rows[0].Visible = false;
+                    }
+                }
+                Session[page_id] = dt;
+            }
+        }
+        catch
+        {
+            throw new ArgumentException("Error while fetching data.");
+        }
+
+    }
+    protected void bid_Click(object sender, EventArgs e)
+    {
+        try
+        {
+            Editmode.Value = "1";
+            LinkButton contractID = sender as LinkButton;
+
+            using (var con = DAL.GetConnection())
+            {
+                DataTable dt = DAL.ExecuteDataTable(con, CommandType.Text, @"SELECT hr_con.Code, hr_con.Emp_No,det.NAME ,hr_con.FromDate, hr_con.ToDate, hr_con.ContractType FROM hr_employeecontracts hr_con inner join 
+hr_employeepersonaldetail det on hr_con.Emp_No=det.EMP_NO
+where Code=@Code",new MySqlParameter("@Code",contractID.Text.Trim()));
+                if (dt != null)
+                {
+                    if (dt.Rows.Count > 0)
+                    {
+                        txtCode.Text = contractID.Text.Trim();
+                        txtEmployeeDescription.Text = dt.Rows[0]["name"].ToString();
+                        txtEmployeeCode.Text = dt.Rows[0]["emp_no"].ToString();
+                        txtContractType.Text = dt.Rows[0]["ContractType"].ToString();
+                        _FromDate.SelectedDate = Convert.ToDateTime(dt.Rows[0]["FromDate"]);
+                        if (dt.Rows[0]["ToDate"] != DBNull.Value)
+                        {
+                            _ToDate.SelectedDate = Convert.ToDateTime(dt.Rows[0]["ToDate"]);
+                        }
+                        else
+                        {
+                            _ToDate.SelectedDate = null;
+                            txtToDate.Clear();
+
+                        }
+                    }
+
+                }
+            }
+            buttonscheck();
+        }
+        catch (Exception ex)
+        {
+            ErrorLogger.LogError(ex);
+            message("Error Occurred", true);
+        }
+    }
+    protected void btnreset_Click(object sender, EventArgs e)
+    {
+        Response.Redirect(Request.RawUrl, false);
+        Context.ApplicationInstance.CompleteRequest();
+    }
+    private void ValidateInuptsInsert(MySqlConnection con)
+    {
+
+        if (_ToDate.SelectedDate <= _FromDate.SelectedDate)
+        {
+            txtToDate.Focus();
+            throw new ArgumentException("To date cannot be smaller or equal to From date.");
+        }
+
+
+
+
+        DateTime? latestTime = null;
+
+        /* Checking if employee exists*/
+        var isEmployeeExists = LCS.Exists(new List<Tuple<string, string>>(){       
+            Tuple.Create<string,string>("hr_employeepersonaldetail","Emp_No=@Emp_No"),
+            Tuple.Create<string,string>("hr_employeecontracts","Emp_No=@Emp_No AND todate is null"),
+            Tuple.Create<string,string>("hr_employeecontracts","todate is not null and @fromDate  between fromdate and todate and code < @code and Emp_No=@Emp_No"),
+            }, con, new MySqlParameter[] { new MySqlParameter("@Emp_No", txtEmployeeCode.Text.Trim()),
+            new MySqlParameter("@code",txtCode.Text.Trim()),
+            new MySqlParameter("@fromDate",_FromDate.SelectedDate),
+            });
+
+        if (isEmployeeExists.Tables[0].Rows[0][0].ToString().Equals("0", StringComparison.OrdinalIgnoreCase))
+        {
+
+            txtEmployeeDescription.Focus();
+            throw new ArgumentException("Employee does not exists in database!");
+        }
+        if (isEmployeeExists.Tables[1].Rows[0][0].ToString().Equals("1", StringComparison.OrdinalIgnoreCase))
+        {
+
+            txtEmployeeDescription.Focus();
+            throw new ArgumentException("Employee already has an active contract. Record cannot be added.");
+        }
+        if (isEmployeeExists.Tables[2].Rows[0][0].ToString().Equals("1", StringComparison.OrdinalIgnoreCase))
+        {
+
+            txtEmployeeDescription.Focus();
+            throw new ArgumentException("From date should no lie between any of the old contracts \"From Date\" and \"To Date\".");
+        }
+
+
+        /* Checking for latest date of contract*/
+        var sqlQuery = @"SELECT FromDate FROM hr_employeecontracts WHERE Emp_No=@Emp_No
+ORDER BY CODE DESC 
+LIMIT 0,1
+
+";
+        var lastCategoryDate = DAL.ExecuteScalar(con, CommandType.Text, sqlQuery, new MySqlParameter[] { new MySqlParameter("@Emp_No", txtEmployeeCode.Text.Trim()), new MySqlParameter("@code", txtCode.Text.Trim()) });
+
+        if (lastCategoryDate != null)
+        {
+            latestTime = Convert.ToDateTime(lastCategoryDate);
+        }
+
+        if (latestTime.HasValue)
+        {
+            if (_FromDate.SelectedDate <= latestTime.Value)
+            {
+                txtFromDate.Focus();
+                throw new ArgumentException(string.Format("Date from should be greater than \"{0}\".", latestTime.Value.ToString("dd/MM/yyyy")));
+            }
+            if (_FromDate.SelectedDate.Value == latestTime.Value)
+            {
+                txtFromDate.Focus();
+                throw new ArgumentException(string.Format("There should be at least one day difference between \"{0}\" and the you have selected.", latestTime.Value.ToString("dd/MM/yyyy")));
+            }
+        }
+
+
+    }
+
+
+    protected void btnsave_Click(object sender, EventArgs e)
+    {
+        MySqlTransaction _transaction = null;
+        try
+        {
+            using (var con = DAL.GetConnection())
+            {
+
+
+                /* Validation checking */
+                ValidateInuptsInsert(con);
+
+
+                string _contractID = LCS.GetID("hr_employeecontracts", "Code");
+                string _sqlQuery = @"INSERT INTO hr_employeecontracts
+VALUES
+  (
+    @Code,
+    @Emp_No,
+    @FromDate,
+    @ToDate,
+    @ContractType,
+    @CreatedBy,
+    @Created_Date,
+    @UpdatedBy,
+    @Updated_Date
+  ) ;
+";
+                List<MySqlParameter> paramaters = new List<MySqlParameter>()
+                        {
+                    
+                          new MySqlParameter("@Code",_contractID),
+                          new MySqlParameter("@Emp_No",txtEmployeeCode.Text.Trim()),
+                          new MySqlParameter("@fromdate",_FromDate.SelectedDate),
+                          new MySqlParameter("@todate",_ToDate.SelectedDate),
+                          new MySqlParameter("@ContractType",txtContractType.Text.Trim()),
+                          new MySqlParameter("@createdby",StateHelper.userid),
+                          new MySqlParameter("@Created_Date",DateTime.Now),
+                          new MySqlParameter("@updatedby",StateHelper.userid),
+                          new MySqlParameter("@Updated_Date",DateTime.Now),
+                        };
+
+
+
+                _transaction = con.BeginTransaction();
+                int noOfRowsInserted = DAL.ExecuteNonQuery(con, CommandType.Text, _sqlQuery, paramaters.ToArray());
+
+                if (noOfRowsInserted == -1)
+                {
+                    throw new ArgumentException("Error while inserting data in the database.");
+                }
+                _transaction.Commit();
+                getdata();
+                buttonscheck();
+                message("Record Saved Successfully", false);
+
+            }
+        }
+        catch (ArgumentException ex)
+        {
+
+            try
+            {
+                if (_transaction != null)
+                    if(_transaction.Connection != null)
+                        if(_transaction.Connection.State == ConnectionState.Open)
+                    _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+
+            message(ex.Message, true);
+        }
+        catch (MySqlException ex)
+        {
+            try
+            {
+                if (_transaction != null)
+                    if(_transaction.Connection != null)
+                        if(_transaction.Connection.State == ConnectionState.Open)
+                    _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+            ErrorLogger.LogError(ex);
+            message("Database Error", true);
+
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                if (_transaction != null)
+                    if(_transaction.Connection != null)
+                        if(_transaction.Connection.State == ConnectionState.Open)
+                    _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+            ErrorLogger.LogError(ex);
+            message("Unknown Error", true);
+
+        }
+    }
+
+    private void ValidateInputsForUpdate(MySqlConnection con)
+    {
+        if (_ToDate.SelectedDate < _FromDate.SelectedDate)
+        {
+            txtToDate.Focus();
+            throw new ArgumentException("To date cannot be smaller or equal to From date.");
+        }
+
+        DateTime? latestTime = null;
+
+        /* Checking if employee exists*/
+        var isEmployeeExists = LCS.Exists(new List<Tuple<string, string>>(){       
+            Tuple.Create<string,string>("hr_employeepersonaldetail","Emp_No=@Emp_No")
+            }, con, new MySqlParameter[] { new MySqlParameter("@Emp_No", txtEmployeeCode.Text.Trim()) });
+
+        if (isEmployeeExists.Tables[0].Rows[0][0].ToString().Equals("0", StringComparison.OrdinalIgnoreCase))
+        {
+
+            txtEmployeeDescription.Focus();
+            throw new ArgumentException("Employee does not exists in database!");
+        }
+
+
+        /* Checking for latest date of contract*/
+        var sqlQuery = @"SELECT FromDate FROM hr_employeecontracts WHERE Emp_No=@Emp_No
+and code<@code
+ORDER BY CODE DESC 
+LIMIT 0,1
+
+";
+        var lastCategoryDate = DAL.ExecuteScalar(con, CommandType.Text, sqlQuery, new MySqlParameter[] { new MySqlParameter("@Emp_No", txtEmployeeCode.Text.Trim()), new MySqlParameter("@code", txtCode.Text.Trim()) });
+
+        if (lastCategoryDate != null)
+        {
+            latestTime = Convert.ToDateTime(lastCategoryDate);
+        }
+
+        if (latestTime.HasValue)
+        {
+            if (_FromDate.SelectedDate <= latestTime.Value)
+            {
+                txtFromDate.Focus();
+                throw new ArgumentException(string.Format("Date from should be greater than \"{0}\".", latestTime.Value.ToString("dd/MM/yyyy")));
+            }
+            if (_FromDate.SelectedDate.Value == latestTime.Value)
+            {
+                txtFromDate.Focus();
+                throw new ArgumentException(string.Format("There should be at least one day difference between \"{0}\" and the you have selected.", latestTime.Value.ToString("dd/MM/yyyy")));
+            }
+        }
+
+    }
+    protected void btnupdate_Click(object sender, EventArgs e)
+    {
+        MySqlTransaction _transaction = null;
+        try
+        {
+            using (var con = DAL.GetConnection())
+            {
+
+                ValidateInputsForUpdate(con);
+
+                string _sqlQuery = @"UPDATE 
+  hr_employeecontracts 
+SET
+  Emp_No = @Emp_No,
+  FromDate = @FromDate,
+  ToDate = @ToDate,
+  ContractType = @ContractType,  
+  UpdatedBy = @UpdatedBy,
+  Updated_Date = @Updated_Date 
+WHERE Code = @Code ;
+";
+                List<MySqlParameter> paramaters = new List<MySqlParameter>
+                        {                          
+                          new MySqlParameter("@Code",txtCode.Text.Trim()),
+                            new MySqlParameter("@emp_no",txtEmployeeCode.Text.Trim()),
+                          new MySqlParameter("@fromdate",_FromDate.SelectedDate),
+                          new MySqlParameter("@todate",_ToDate.SelectedDate),
+                          new MySqlParameter("@ContractType",txtContractType.Text.Trim()),
+                          new MySqlParameter("@updatedby",StateHelper.userid),
+                          new MySqlParameter("@Updated_Date",DateTime.Now),
+                        };
+                _transaction = con.BeginTransaction();
+
+                int updatedRecords = DAL.ExecuteNonQuery(con, CommandType.Text, _sqlQuery, paramaters.ToArray());
+
+                if (updatedRecords == -1)
+                {
+                    throw new ArgumentException("Error while updating data in the database");
+                }
+                _transaction.Commit();
+                getdata();
+                buttonscheck();
+                message("Record updated Successfully", false);
+
+            }
+        }
+        catch (ArgumentException ex)
+        {
+
+            try
+            {
+                if (_transaction != null)
+                    if(_transaction.Connection != null)
+                        if(_transaction.Connection.State == ConnectionState.Open)
+                    _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+            message(ex.Message, true);
+        }
+        catch (MySqlException ex)
+        {
+            try
+            {
+                if (_transaction != null)
+                    if(_transaction.Connection != null)
+                        if(_transaction.Connection.State == ConnectionState.Open)
+                    _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+            ErrorLogger.LogError(ex);
+            message("Database Error", true);
+
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                if (_transaction != null)
+                    if(_transaction.Connection != null)
+                        if(_transaction.Connection.State == ConnectionState.Open)
+                    _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+            ErrorLogger.LogError(ex);
+            message("Unknown Error", true);
+
+        }
+
+    }
+    protected void btndelete_Click(object sender, EventArgs e)
+    {
+        MySqlTransaction _transaction = null;
+        try
+        {
+            using (var con = DAL.GetConnection())
+            {
+                _transaction = con.BeginTransaction();
+                if (LCS.CheckReferences("hr_employeecontracts", new Dictionary<string, object> { { "Code", txtCode.Text.Trim() } }))
+                {
+                    throw new ArgumentException("This Record has been referenced in another table");
+                }
+                string qry = @"delete from hr_employeecontracts where Code = @Code";
+                MySqlParameter[] paramaters = new MySqlParameter[]
+                        {
+                          new MySqlParameter("@Code",txtCode.Text.Trim()),
+                        };
+                int noOfRecordsDeleted = DAL.ExecuteNonQuery(con, CommandType.Text, qry, paramaters);
+
+                if (noOfRecordsDeleted == -1)
+                {
+                    throw new ArgumentException("Error while deleting data in the database");
+                }
+                _transaction.Commit();
+                getdata();
+                buttonscheck();
+                message("Record deleted Successfully", false);
+            }
+        }
+        catch (ArgumentException ex)
+        {
+
+            try
+            {
+                if (_transaction != null)
+                    if(_transaction.Connection != null)
+                        if(_transaction.Connection.State == ConnectionState.Open)
+                    _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+
+            message(ex.Message, true);
+        }
+        catch (MySqlException ex)
+        {
+            try
+            {
+                if (_transaction != null)
+                    if(_transaction.Connection != null)
+                        if(_transaction.Connection.State == ConnectionState.Open)
+                    _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+            ErrorLogger.LogError(ex);
+            message("Database Error", true);
+
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                if (_transaction != null)
+                    if(_transaction.Connection != null)
+                        if(_transaction.Connection.State == ConnectionState.Open)
+                    _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+            ErrorLogger.LogError(ex);
+            message("Unknown Error", true);
+
+        }
+
+    }
+
+    protected void dg1_PageIndexChanging(object sender, GridViewPageEventArgs e)
+    {
+        try
+        {
+            if (Session[page_id] != null)
+            {
+                DataTable _dataTable = (DataTable) Session[page_id];
+                if (_dataTable != null)
+                {
+                    if (_dataTable.Rows.Count > 0)
+                    {
+                        dg1.PageIndex = e.NewPageIndex;
+                        dg1.DataSource = _dataTable;
+                        dg1.DataBind();
+                    }
+                }
+            }
+
+        }
+        catch (Exception ex)
+        {
+            ErrorLogger.LogError(ex);
+            message("Unknown Error.", true);
+        }
+    }
+
+
+
+    protected void txtEmployeeDescription_TextChanged(object sender, EventArgs e)
+    {
+        try
+        {
+            string[] result = LCS.SplitString(txtEmployeeDescription.Text.Trim());
+            if (result != null)
+            {
+                if (result.Length == 2)
+                {
+
+
+                    if(result[0].Split('~').Count() == 2)
+                    {
+                        if(LCS.CheckEmployeeExistence(result[0].Split('~')[1], result[1]))
+                    {
+                            txtEmployeeDescription.Text = result[0].Split('~')[1];
+                        txtEmployeeCode.Text = result[1];
+                        txtContractType.Focus();
+                    }
+                    else
+                    {
+                        txtEmployeeDescription.Clear();
+                        txtEmployeeCode.Clear();
+                        txtEmployeeDescription.Focus();
+                    }
+                }
+                else
+                {
+                    txtEmployeeDescription.Clear();
+                    txtEmployeeCode.Clear();
+                    txtEmployeeDescription.Focus();
+                }
+            }
+            else
+            {
+                txtEmployeeDescription.Clear();
+                txtEmployeeCode.Clear();
+                txtEmployeeDescription.Focus();
+            }
+        }
+            else
+            {
+                txtEmployeeDescription.Clear();
+                txtEmployeeCode.Clear();
+                txtEmployeeDescription.Focus();
+            }
+        }
+        catch
+        {
+            txtEmployeeDescription.Clear();
+            txtEmployeeCode.Clear();
+            txtEmployeeDescription.Focus();
+        }
+    }
+}

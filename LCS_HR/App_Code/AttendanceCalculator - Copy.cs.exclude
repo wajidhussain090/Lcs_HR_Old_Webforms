@@ -1,0 +1,1771 @@
+﻿using MySql.Data.MySqlClient;
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Linq;
+using System.Web;
+
+/// <summary>
+/// Summary description for AttendanceCalculator
+/// </summary>
+public class AttendanceCalculator: IDisposable
+{
+
+
+    private MySqlConnection _connection;
+
+    private DataTable _shiftDetails;
+
+    /// <summary>
+    ///   Shift Details (i.e. Only Active employees)
+    ///<para>Columns are : "</para>   
+    ///<para>emp_no Varchar(14)</para>   
+    ///<para>ShiftCode VarChar(3)</para>   
+    ///<para>Start_Time (Time)</para>   
+    ///<para>End_Time (Time)</para>   
+    ///<para>Grace_Time_IN (Time)</para>   
+    ///<para>Grace_Time_OUT (Time)</para>   
+    ///<para>Begin_IN (Time)</para>   
+    ///<para>End_IN (Time)</para>   
+    ///<para>Begin_OUT (Time)</para>   
+    ///<para>End_OUT (Time)</para>   
+    ///<para>Active VarChar(1) i.e "Y" OR "N"</para>   
+    ///<para>NightShift VarChar(1) i.e "Y" OR "N"</para>   
+    /// </summary>
+
+
+    public DataTable ShiftDetails
+    {
+
+        get
+        {
+            return _shiftDetails;
+        }
+        set
+        {
+            ValidateShiftDetail(value);
+            _shiftDetails = value;
+        }
+    }
+
+    private DataTable _AttendanceAdjustments;
+
+    /// <summary>
+    ///   Adjustment Details (i.e. Only Active employees)
+    ///<para>Columns are : "</para>   
+    ///<para>emp_no (Varchar(14))</para>   
+    ///<para>adjustmentType (VarChar(3))</para>   
+    ///<para>Year (Int)</para>   
+    ///<para>Month (Int)</para>   
+    ///<para>adjustmentDate (DateTime)</para>       
+    /// </summary>
+    public DataTable AttendanceAdjustments
+    {
+        get
+        {
+            return _AttendanceAdjustments;
+        }
+        set
+        {
+            ValidateAttendanceAdjustments(value);
+            _AttendanceAdjustments = value;
+        }
+    }
+
+    private DataTable _AttendanceLogs;
+
+    /// <summary>
+    ///   All Attendance Logs of Current month(i.e. Only Active employees)
+    ///<para>Columns are : "</para>   
+    /// <para> emp_no (varchar(14))</para>   
+    /// <para> Name (varchar(45))</para>   
+    /// <para>CHECKTIME(DateTime)</para>   
+    /// <para>CHECKTYPE(Varchar(1)) i.e "I" OR "O"</para>   
+    /// <para>City(Varchar(60))</para>   
+    /// <para>USERID (BigInt(20))</para> 
+    /// </summary>
+    public DataTable AttendanceLogs
+    {
+        get
+        {
+            return _AttendanceLogs;
+        }
+        set
+        {
+            ValidateAttenadnceLogs(value);
+            _AttendanceLogs = value;
+        }
+    }
+
+    private DataTable _hr_employeeattendanceprocess;
+
+
+    int _year;
+    /// <summary>
+    /// Selected Year
+    /// </summary>      
+    public int Year
+    {
+        get
+        {
+            return _year;
+        }
+    }
+
+    int _month;
+
+    /// <summary>
+    /// Selected Month
+    /// </summary>
+    public int Month
+    {
+        get
+        {
+            return _month;
+        }
+    }
+
+    private bool _ProcessConsecutiveLates;
+
+    /// <summary>
+    /// Whether to process consecutive late or not
+    /// </summary>
+    public bool ProcessConsecutiveLates
+    {
+        get
+        {
+            return _ProcessConsecutiveLates;
+        }
+    }
+
+
+    private List<int> _Sundays;
+
+    /// <summary>
+    /// List of Sundays in Current month (List<Int>>)
+    /// </summary>
+    public List<int> Sundays
+    {
+        get
+        {
+            return _Sundays;
+        }
+    }
+
+
+
+    private DataTable _HolidaysFound;
+
+    /// <summary>
+    /// Holidays Found in current month
+    /// <para>
+    /// FromDate (DateTime)
+    /// </para>
+    /// <para>
+    /// ToDate (DateTime)
+    /// </para>
+    /// </summary>
+    public DataTable HolidaysFound
+    {
+        get
+        {
+            return _HolidaysFound;
+        }
+
+    }
+
+    private List<int> _Holidays;
+
+    /// <summary>
+    /// List of Holidays in current month (i.e List<int>)
+    /// </summary>
+    public List<int> Holidays
+    {
+        get
+        {
+            return _Holidays;
+        }
+    }
+
+
+
+    int __daysWorked;
+    int __late;
+    int __notOut;
+    int __early;
+    int __ruleAbsents;
+    int __absents;
+    int __notIn;
+    int __normal;
+    string __ModeID = "";
+
+    int __consecutiveLates;
+    int __adjustmentLate;
+    int __adjustmentAbsent;
+    int __adjustmentRAbsent;
+
+    /// <summary>
+    /// Total No of holidays in current month
+    /// </summary>
+    private int totalMonthHolidays;
+
+    List<int> _workingDays = new List<int>();
+    List<int> _ruleAbsents = new List<int>();
+
+
+    DataTable LogsFlags_Dt;
+    Dictionary<int,string> ListOfAdjustmentStatus = new Dictionary<int,string>();
+
+
+
+
+
+    private int[] _DaysExcludingSundays;
+    private IEnumerable<int> _DaysInMonth;
+
+
+    private bool _PartialAttendance = false;
+    private int _dayStart = -1;
+    private int _dayEnd = -1;
+    
+    /// <summary>
+    /// Constructor of Class
+    /// </summary>
+    /// <param name="year">Selected Year</param>
+    /// <param name="month">Selected Month</param>
+    /// <param name="_logsDmode"></param>
+    /// <param name="ModeID">Current City</param>
+    /// <param name="CalculateConsecutiveLates">Whether to process consecutive lates or not</param>    
+    /// <param name="mySqlConnection">An Open Mysql Connection</param>
+    /// <param name="PartialAttendance">Whether process logs partially or not</param>
+    /// <param name="dayStart">Month start day</param>
+    /// <param name="dayEnd">Month end day</param>
+
+    public AttendanceCalculator(int year,int month,LogsDataMode _logsDmode,string ModeID,bool CalculateConsecutiveLates,MySqlConnection mySqlConnection,bool PartialAttendance = false,int dayStart = -1,int dayEnd = -1)
+    {
+        _year = year;
+        _month = month;
+        _DaysInMonth = Enumerable.Range(1,DateTime.DaysInMonth(_year,_month));
+        _DaysExcludingSundays = LCS.GetListOfDays(year,month,DayOfWeek.Sunday);
+        __ModeID = ModeID;
+        _ProcessConsecutiveLates = CalculateConsecutiveLates;
+        _connection = mySqlConnection;
+        SetTotalSundaysAndHolidays();
+        GetTblAttendanceProcessSchema();
+        LogsFlags_Dt = GetLogsFlagDt();
+        _PartialAttendance = PartialAttendance;
+        _dayStart = dayStart;
+        _dayEnd = dayEnd;
+
+
+        if(_logsDmode == LogsDataMode.CityWise)
+        {
+            ShiftDetails = LCS.GetEmployeesCurrentShiftDetailsCityWise(_connection,ModeID,year,month);
+            if(!PartialAttendance)
+            {
+                AttendanceLogs = LCS.FetchAttendanceLogsCityWise(_connection,ModeID,year,month);
+                AttendanceAdjustments = LCS.GetAdjustmentListsCityWise(_connection,ModeID,year,month);
+            }
+            else
+            {
+                AttendanceLogs = LCS.FetchAttendanceLogsCityWise(_connection,ModeID,year,month,_PartialAttendance,_dayStart,_dayEnd);
+                AttendanceAdjustments = LCS.GetAdjustmentListsCityWise(_connection,ModeID,year,month,_PartialAttendance,_dayStart,_dayEnd);
+            }
+            
+        }
+        else if(_logsDmode == LogsDataMode.DepartmentWise)
+        {
+            ShiftDetails = LCS.GetEmployeesCurrentShiftDetailsDepartmentWise(_connection,ModeID,year,month);
+            if(!PartialAttendance)
+            {
+                AttendanceLogs = LCS.FetchAttendanceLogsDepartmentWise(_connection,ModeID,year,month);
+                AttendanceAdjustments = LCS.GetAdjustmentListsDepartmentWise(_connection,ModeID,year,month);
+            }
+            else
+            {
+                AttendanceLogs = LCS.FetchAttendanceLogsDepartmentWise(_connection,ModeID,year,month,_PartialAttendance,_dayStart,_dayEnd);
+                AttendanceAdjustments = LCS.GetAdjustmentListsDepartmentWise(_connection,ModeID,year,month,_PartialAttendance,_dayStart,_dayEnd);
+
+            }
+            
+
+        }
+        else
+        {
+            ShiftDetails = LCS.GetEmployeeCurrentShiftDetails(_connection,ModeID,year,month);
+            if(!PartialAttendance)
+            {
+                AttendanceLogs = LCS.FetchAttendanceLogsEmployeeWise(_connection,ModeID,year,month);
+                AttendanceAdjustments = LCS.GetAdjustmentListsForEmployee(_connection,ModeID,year,month);
+            }
+            else
+            {
+                AttendanceLogs = LCS.FetchAttendanceLogsEmployeeWise(_connection,ModeID,year,month,_PartialAttendance,_dayStart,_dayEnd);
+                AttendanceAdjustments = LCS.GetAdjustmentListsForEmployee(_connection,ModeID,year,month,_PartialAttendance,_dayStart,_dayEnd);
+            }
+            
+        }
+
+    }
+
+    /// <summary>
+    /// To determine Employee attendance log status
+    /// </summary>
+    /// <param name="Emp_No">Employee No VarChar(14)</param>
+    /// <param name="day">Selected Day (Integer)</param>
+    /// <returns>Selected day status (e.g RA-N , i.e Rule Absent-Normal)</returns>
+    public string this[string Emp_No,int day]
+    {
+        get
+        { /* return the specified index here */
+            string flag = "";
+            if(_shiftDetails.Rows[0][0].ToString() == Emp_No)
+            {
+                if(ListOfAdjustmentStatus != null)
+                {
+                    if(ListOfAdjustmentStatus.Count > 0)
+                    {
+                        if(ListOfAdjustmentStatus.ContainsKey(day))
+                        {
+                            flag = ListOfAdjustmentStatus[day];
+                        }
+                    }
+                }
+            }
+            return flag;
+        }
+
+    }
+
+    /// <summary>
+    /// To determin Employee attendance log status for the whole month
+    /// </summary>
+    /// <param name="Emp_No">Employee No VarChar(14)</param>
+    /// <returns>Selected month attendance logs statuses in the Dictionary of Int-String (day is key,Status is Value)</returns>
+    public Dictionary<int,string> this[string Emp_No]
+    {
+        get
+        { /* return the specified index here */
+
+            Dictionary<int,string> flags = new Dictionary<int,string>();
+
+            if(_shiftDetails.Rows[0][0].ToString() == Emp_No)
+            {
+                if(ListOfAdjustmentStatus != null)
+                {
+                    if(ListOfAdjustmentStatus.Count > 0)
+                    {
+
+                        flags = ListOfAdjustmentStatus;
+
+                    }
+                }
+            }
+            return flags;
+        }
+
+    }
+    private void ValidateShiftDetail(DataTable _ShiftDetails)
+    {
+
+
+        if(_ShiftDetails == null)
+        {
+            throw new ArgumentException("Attendance Logs cannot be null.");
+        }
+
+        string[] columns = _ShiftDetails.Columns.OfType<DataColumn>()
+                             .Select(a => a.ColumnName).OrderBy(a => a).ToArray();
+
+        string[] defaultColumns = (new string[] { 
+        "emp_no","ShiftCode","Start_Time","End_Time",
+        "Grace_Time_IN","Grace_Time_OUT","Begin_IN","End_IN",
+        "Begin_OUT","End_OUT","Active","NightShift" }).OrderBy(a => a).ToArray();
+
+        if(!columns.SequenceEqual(defaultColumns,StringComparer.InvariantCultureIgnoreCase))
+        {
+            throw new ArgumentException("Schema difference for Shift Details data source.");
+        }
+    }
+    private void ValidateAttenadnceLogs(DataTable AttendanceLogsDt)
+    {
+        if(AttendanceLogsDt == null)
+        {
+            throw new ArgumentException("Attendance Logs cannot be null.");
+        }
+
+        string[] columns = AttendanceLogsDt.Columns.OfType<DataColumn>()
+                             .Select(a => a.ColumnName).OrderBy(a => a).ToArray();
+
+        string[] defaultColumns = (new string[] { "emp_no","Name","depart","CHECKTIME","CHECKTYPE","City","USERID","Year","Month","Day" }).OrderBy(a => a).ToArray();
+
+        if(!columns.SequenceEqual(defaultColumns,StringComparer.InvariantCultureIgnoreCase))
+        {
+            throw new ArgumentException("Schema difference for Attendance Logs data source.");
+        }
+
+
+    }
+
+    private void ValidateAttendanceAdjustments(DataTable __AttendanceAdjustments)
+    {
+        if(__AttendanceAdjustments == null)
+        {
+            throw new ArgumentException("Attendance Adjustments data source cannot be null.");
+        }
+
+        string[] columns = __AttendanceAdjustments.Columns.OfType<DataColumn>()
+                             .Select(a => a.ColumnName).OrderBy(a => a).ToArray();
+
+        string[] defaultColumns = (new string[] { "emp_no","adjustmentType","Year","Month","adjustmentDate" }).OrderBy(a => a).ToArray();
+
+        if(!columns.SequenceEqual(defaultColumns,StringComparer.InvariantCultureIgnoreCase))
+        {
+            throw new ArgumentException("Schema difference for Attendance Adjustments data source.");
+        }
+    }
+
+    public DataTable ProcessAttendance()
+    {
+
+        if(_shiftDetails == null)
+        {
+            throw new ArgumentException("Shift Details data source cannot be empty.");
+        }
+        else
+        {
+            if(_shiftDetails.Rows.Count == 0)
+            {
+                throw new ArgumentException("Shift Details data source cannot be empty.");
+
+            }
+
+        }
+        if(_AttendanceLogs == null)
+        {
+            throw new ArgumentException("Attendance Logs data source cannot be empty.");
+
+        }
+        if(_AttendanceAdjustments == null)
+        {
+            throw new ArgumentException("Attendance adjustment data source cannot be empty.");
+
+        }
+
+
+
+        var filterdDataByID = _AttendanceLogs.AsEnumerable().GroupBy(a => a.Field<string>("emp_no"));
+
+        if(filterdDataByID.IsAny())
+        {
+
+            foreach(var recordsEmpWise in filterdDataByID)
+            {
+                //List<Tuple<DateTime,int>> flagsList = new List<Tuple<DateTime,int>>();
+
+                /* Resetting Variables which have to be change for each employee */
+                ResetGlobalVariables();
+
+
+                /* If employee has any shift */
+                var empShiftDetail = _shiftDetails.Select(string.Format("emp_no='{0}'",recordsEmpWise.Key));
+
+
+
+                if(empShiftDetail != null)
+                {
+                    if(empShiftDetail.Count() > 0)
+                    {
+                        /* Getting Shift Details */
+                        Employee_Shift_Detail sD = new Employee_Shift_Detail(empShiftDetail[0]);
+
+                        var newDataRow = LogsFlags_Dt.NewRow();
+                        newDataRow["emp_no"] = recordsEmpWise.Key;
+                        newDataRow["Name"] = recordsEmpWise.FirstOrDefault()["Name"].ToString();
+                        newDataRow["Department"] = recordsEmpWise.FirstOrDefault()["Depart"].ToString();
+
+                        if(recordsEmpWise.FirstOrDefault()["CHECKTIME"] == null
+                               || recordsEmpWise.FirstOrDefault()["CHECKTIME"] == DBNull.Value)
+                        {
+                            GetAdujustmentStatusMonthWise(recordsEmpWise.CopyToDataTable());
+                            goto Exit;
+                        }
+
+                        for(int day = 1;day <= DateTime.DaysInMonth(Year,Month);day++)
+                        {
+                            string inStatus = "";
+                            string outStatus = "";
+
+
+
+                            DateTime toDay = new DateTime(_year,_month,day);
+                            DateTime previousDay = toDay - (new TimeSpan(1,0,0,0,0));
+                            TimeSpan noon = new TimeSpan(12,0,0);
+
+                            var currentDayThumbs = recordsEmpWise
+                            .Where(a => a.Field<int>("Year") == Year
+                                && a.Field<int>("Month") == Month
+                                && a.Field<int>("Day") == day);
+                            if(currentDayThumbs != null)
+                            {
+                                if(currentDayThumbs.IsAny())
+                                {
+                                    __daysWorked++;
+                                    _workingDays.Add(day);
+                                }
+                                else
+                                {
+                                    GetAdujustmentStatusMonthWise(recordsEmpWise.CopyToDataTable(),day);
+                                    //__absents++;
+                                    //newDataRow[day + "_" + "3"] = ShiftFlags.Absent;
+                                    //newDataRow[day + "_" + "4"] = ShiftFlags.Absent;
+                                    continue;
+                                }
+                            }
+                            else
+                            {
+                                GetAdujustmentStatusMonthWise(recordsEmpWise.CopyToDataTable());
+                                //__absents++;
+                                //newDataRow[day + "_" + "3"] = ShiftFlags.Absent;
+                                //newDataRow[day + "_" + "4"] = ShiftFlags.Absent;
+                                continue;
+
+                            }
+                            DateTime? _inTime = null;
+                            DateTime? _outTime = null;
+                            var inThumb = currentDayThumbs.Where(a => a.Field<string>("CHECKTYPE") == "I").FirstOrDefault();
+                            var outThumbs = currentDayThumbs.Where(a => a.Field<string>("CHECKTYPE") == "O").FirstOrDefault();
+
+                            #region ThumbIn And ThumbOUt Exists ,  2 RECORDS*/
+
+
+                            /* Checking for In  ,  2 RECORDS*/
+                            if(inThumb != null && outThumbs != null && currentDayThumbs.Count() == 2)
+                            {
+                                _inTime = inThumb.Field<DateTime>("CHECKTIME");
+                                newDataRow[day + "_" + "1"] = _inTime.Value.TimeOfDay.ToString(@"hh\:mm");
+
+
+                                /* Shift Calculation (Excluding Night Shift) FOR "IN" ,  2 RECORDS*/
+                                if(!sD.NightShift)
+                                {
+                                    if(_inTime.Value.TimeOfDay <= sD.End_IN && _inTime.Value.TimeOfDay >= sD.Begin_IN)
+                                    {
+                                        if((sD.Start_Time + sD.Grace_Time_IN) < _inTime.Value.TimeOfDay)
+                                        {
+                                            __late++;
+                                            //  flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.Late));
+                                            newDataRow[day + "_" + "3"] = ShiftFlags.Late;
+                                            inStatus = "L";
+                                        }
+                                        else
+                                        {
+                                            //  flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.Normal));
+                                            newDataRow[day + "_" + "3"] = ShiftFlags.Normal;
+                                            inStatus = "N";
+                                        }
+
+                                    }
+                                    else
+                                    {
+                                        /* If not in range(i-e begin in and end in time) than no need to check the out timing */
+                                        __ruleAbsents++;
+                                        _ruleAbsents.Add(day);
+                                        // flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.RuleAbsents));
+                                        newDataRow[day + "_" + "3"] = ShiftFlags.RuleAbsent;
+                                        inStatus = "RA";
+                                    }
+                                }
+
+                                    /* Night Shift Calculation  FOR "IN"*/
+                                else
+                                {
+                                    /* If End In >= MidNight */
+                                    if(sD.End_IN.Value == TimeSpan.Zero ||
+                                        (sD.End_IN.Value >= TimeSpan.Zero && sD.End_IN < noon))
+                                    {
+
+                                        if(_inTime.Value >= (previousDay + sD.Begin_IN.Value)
+                                                                           && _inTime.Value <= (toDay + sD.End_IN.Value))
+                                        {
+                                            if((previousDay) + (sD.Start_Time.Value + sD.Grace_Time_IN.Value) < _inTime.Value)
+                                            {
+                                                __late++;
+                                                //  flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.Late));
+                                                newDataRow[day + "_" + "3"] = ShiftFlags.Late;
+                                                inStatus = "L";
+
+                                            }
+                                            else
+                                            {
+                                                //  flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.Normal));
+                                                newDataRow[day + "_" + "3"] = ShiftFlags.Normal;
+                                                inStatus = "N";
+                                            }
+
+                                        }
+                                        else
+                                        {
+                                            __ruleAbsents++;
+                                            _ruleAbsents.Add(day);
+                                            //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.RuleAbsents));
+                                            newDataRow[day + "_" + "3"] = ShiftFlags.RuleAbsent;
+                                            inStatus = "RA";
+                                        }
+
+                                    }
+                                    /* Night Shift Calculation, If End In < MidNight */
+                                    else
+                                    {
+                                        /* .Where(a => a.Field<DateTime>("CHECKTIME") >= (previousDay + Begin_IN.Value)
+                                                                        && a.Field<DateTime>("CHECKTIME") <= (previousDay + End_IN.Value)); */
+
+                                        if(_inTime.Value >= (previousDay + sD.Begin_IN.Value)
+                                                                          && _inTime.Value <= (previousDay + sD.End_IN.Value))
+                                        {
+                                            if((previousDay) + (sD.Start_Time.Value + sD.Grace_Time_IN.Value) < _inTime.Value)
+                                            {
+                                                __late++;
+                                                // flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.Late));
+                                                newDataRow[day + "_" + "3"] = ShiftFlags.Late;
+                                                inStatus = "L";
+
+                                            }
+                                            else
+                                            {
+                                                //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.Normal));
+                                                newDataRow[day + "_" + "3"] = ShiftFlags.Normal;
+                                                inStatus = "N";
+                                            }
+
+                                        }
+                                        else
+                                        {
+                                            __ruleAbsents++;
+                                            _ruleAbsents.Add(day);
+                                            // flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.RuleAbsents));
+                                            newDataRow[day + "_" + "3"] = ShiftFlags.RuleAbsent;
+                                            inStatus = "RA";
+                                        }
+
+
+                                    }
+
+                                }
+
+                                _outTime = outThumbs.Field<DateTime>("CHECKTIME");
+                                newDataRow[_outTime.Value.Day + "_" + "2"] = _outTime.Value.TimeOfDay.ToString(@"hh\:mm");
+
+                                if(!sD.NightShift)
+                                {
+                                    /* Checking for Out */
+                                    if((_outTime.Value <= (toDay + sD.End_OUT)) && (_outTime.Value >= (toDay + sD.Begin_OUT)))
+                                    {
+                                        if((toDay + (sD.End_Time - sD.Grace_Time_OUT)) >= _outTime.Value)
+                                        {
+                                            __early++;
+                                            newDataRow[day + "_" + "4"] = ShiftFlags.Early;
+                                            outStatus = "E";
+                                        }
+                                        else
+                                        {
+
+                                            newDataRow[day + "_" + "4"] = ShiftFlags.Normal;
+                                            outStatus = "N";
+                                        }
+
+                                    }
+                                    else
+                                    {
+                                        __notOut++;
+                                        newDataRow[day + "_" + "4"] = ShiftFlags.NotOut;
+                                        outStatus = "NO";
+                                    }
+                                }
+                                else
+                                {
+                                    /*Night Shift Calculation, Checking for Out */
+
+                                    /* Night Shift Calculation,Begin OUt >=Midnight */
+                                    if(sD.Begin_OUT.Value == TimeSpan.Zero || (sD.Begin_OUT.Value > TimeSpan.Zero && sD.Begin_OUT.Value < noon))
+                                    {
+                                        if((_outTime.Value >= (toDay + sD.Begin_OUT.Value)) && (_outTime.Value <= (toDay + sD.End_OUT.Value)))
+                                        {
+                                            if((toDay + (sD.End_Time.Value - sD.Grace_Time_OUT.Value)) >= _outTime.Value)
+                                            {
+                                                __early++;
+                                                // flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.Early));
+                                                newDataRow[day + "_" + "4"] = ShiftFlags.Early;
+                                                outStatus = "E";
+                                            }
+                                            else
+                                            {
+
+                                                // flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.Normal));
+                                                newDataRow[day + "_" + "4"] = ShiftFlags.Normal;
+                                                outStatus = "N";
+                                            }
+
+                                        }
+                                        else
+                                        {
+                                            __notOut++;
+                                            // flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.NotOut));
+                                            newDataRow[day + "_" + "4"] = ShiftFlags.NotOut;
+                                            outStatus = "NO";
+                                        }
+                                    }
+                                    /* Night Shift Calculation,Begin OUt <Midnight */
+                                    else
+                                    {
+                                        if((_outTime.Value >= (previousDay + sD.Begin_OUT.Value)) && (_outTime.Value <= (toDay + sD.End_OUT.Value)))
+                                        {
+                                            if((previousDay + (sD.End_Time.Value - sD.Grace_Time_OUT.Value)) >= _outTime.Value)
+                                            {
+                                                __early++;
+                                                // flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.Early));
+                                                newDataRow[day + "_" + "4"] = ShiftFlags.Early;
+                                                outStatus = "E";
+                                            }
+                                            else
+                                            {
+
+                                                //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.Normal));
+                                                newDataRow[day + "_" + "4"] = ShiftFlags.Normal;
+                                                outStatus = "N";
+                                            }
+
+                                        }
+                                        else
+                                        {
+                                            __notOut++;
+                                            //  flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.NotOut));
+                                            newDataRow[day + "_" + "4"] = ShiftFlags.NotOut;
+                                            outStatus = "E";
+                                        }
+                                    }
+                                }
+
+                                ListOfAdjustmentStatus.Add(day,string.Concat(inStatus,'-',outStatus));
+                            }
+                            #endregion
+
+                            #region ThumbIn Or ThumbOut exists , 1 Record
+                            /* Single Thumb Entry Calculation */
+                            else if(currentDayThumbs.Count() == 1)
+                            {
+                                if(inThumb != null)
+                                {
+
+                                    _inTime = inThumb.Field<Nullable<DateTime>>("CHECKTIME");
+
+                                }
+                                if(outThumbs != null)
+                                {
+                                    _outTime = outThumbs.Field<Nullable<DateTime>>("CHECKTIME");
+                                }
+
+
+                                /* Calculation Shifts excluding night shift */
+                                if(!sD.NightShift)
+                                {
+                                    /* Checking for In */
+
+                                    if(_inTime != null && _inTime.HasValue)
+                                    {
+                                        newDataRow[day + "_" + "1"] = _inTime.Value.TimeOfDay.ToString(@"hh\:mm");
+                                        outStatus = "NO";
+
+                                        if((_inTime.Value <= (toDay + sD.End_IN.Value)) && _inTime.Value >= (toDay + sD.Begin_IN.Value))
+                                        {
+                                            if((toDay + (sD.Start_Time.Value + sD.Grace_Time_IN.Value)) < _inTime.Value)
+                                            {
+                                                __late++;
+                                                //flagsList.Add(2);
+                                                //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.Late));
+                                                //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.NotOut));
+
+                                                newDataRow[day + "_" + "3"] = ShiftFlags.Late;
+                                                newDataRow[day + "_" + "4"] = ShiftFlags.NotOut;
+                                                inStatus = "L";
+                                                outStatus = "NO";
+                                            }
+                                            else
+                                            {
+
+                                                //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.Normal));
+                                                //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.NotOut));
+
+                                                newDataRow[day + "_" + "3"] = ShiftFlags.Normal;
+                                                newDataRow[day + "_" + "4"] = ShiftFlags.NotOut;
+
+                                                inStatus = "N";
+                                                outStatus = "NO";
+                                            }
+
+                                            __notOut++;
+
+                                        }
+                                    }
+                                    else if(_outTime != null && _outTime.HasValue)
+                                    {
+                                        /* If not in range(i-e begin in and end in time) than no need to check the out timing */
+                                        __ruleAbsents++;
+                                        _ruleAbsents.Add(day);
+                                        newDataRow[day + "_" + "2"] = _outTime.Value.TimeOfDay.ToString(@"hh\:mm");
+
+                                        outStatus = "RA";
+
+
+                                        if((_outTime.Value <= (toDay + sD.End_OUT)) && _outTime.Value >= (toDay + sD.Begin_OUT))
+                                        {
+                                            if((toDay + (sD.End_Time - sD.Grace_Time_OUT)) >= _outTime.Value)
+                                            {
+                                                __early++;
+                                                //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.RuleAbsents));
+                                                //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.Early));
+
+                                                newDataRow[day + "_" + "3"] = ShiftFlags.NotIn;
+                                                newDataRow[day + "_" + "4"] = ShiftFlags.RuleAbsent;
+
+                                                inStatus = "NI";
+                                                outStatus = "RA";
+                                            }
+                                            else
+                                            {
+
+                                                //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.RuleAbsents));
+                                                //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.Normal));
+
+                                                newDataRow[day + "_" + "3"] = ShiftFlags.NotIn;
+                                                newDataRow[day + "_" + "4"] = ShiftFlags.RuleAbsent;
+
+                                                inStatus = "NI";
+                                                outStatus = "RA";
+                                            }
+
+                                        }
+                                        else
+                                        {
+                                            //__notOut++;
+                                            //  flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.RuleAbsents));
+                                            newDataRow[day + "_" + "3"] = ShiftFlags.RuleAbsent;
+                                            newDataRow[day + "_" + "4"] = ShiftFlags.RuleAbsent;
+                                        }
+
+                                        ListOfAdjustmentStatus.Add(day,string.Concat(inStatus,'-',outStatus));
+                                        continue;
+
+                                    }
+
+                                    ListOfAdjustmentStatus.Add(day,string.Concat(inStatus,'-',outStatus));
+                                }
+                                /* Night Shift Calculation */
+                                else
+                                {
+                                    if(_inTime != null && _inTime.HasValue)
+                                    {
+                                        newDataRow[day + "_" + "1"] = _inTime.Value.TimeOfDay.ToString(@"hh\:mm");
+                                        outStatus = "NO";
+
+                                        if(sD.End_IN.Value == TimeSpan.Zero ||
+                                       (sD.End_IN.Value >= TimeSpan.Zero && sD.End_IN < noon))
+                                        {
+                                            if(_inTime.Value >= (previousDay + sD.Begin_IN.Value)
+                                                && _inTime.Value <= (toDay + sD.End_IN.Value))
+                                            {
+                                                if((previousDay) + (sD.Start_Time.Value + sD.Grace_Time_IN.Value) < _inTime.Value)
+                                                {
+                                                    __late++;
+                                                    //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.Late));
+                                                    //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.NotOut));
+
+                                                    newDataRow[day + "_" + "3"] = ShiftFlags.Late;
+                                                    newDataRow[day + "_" + "4"] = ShiftFlags.NotOut;
+
+                                                    inStatus = "L";
+                                                    outStatus = "NO";
+
+                                                }
+                                                else
+                                                {
+                                                    //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.Normal));
+                                                    //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.NotOut));
+
+                                                    newDataRow[day + "_" + "3"] = ShiftFlags.Normal;
+                                                    newDataRow[day + "_" + "4"] = ShiftFlags.NotOut;
+
+                                                    inStatus = "N";
+                                                    outStatus = "NO";
+                                                }
+                                                __notOut++;
+
+
+
+                                            }
+                                        }
+                                        else
+                                        {
+
+
+                                            if(_inTime.Value >= (previousDay + sD.Begin_IN.Value)
+                                               && _inTime.Value <= (previousDay + sD.End_IN.Value))
+                                            {
+                                                if((previousDay) + (sD.Start_Time.Value + sD.Grace_Time_IN.Value) < _inTime.Value)
+                                                {
+                                                    __late++;
+                                                    //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.Late));
+                                                    //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.NotOut));
+
+                                                    newDataRow[day + "_" + "3"] = ShiftFlags.Late;
+                                                    newDataRow[day + "_" + "4"] = ShiftFlags.NotOut;
+
+                                                    inStatus = "L";
+                                                    outStatus = "NO";
+                                                }
+                                                else
+                                                {
+                                                    //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.Normal));
+                                                    //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.NotOut));
+
+                                                    newDataRow[day + "_" + "3"] = ShiftFlags.Normal;
+                                                    newDataRow[day + "_" + "4"] = ShiftFlags.NotOut;
+
+                                                    inStatus = "N";
+                                                    outStatus = "NO";
+                                                }
+                                                __notOut++;
+
+
+                                            }
+
+                                        }
+
+                                        ListOfAdjustmentStatus.Add(day,string.Concat(inStatus,'-',outStatus));
+
+                                    }
+                                    else if(_outTime != null && _outTime.HasValue)
+                                    {
+
+                                        __ruleAbsents++;
+                                        _ruleAbsents.Add(day);
+                                        inStatus = "NI";
+
+                                        newDataRow[day + "_" + "2"] = _outTime.Value.TimeOfDay.ToString(@"hh\:mm");
+
+                                        /* Checking for Out */
+                                        /* Night Shift Calculation,Begin OUt >=Midnight */
+                                        if(sD.Begin_OUT.Value == TimeSpan.Zero
+                                            || (sD.Begin_OUT.Value > TimeSpan.Zero && sD.Begin_OUT.Value < noon))
+                                        {
+                                            if((_outTime.Value <= (toDay + sD.End_OUT.Value)) && (_outTime.Value >= (toDay + sD.Begin_OUT.Value)))
+                                            {
+                                                if((toDay + (sD.End_Time.Value - sD.Grace_Time_OUT.Value)) >= _outTime.Value)
+                                                {
+                                                    __early++;
+                                                    //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.Early));
+                                                    //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.RuleAbsents));
+
+                                                    newDataRow[day + "_" + "3"] = ShiftFlags.Normal;
+                                                    newDataRow[day + "_" + "4"] = ShiftFlags.RuleAbsent;
+
+                                                    inStatus = "NI";
+                                                    outStatus = "RA";
+                                                }
+                                                else
+                                                {
+
+                                                    //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.RuleAbsents));
+                                                    //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.RuleAbsents));
+
+                                                    newDataRow[day + "_" + "3"] = ShiftFlags.NotIn;
+                                                    newDataRow[day + "_" + "4"] = ShiftFlags.RuleAbsent;
+
+                                                    inStatus = "NI";
+                                                    outStatus = "RA";
+                                                }
+
+
+
+                                            }
+                                            else
+                                            {
+                                                inStatus = "RA";
+                                                outStatus = "RA";
+                                                //  flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.RuleAbsents));
+                                            }
+
+                                        }
+                                        else
+                                        {
+                                            if((_outTime.Value <= (previousDay + sD.End_OUT.Value)) && (_outTime.Value >= (toDay + sD.Begin_OUT.Value)))
+                                            {
+                                                if((previousDay + (sD.End_Time.Value - sD.Grace_Time_OUT.Value)) >= _outTime.Value)
+                                                {
+                                                    __early++;
+                                                    //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.RuleAbsents));
+                                                    //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.Early));
+
+                                                    newDataRow[day + "_" + "3"] = ShiftFlags.NotIn;
+                                                    newDataRow[day + "_" + "4"] = ShiftFlags.RuleAbsent;
+
+                                                    inStatus = "NI";
+                                                    outStatus = "RA";
+                                                }
+                                                else
+                                                {
+
+                                                    //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.RuleAbsents));
+                                                    //flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.Normal));
+
+                                                    newDataRow[day + "_" + "3"] = ShiftFlags.NotIn;
+                                                    newDataRow[day + "_" + "4"] = ShiftFlags.RuleAbsent;
+
+                                                    inStatus = "NI";
+                                                    outStatus = "RA";
+                                                }
+
+                                            }
+                                            else
+                                            {
+                                                inStatus = "RA";
+                                                outStatus = "RA";
+                                                // flagsList.Add(Tuple.Create(toDay,(int)ThumbFlag.RuleAbsents));
+                                            }
+
+                                        }
+                                        ListOfAdjustmentStatus.Add(day,string.Concat(inStatus,'-',outStatus));
+                                        continue;
+
+                                    }
+                                }
+
+
+                            }
+                            #endregion
+                        }
+
+
+
+
+
+                        Exit:
+
+
+
+                        ProcessAdjustments(recordsEmpWise.Key);
+                        ProcessAbsetnts(newDataRow,_workingDays);
+                        ProccessAbsentSandwitch(recordsEmpWise.Key,empShiftDetail[0]);
+                        if(ProcessConsecutiveLates)
+                        {
+
+                            __consecutiveLates = ProcessConsecutiveLatesFlags(newDataRow,"L",3);
+                        }
+                        /* Total No of Sundays in current month */
+                        int totalSundays = LCS.GetNoOfDays(Year,Month,DayOfWeek.Sunday);
+
+                        var newDataRow_att = _hr_employeeattendanceprocess.NewRow();
+
+                        var _loc_Absents = ProcessTotalAbsentCounts(DateTime.DaysInMonth(Year,Month),__daysWorked,totalMonthHolidays,totalSundays);
+                        var _loc_ruleAbsents = ProcessRuleAbsents(__consecutiveLates);
+
+                        newDataRow_att["Year"] = Year;
+                        newDataRow_att["Month"] = Month;
+                        newDataRow_att["emp_no"] = recordsEmpWise.Key;
+                        newDataRow_att["city"] = __ModeID;
+                        //newDataRow["Absents"] = DateTime.DaysInMonth(year, month) - daysWorked - totalMonthHolidays - totalSundays;
+                        newDataRow_att["Absents"] = _loc_Absents;
+                        newDataRow_att["Sundays"] = totalSundays;
+                        newDataRow_att["Holidays"] = totalMonthHolidays;
+                        newDataRow_att["Late"] = __late;
+                        newDataRow_att["ruleAbsents"] = _loc_ruleAbsents;
+                        newDataRow_att["Notout"] = __notOut;
+                        newDataRow_att["Early"] = __early;
+                        newDataRow_att["adjustmentLate"] = __adjustmentLate;
+                        newDataRow_att["adjustmentAbsent"] = __adjustmentAbsent;
+                        newDataRow_att["adjustmentRAbsent"] = __adjustmentRAbsent;
+                        newDataRow_att["CreatedBy"] = StateHelper.userid;
+                        newDataRow_att["Created_Date"] = DateTime.Now;
+
+                        newDataRow["emp_no"] = recordsEmpWise.Key;
+                        newDataRow["Absents"] = _loc_Absents;
+                        newDataRow["RuleAbsent"] = _loc_ruleAbsents;
+                        newDataRow["Sundays"] = totalSundays;
+                        newDataRow["Holidays"] = totalMonthHolidays;
+                        newDataRow["Late"] = __late;
+                        newDataRow["ConsecutiveLate"] = __consecutiveLates;
+                        newDataRow["NotOut"] = __notOut;
+                        newDataRow["Early"] = __early;
+                        /* Not calculating adjustment in application right now. (May be in future !!!)
+                          We're reusing ajustmentLate as RuleAbsent Adjustment in Report
+                         */
+                        newDataRow["AdjustLate"] = __adjustmentLate + __adjustmentRAbsent;
+                        newDataRow["AdujstAbsent"] = __adjustmentAbsent;
+                        newDataRow["daysWorked"] = __daysWorked;
+                        newDataRow["StartIn"] = sD.Start_Time.Value.ToString(@"hh\:mm");
+                        newDataRow["EndIn"] = sD.End_Time.Value.ToString(@"hh\:mm");
+
+                        _hr_employeeattendanceprocess.Rows.Add(newDataRow_att);
+                        LogsFlags_Dt.Rows.Add(newDataRow);
+                        _workingDays.Clear();
+                        _ruleAbsents.Clear();
+
+
+                    }
+                }
+            }
+        }
+
+        return _hr_employeeattendanceprocess;
+    }
+    private void ProcessAbsetnts(DataRow newDataRow,List<int> daysWorkedList)
+    {
+
+        var daysExcludingSundays = LCS.GetListOfDays(_year,_month,DayOfWeek.Sunday);
+        var absentDays = _DaysInMonth.Except(daysWorkedList).Except(Holidays).Except(daysExcludingSundays);
+        if(absentDays != null)
+        {
+            if(absentDays.Count() > 0)
+            {
+                foreach(var absetnDay in absentDays)
+                {
+                    newDataRow[absetnDay + "_3"] = "A";
+                    newDataRow[absetnDay + "_4"] = "A";
+                }
+            }
+        }
+
+    }
+    void ResetGlobalVariables()
+    {
+        __daysWorked = 0;
+        __late = 0;
+        __notOut = 0;
+        __early = 0;
+        __ruleAbsents = 0;
+        __absents = 0;
+        __notIn = 0;
+        __normal = 0;
+        __consecutiveLates = 0;
+        __adjustmentLate = 0;
+        __adjustmentAbsent = 0;
+        __adjustmentRAbsent = 0;
+        _workingDays.Clear();
+        _ruleAbsents.Clear();
+        ListOfAdjustmentStatus.Clear();
+    }
+
+    private void ProcessAdjustments(string EmpNo)
+    {
+        if(_AttendanceAdjustments != null)
+        {
+            if(_AttendanceAdjustments.Rows.Count > 0)
+            {
+                var enumData = _AttendanceAdjustments.AsEnumerable();
+                var enumDataByEmpNo = enumData.Where(a => a.Field<string>("emp_no").Equals(EmpNo,StringComparison.InvariantCultureIgnoreCase));
+                if(enumDataByEmpNo != null)
+                {
+                    if(enumDataByEmpNo.IsAny())
+                    {
+                        var filterdByType = enumDataByEmpNo
+                            .Where(a => a.Field<string>("adjustmentType").Equals("A",StringComparison.InvariantCultureIgnoreCase) || a.Field<string>("adjustmentType").Equals("L",StringComparison.InvariantCultureIgnoreCase) || a.Field<string>("adjustmentType").Equals("RA",StringComparison.InvariantCultureIgnoreCase))
+                            .GroupBy(a => a.Field<string>("adjustmentType"));
+                        if(filterdByType != null)
+                        {
+                            if(filterdByType.IsAny())
+                            {
+                                foreach(var item in filterdByType)
+                                {
+                                    if(item.Key.Equals("A",StringComparison.InvariantCultureIgnoreCase))
+                                    {
+                                        __adjustmentAbsent = item.Count();
+                                        //adjustmentAbsent = item.Count();
+                                    }
+                                    else if(item.Key.Equals("L",StringComparison.InvariantCultureIgnoreCase))
+                                    {
+                                        __adjustmentLate = item.Count();
+                                        //adjustmentLate = item.Count();
+                                    }
+                                    else
+                                    {
+                                        __adjustmentRAbsent = item.Count();
+                                        //adjustmentRAbsent = item.Count();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    private void ProccessAbsentSandwitch(string EmpNo,DataRow empShiftDetail)
+    {
+
+        /* 
+        * 1) Calculate Absents for Sundays
+        * 2)Calculate Absents for Gazetted Holidays      
+        * 
+        */
+
+        //DataTable employeeShift = empShiftDetail.Table.Clone();
+        //employeeShift.ImportRow(empShiftDetail);
+
+        //DataTable empAttlog = _AttendanceLogs
+        //    .Select(string.Format("emp_no='{0}'",EmpNo))
+        //    .CopyToDataTable();        
+
+        List<int> currentEmpAdjustDays = new List<int>();
+        var employeeAdjustments = _AttendanceAdjustments.AsEnumerable()
+            .Where(a => a.Field<string>("emp_no") == EmpNo)
+            .Select(a => a.Field<DateTime>("adjustmentDate"));
+
+        if(employeeAdjustments != null)
+        {
+            if(employeeAdjustments.Count() > 0)
+            {
+                currentEmpAdjustDays = employeeAdjustments
+                    .Select(a => a.Day)
+                    .ToList();
+            }
+        }
+
+        for(int day = 1;day <= _DaysInMonth.Count();day++)
+        {
+            var _tempDate = new DateTime(Year,Month,day);
+            if(_tempDate.DayOfWeek == DayOfWeek.Sunday)
+            {
+
+
+
+                if(_Holidays.Contains(day))
+                {
+                    if(!ListOfAdjustmentStatus.ContainsKey(day))
+                    {
+                        ListOfAdjustmentStatus.Add(day,"S-H");//sunday and holiday
+                    }
+                    else
+                    {
+                        ListOfAdjustmentStatus[day] = string.Format("S-{0}",ListOfAdjustmentStatus[day].Split('-')[1]);
+                        //(day,"S-H")
+                    }
+                }
+                else
+                {
+                    if(!ListOfAdjustmentStatus.ContainsKey(day))
+                    {
+                        ListOfAdjustmentStatus.Add(day,"S-S");//sunday     
+                    }
+
+                }
+
+
+            }
+        }
+        foreach(int holiday in _Holidays)
+        {
+            if(ListOfAdjustmentStatus.ContainsKey(holiday))
+            {
+                ListOfAdjustmentStatus[holiday] = string.Format("H-{0}",ListOfAdjustmentStatus[holiday].Split('-')[1]);
+            }
+        }
+
+        List<int> AllAbsentDays = ListOfAdjustmentStatus.Where(a => a.Value.Split('-')[0] == "A")
+            .Select(a => a.Key).ToList();
+        AllAbsentDays.Sort();
+
+        for(int counter = 0;counter < AllAbsentDays.Count - 1;counter++)
+        {
+
+            var firstAbsent = AllAbsentDays[counter];
+            var nextAbsent = AllAbsentDays[counter + 1];
+            var sandwitchDays = ListOfAdjustmentStatus.Where(a => a.Key > firstAbsent && a.Key < nextAbsent);
+
+            if(sandwitchDays != null)
+            {
+                if(sandwitchDays.Count() > 0)
+                {
+                    // var filteredDaysFound = sandwitchDays.Where(a => a.Value.Split('-')[0] == "H" || a.Value.Split('-')[0] == "S");
+                    foreach(var sandwitchDay in sandwitchDays)
+                    {
+                        if(sandwitchDay.Value.Split('-')[0] != "H" && sandwitchDay.Value.Split('-')[0] != "S")
+                            goto LoopEnd;
+                    }
+
+
+                    if(currentEmpAdjustDays.Contains(firstAbsent) || currentEmpAdjustDays.Contains(nextAbsent))
+                        continue;
+                    __ruleAbsents += sandwitchDays.Count();
+
+                    foreach(var sandwitchDay in sandwitchDays)
+                    {
+                        _ruleAbsents.Add(sandwitchDay.Key);
+                    }
+
+                }
+            }
+            LoopEnd:
+            var aa = 1;
+        }
+    }
+    private int ProcessRuleAbsents(int consecutiveLates)
+    {
+        int totalRuleAbsent = 0;
+
+        try
+        {
+            List<int> _totalRuleAbsents = new List<int>(_ruleAbsents);
+            //_totalRuleAbsents.RemoveAll(a => _sundaysIntList.Contains(a));
+            /* It can be sandwitch :-) */
+            // _totalRuleAbsents.RemoveAll(a => _HolidaysIntList.Contains(a));
+            totalRuleAbsent = _totalRuleAbsents.Count;
+
+        }
+        catch(Exception)
+        {
+
+
+        }
+        return totalRuleAbsent;
+    }
+    private int ProcessTotalAbsentCounts(int daysInCurrentMonth,int __DaysWorked,int totalMonthHolidays,int totalSundays)
+    {
+        int count = 0;
+        try
+        {
+            //int daysExtraWorkedSundays = _workingDays.Intersect(_sundays).Count();
+            //int daysExtraWorkedOnHolidays = _HolidaysList.Intersect(_workingDays).Count();
+            List<int> daysWorkClon = new List<int>(_workingDays);
+            daysWorkClon.RemoveAll(a => Sundays.Contains(a));
+            daysWorkClon.RemoveAll(a => Holidays.Contains(a));
+            int totalExtraWorkingDays = daysWorkClon.Count;
+            //int totalExtraDays = (_workingDays.Intersect(_sundays)).Intersect(_HolidaysList).Count();
+            //count = daysInMonth - daysWorked - totalMonthHolidays - totalSundays ;
+            count = daysInCurrentMonth - totalExtraWorkingDays - totalMonthHolidays - totalSundays;
+        }
+        catch(Exception)
+        {
+
+            throw new ArgumentException("Error calculating Absents.");
+        }
+
+        return count;
+    }
+    private void SetTotalSundaysAndHolidays()
+    {
+        _Sundays = new List<int>();
+        _Sundays.AddRange(LCS.GetListOfDays(_year,_month,DayOfWeek.Sunday));
+
+        /* Holidays DataRows (FromDate , ToDate) for all cities */
+        _HolidaysFound = GetTotalHolidays();
+        //if (!Convert.IsDBNull(holidaysFound))
+        //{
+        //    totalMonthHolidays = int.Parse(holidaysFound.ToString());
+        //}
+
+        if(_HolidaysFound != null)
+        {
+            _Holidays = new List<int>();
+            foreach(DataRow row in _HolidaysFound.Rows)
+            {
+                _Holidays.AddRange(LCS.GetListOfDaysExcludingWeekDay(row.Field<DateTime>("ToDate"),
+                    row.Field<DateTime>("FromDate"),DayOfWeek.Sunday));
+
+            }
+            totalMonthHolidays = _Holidays.Distinct().Count();
+        }
+    }
+
+    /// <summary>
+    /// Holidays DataRows (FromDate , ToDate) for all cities
+    /// </summary>    
+    /// <returns>Holidays DataRows (FromDate , ToDate) for all cities</returns>
+    private DataTable GetTotalHolidays()
+    {
+        string sqlQuery = @"SELECT 
+         FromDate,
+  ToDate
+FROM
+  `hr_gazetted_holidays` 
+WHERE YEAR=@year AND MONTH=@month AND Holiday_flag in ('All',@city)";
+
+        var fetchedHolidays = DAL.ExecuteDataTable(_connection,CommandType.Text,sqlQuery,new MySqlParameter[] { new MySqlParameter("@year",_year),new MySqlParameter("@month",_month),new MySqlParameter("@city",__ModeID) });
+
+        return fetchedHolidays;
+    }
+    private void GetTblAttendanceProcessSchema()
+    {
+        _hr_employeeattendanceprocess = LCS.GetDataTableSchema(_connection,"hr_employeeattendanceprocess").Tables[0];
+        _hr_employeeattendanceprocess.TableName = "hr_employeeattendanceprocess";
+    }
+    private int ProcessConsecutiveLatesFlags(DataRow dr,string requireField,int seriesLenght)
+    {
+        int count = 0;
+
+        if(dr != null)
+        {
+
+            var columnNames = dr.Table.Columns
+                    .OfType<DataColumn>()
+                    .Where(a => a.ColumnName.EndsWith("_3"));//checking for intime
+            DataTable dt = dr.Table.Clone();
+            dt.PrimaryKey = new DataColumn[] { dt.Columns[0] };
+            dt.Rows.Add(dr.ItemArray);
+
+            DataView dv = new DataView(dt);
+
+            var dtWithFilteredColumns = dv.ToTable(false,columnNames
+                .Select(a => a.ColumnName)
+                .ToArray());//Filtering on CheckIn Columns i-3 endsWith _3
+
+            // dtWithFilteredColumns.PrimaryKey = new DataColumn[] { dtWithFilteredColumns.Columns[0] };//Defining PrimaryKey
+
+            var filteredList = dtWithFilteredColumns.AsEnumerable()
+                .Select(a => a.ItemArray.Select(b => b.ToString()))
+                .FirstOrDefault();//Filtering DAtatable for CheckIn Columns
+
+            if(filteredList != null)
+            {
+                if(filteredList.Count() > 0)
+                {
+                    var refilteredList = filteredList.ToList().GetRange(0,DateTime.DaysInMonth(_year,_month));
+                    for(int loopCounter = 0;loopCounter <= refilteredList.Count - seriesLenght;)
+                    {
+                        if(loopCounter + seriesLenght <= refilteredList.Count)
+                        {
+                            var consecutiveList = refilteredList.GetRange(loopCounter,seriesLenght);
+                            if(consecutiveList.TrueForAll(a => a.Trim().Equals(requireField.Trim(),StringComparison.InvariantCultureIgnoreCase)))
+                            {
+                                count++;
+                                loopCounter += seriesLenght;
+                                continue;
+
+                            }
+                        }
+                        else
+                        {
+                            break;
+                        }
+
+                        loopCounter++;
+                    }
+                }
+
+            }
+
+            return count;
+        }
+
+        return count;
+    }
+    public DataTable GetAttendanceFlags()
+    {
+        return LogsFlags_Dt;
+    }
+
+    private DataTable GetLogsFlagDt()
+    {
+        DataTable _customDt = new DataTable();
+        DataColumn _col = new DataColumn("emp_no",typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = null;
+        _customDt.Columns.Add(_col);
+
+        _col = new DataColumn("Name",typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = null;
+        _customDt.Columns.Add(_col);
+
+        for(int day = 1;day <= 31;day++)
+        {
+
+            _col = new DataColumn(day + "_1",typeof(string));
+            _col.AllowDBNull = true;
+            _col.DefaultValue = null;
+            _customDt.Columns.Add(_col);
+
+            _col = new DataColumn(day + "_2",typeof(string));
+            _col.AllowDBNull = true;
+            _col.DefaultValue = null;
+            _customDt.Columns.Add(_col);
+
+            _col = new DataColumn(day + "_3",typeof(string));
+            _col.AllowDBNull = true;
+            _col.DefaultValue = null;
+            _customDt.Columns.Add(_col);
+
+            _col = new DataColumn(day + "_4",typeof(string));
+            _col.AllowDBNull = true;
+            _col.DefaultValue = null;
+            _customDt.Columns.Add(_col);
+
+
+        }
+
+        _col = new DataColumn("Sundays",typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "0";
+        _customDt.Columns.Add(_col);
+        _col = new DataColumn("Holidays",typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "0";
+        _customDt.Columns.Add(_col);
+        _col = new DataColumn("Late",typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "0";
+        _customDt.Columns.Add(_col);
+        _col = new DataColumn("RuleAbsent",typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "0";
+        _customDt.Columns.Add(_col);
+        _col = new DataColumn("ConsecutiveLate",typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "0";
+        _customDt.Columns.Add(_col);
+        _col = new DataColumn("NotOut",typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "0";
+        _customDt.Columns.Add(_col);
+        _col = new DataColumn("Early",typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "0";
+        _customDt.Columns.Add(_col);
+        _col = new DataColumn("AdjustLate",typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "0";
+        _customDt.Columns.Add(_col);
+        _col = new DataColumn("AdujstAbsent",typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "0";
+        _customDt.Columns.Add(_col);
+        _col = new DataColumn("daysWorked",typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "0";
+        _customDt.Columns.Add(_col);
+
+        _col = new DataColumn("Absents",typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "0";
+        _customDt.Columns.Add(_col);
+
+        _col = new DataColumn("Department",typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "";
+        _customDt.Columns.Add(_col);
+
+        _col = new DataColumn("TotalAdjustment",typeof(string));
+        _col.AllowDBNull = true;
+        _col.DefaultValue = "0";
+        _customDt.Columns.Add(_col);
+
+        _col = new DataColumn("StartIn",typeof(string));
+        _col.AllowDBNull = true;
+        _customDt.Columns.Add(_col);
+
+        _col = new DataColumn("EndIn",typeof(string));
+        _col.AllowDBNull = true;
+        _customDt.Columns.Add(_col);
+
+
+        _customDt.PrimaryKey = new DataColumn[] { _customDt.Columns["emp_no"] };
+
+        return _customDt;
+    }
+
+
+    public void Dispose()
+    {
+        if(_AttendanceLogs != null)
+        {
+            _AttendanceLogs.Dispose();
+            _AttendanceLogs = null;
+        }
+
+        if(_shiftDetails != null)
+        {
+            _shiftDetails.Dispose();
+            _shiftDetails = null;
+
+        }
+        if(_AttendanceAdjustments != null)
+        {
+            _AttendanceAdjustments.Dispose();
+            _AttendanceAdjustments = null;
+
+        }
+    }
+
+    /// <summary>
+    /// List of Holidays join together for reporting
+    /// </summary>
+    /// <returns>List of Holidays join together for reporting</returns>
+    public string GetHolidaysJointStr()
+    {
+        string jointStr = string.Empty;
+        if(_HolidaysFound != null)
+        {
+            if(_HolidaysFound.Rows.Count > 0)
+            {
+                List<string> _dates = new List<string>();
+
+                foreach(int hol in _Holidays)
+                {
+                    _dates.Add(new DateTime(Year,Month,hol).ToString("yyyy/MM/dd"));
+                }
+                jointStr = string.Join("|",_dates.ToArray());
+
+            }
+        }
+
+        return jointStr;
+
+    }
+    /// <summary>
+    /// Process for attendance adjustments for attendance report
+    /// </summary>
+    public void ProcessAjustmentsForReporting()
+    {
+        if(_AttendanceAdjustments != null)
+        {
+
+
+            var adjustmentListsEnums = _AttendanceAdjustments.AsEnumerable()
+                .GroupBy(a => a.Field<string>("emp_no"));
+            foreach(var employee in adjustmentListsEnums)
+            {
+                string _adjustmentDate = "";
+
+                var adjustmentInStr = employee.Select(a => a.Field<DateTime>("adjustmentDate"));
+                if(adjustmentInStr != null)
+                {
+                    if(adjustmentInStr.Count() > 0)
+                    {
+                        _adjustmentDate = string.Join("|",adjustmentInStr.Select(a => a.ToString("yyyy/MM/dd")));
+                        var rptEmployee = LogsFlags_Dt.AsEnumerable().SingleOrDefault(
+                               a => a.Field<string>("emp_no").Trim().Equals(employee.Key,StringComparison.InvariantCultureIgnoreCase)
+                            );
+                        if(rptEmployee != null)
+                        {
+                            rptEmployee.SetField<string>("TotalAdjustment",_adjustmentDate);
+                        }
+                    }
+                }
+            }
+
+        }
+    }
+
+
+
+    private void GetAdujustmentStatusMonthWise(DataTable attendanceLog,int day)
+    {
+
+
+        if(ListOfAdjustmentStatus != null)
+        {
+
+            if((new DateTime(Year,Month,day)).DayOfWeek == DayOfWeek.Sunday)
+            {
+                if(_Holidays.Contains(day))
+                    ListOfAdjustmentStatus.Add(day,"H-S");
+                else
+                    ListOfAdjustmentStatus.Add(day,"S-S");
+            }
+            else
+            {
+                if(_Holidays.Contains(day))
+                    ListOfAdjustmentStatus.Add(day,"H-H");
+                else
+                    ListOfAdjustmentStatus.Add(day,"A-A");
+            }
+
+        }
+
+
+    }
+
+
+
+    private void GetAdujustmentStatusMonthWise(DataTable attendanceLog)
+    {
+
+        if(attendanceLog != null)
+        {
+            if(attendanceLog.Rows.Count == 1 && attendanceLog.Rows[0]["CHECKTIME"] == DBNull.Value)
+            {
+                for(int day = 1;day <= _DaysInMonth.Count();day++)
+                {
+                    if(!((new DateTime(_year,_month,day)).DayOfWeek == DayOfWeek.Sunday))
+                    {
+                        ListOfAdjustmentStatus.Add(day,"A-A");
+                    }
+                }
+            }
+
+        }
+        else
+        {
+            PassAbsentForWorkingDays();
+        }
+
+
+        if(ListOfAdjustmentStatus != null)
+        {
+            if(ListOfAdjustmentStatus.Count > 0)
+            {
+                var filteredDays = _DaysInMonth.Except(ListOfAdjustmentStatus.Select(a => a.Key).ToList()).Except(_DaysExcludingSundays);
+                if(filteredDays != null)
+                {
+                    if(filteredDays.Count() > 0)
+                    {
+                        foreach(var absentAndHoliday in filteredDays)
+                        {
+                            if(_Holidays.Contains(absentAndHoliday))
+                                ListOfAdjustmentStatus.Add(absentAndHoliday,"H-H");
+                            else
+                                ListOfAdjustmentStatus.Add(absentAndHoliday,"A-A");
+                        }
+                    }
+                }
+            }
+        }
+
+
+    }
+
+    public Dictionary<int,string> GetAdujustmentStatusMonthWise()
+    {
+        return ListOfAdjustmentStatus;
+    }
+
+
+
+
+    /// <summary>
+    /// This function will fill dictionary with Absent status for the employee ,for the selected month , incase employee is new and has no attendance log in database
+    /// </summary>    
+    private void PassAbsentForWorkingDays()
+    {
+        IEnumerable<int> absentDays = _DaysInMonth.Except(ListOfAdjustmentStatus.Select(a => a.Key).ToList()).Except(_Holidays).Except(_DaysExcludingSundays);
+        if(absentDays != null)
+        {
+            if(absentDays.Count() > 0)
+            {
+                foreach(var absetnDay in absentDays)
+                {
+                    ListOfAdjustmentStatus.Add(absetnDay,"A-A");
+                }
+            }
+        }
+    }
+    private void PassAbsentAdjustmentStatuses()
+    {
+        for(int _day = 1;_day <= DateTime.DaysInMonth(_year,_month);_day++)
+        {
+            if(!((new DateTime(_year,_month,_day)).DayOfWeek == DayOfWeek.Sunday))
+            {
+                ListOfAdjustmentStatus.Add(_day,"A-A");
+            }
+        }
+    }
+}

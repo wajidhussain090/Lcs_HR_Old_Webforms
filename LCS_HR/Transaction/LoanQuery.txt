@@ -1,0 +1,19 @@
+SELECT ct.`FullName`  AS CITY, p.`EMP_NO`,p.`NAME`,lr.`RequestDate` AS LoanDate,lr.`RequestAmount` AS LoanAmount
+,lr.`RequestInstallments` AS LoanInstallement
+,ldd.`DeductionDate` AS FirstInstallmentDeductionDate
+,(SELECT `DeductionDate` AS LastInstallDate FROM `hr_employeeloandeduction` WHERE Emp_no  = p.`EMP_NO` AND LD_NO =ldd.`LD_No`
+ORDER BY DeductionDate DESC LIMIT 1) AS LastInstallDate
+ ,SUM(ldd.`DeductionAmount`) AS TotalDeduction
+ 
+ ,(lr.`RequestAmount` - SUM(ldd.`DeductionAmount`)) AS Bal
+ FROM `hr_employeeloanrequest` lr
+ INNER JOIN `hr_employeepersonaldetail` p ON p.`EMP_NO` = lr.`Emp_No` 
+ INNER JOIN `hr_employeeloandisbursed` ld ON ld.`LR_No` = lr.`LR_No`
+ INNER JOIN `hr_employeeloandeduction` ldd ON ldd.`LD_No` = ld.`LD_No`
+ INNER JOIN `hr_city` ct ON ct.`Code` = p.`P_CITY_CODE`
+WHERE p.`LEFT_DATE` IS NULL 
+-- AND p.`P_CITY_CODE` = '002' 
+AND lr.`Status` = 'A' 
+ -- AND p.`EMP_NO` = 3758
+ GROUP BY p.`EMP_NO`,LoanDate,ldd.LD_NO
+ORDER BY ct.`Code`, p.`EMP_NO`,lr.`RequestDate`;
