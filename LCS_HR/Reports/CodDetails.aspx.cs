@@ -40,10 +40,7 @@ public partial class Reports_CodDetails : System.Web.UI.Page
             {
                 if (!IsPostBack)
                 {
-
                     BindDropDowns();
-
-
                 }
 
             }
@@ -142,13 +139,12 @@ rts.DV
 -- ,rts.DS
 -- ,IFNULL(rts.RT_Packet,0) AS ReturnedTotal
 
-
-,rts.DV/ ((rts.AC+rts.PN+rts.RN+rts.NR+rts.DV)) * 100 AS `SuccessRate%`
-,CASE WHEN c.Code = '001' OR c.Code = '002' OR c.Code = '003' OR c.Code = '080' THEN 85 ELSE 80 END AS `Target%`
+-- ,rts.DV/ ((rts.AC+rts.PN+rts.RN+rts.NR+rts.DV)) * 100 AS `SuccessRate%`
+-- ,CASE WHEN c.Code = '001' OR c.Code = '002' OR c.Code = '003' OR c.Code = '080' THEN 85 ELSE 80 END AS `Target%`
 
 ,Cod.`Commission` AS Commission
-,cod.`CODBonus` AS KPIIncentive
-,cod.`CODDeduction` AS KPIDeduction
+-- ,cod.`CODBonus` AS KPIIncentive
+-- ,cod.`CODDeduction` AS KPIDeduction
 FROM hr_codcommission cod 
 LEFT JOIN hr_city c ON c.`Code`=cod.`City`
 LEFT JOIN cod_returnshipments rts ON rts.CourierID = cod.Cour_id AND rts.Arvl_Dest IN  ({stations}) AND rts.Month= {_month} AND rts.Year = { _year}
