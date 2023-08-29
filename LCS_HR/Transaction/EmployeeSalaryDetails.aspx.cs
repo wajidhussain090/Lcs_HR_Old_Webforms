@@ -225,7 +225,7 @@ public partial class EmployeeSalaryDetails : Page
            hr.`Emp_No`,
            empdet.`NAME`,
            hr.`SalaryAmount`,
-           hr.IncrementAmount,
+           hr.Increment,
            hr.`amtCash`,
            case hr.Current_Flag WHEN 'C' then 'Cash' WHEN 'Q' then 'Cheque' else 'Bank' END Mode
      
