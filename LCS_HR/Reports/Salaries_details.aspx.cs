@@ -167,7 +167,7 @@ DATE_FORMAT(he.APPOINT_DATE,'%m/%d/%Y') AS Appoint_Date,
 he.NIC_NO,
 GetRoutCode(s.emp_no) RouteCode,
 -- s.WorkedDays,
-FixGrossSalary (s.Emp_No) AS Fix_Gross,
+ROUND(currentsalary+Allowances+PT_Amount) AS FixGross,
 ROUND(`currentsalary`,3) BasicSalary,
 ROUND(Allowances,3) Allowance,
 ROUND(PT_Amount,3) PartTimeAllow,
@@ -195,6 +195,7 @@ ROUND(Total_Deduction,3) AS Total_Ded,
 -- ((currentsalary+s.CashPayment+OT_Amount+PT_Amount+extra_hours_amt+extra_days_amt+extra_fuel_amt+Extra_amount+CommAmount+Allowances+Fuel_Amount) - (Tax+Absent_amt+deductions+Loan+Advance) )NetPay
 ROUND(s.NetPay,3) Net_Pay,
 s.Payment_Mode,
+bnk.BankName,
 CASE WHEN s.Ispaid = 1 THEN  'PAID' ELSE 'Un-Paid'  END AS `Payment_Status`,
 ROUND(CASE WHEN he.generate_salary='N' THEN  0  WHEN s.Payment_Mode = 'Bank' THEN amount_bank ELSE 0 END,0) AS By_Bank,
 ROUND(CASE WHEN he.generate_salary='N' THEN  0  WHEN s.Payment_Mode = 'Cheuqe' THEN amount_bank ELSE 0 END,3) AS By_Cheque,
@@ -208,6 +209,7 @@ INNER JOIN hr_subdepartment hd ON s.Dept = hd.sdid
 INNER JOIN hr_parentdepartment pd ON pd.pdid=hd.`ParentID`
 INNER JOIN lcs_setup.`businessunit` b ON b.`BUID`=pd.`BUID`
 INNER JOIN `hr_city` cty ON cty.Code = he.`P_CITY_CODE`
+LEFT JOIN hr_employeebankdetails bnk ON bnk.Emp_No=s.Emp_No AND bnk.ToDate IS NULL
 -- LEFT JOIN `hr_employeelocationdetails` elul ON elul.`Emp_No`= he.EMP_NO  AND elul.`ToDate` IS NULL
 -- LEFT JOIN lcs_setup.`locations` l ON l.`LocationID` = elul.`LocationId`
 INNER JOIN lcs_hr.`hr_regionalzones` z ON z.`Code`  = cty.`RZoneCode`

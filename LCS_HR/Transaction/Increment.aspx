@@ -132,10 +132,17 @@
 
                                             </ItemTemplate>
                                         </asp:TemplateField>
-                                        <asp:TemplateField ItemStyle-HorizontalAlign="left" HeaderText="Amount" SortExpression="Amount" HeaderStyle-HorizontalAlign="Left"
+                                        <asp:TemplateField ItemStyle-HorizontalAlign="left" HeaderText="Basic" SortExpression="Basic" HeaderStyle-HorizontalAlign="Left"
                                             FooterStyle-HorizontalAlign="left" Visible="true">
                                             <ItemTemplate>
-                                                <asp:Label ID="lblAmount" runat="server" Text='<%#Eval("Amount") %>'></asp:Label>
+                                                <asp:Label ID="lblAmount" runat="server" Text='<%#Eval("Basic") %>'></asp:Label>
+                                            </ItemTemplate>
+
+                                        </asp:TemplateField>
+                                        <asp:TemplateField ItemStyle-HorizontalAlign="left" HeaderText="Gross" SortExpression="Gross" HeaderStyle-HorizontalAlign="Left"
+                                            FooterStyle-HorizontalAlign="left" Visible="true">
+                                            <ItemTemplate>
+                                                <asp:Label ID="lblGross" runat="server" Text='<%#Eval("Gross") %>'></asp:Label>
                                             </ItemTemplate>
 
                                         </asp:TemplateField>

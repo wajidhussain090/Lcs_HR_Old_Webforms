@@ -231,22 +231,23 @@ public partial class Increment : Page
     {
         return DAL.ExecuteDataTable(con, CommandType.Text, @"SELECT
                                     inc.Code,
-                                     inc.ID,
-                                     (CASE LENGTH(TRIM(inc.ID))
-                                       WHEN 14 THEN (SELECT
-                                         Name
-                                       FROM hr_employeepersonaldetail
-                                       WHERE emp_no = TRIM(inc.ID))
-                                     END) AS 'Emp',
-                                     (
-                                     CASE inc.flag
-                                       WHEN 'E' THEN 'Employee Wise' ELSE 'Department Wise'
-                                     END
-                                     ) AS 'flag',
-                                     inc.type mode,
-                                     inc.FromDate,
-                                     inc.Amount
-                                   FROM hr_increment inc INNER JOIN lcs_user_location lul ON lul.city_code=inc.city_id
+                                    inc.ID,
+                                    (CASE LENGTH(TRIM(inc.ID))
+                                    WHEN 14 THEN (SELECT
+                                    NAME
+                                    FROM hr_employeepersonaldetail
+                                    WHERE emp_no = TRIM(inc.ID))
+                                    END) AS 'Emp',
+                                    (
+                                    CASE inc.flag
+                                    WHEN 'E' THEN 'Employee Wise' ELSE 'Department Wise'
+                                    END
+                                    ) AS 'flag',
+                                    inc.type MODE,
+                                    inc.FromDate,
+                                    inc.Amount AS Basic,
+                                    inc.Increment AS Gross
+                                    FROM hr_increment inc INNER JOIN lcs_user_location lul ON lul.city_code=inc.city_id
                                      WHERE lul.userid='" + StateHelper.userid + "' ORDER BY  inc.Code desc");
     }
     protected void getdata()

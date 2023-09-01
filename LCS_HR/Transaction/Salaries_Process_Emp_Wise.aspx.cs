@@ -2487,7 +2487,7 @@ WHERE emp_no = @emp_no AND @salarydate BETWEEN fromdate AND IFNULL(todate,'2099-
 
         qry = @" SELECT LD_No, Emp_No, loancode, l.fullname, DisbursedDate, DisbursedAmount, DeductionInstallments, DeductionStartDate,
                 (SELECT IFNULL(SUM(DeductionAmount),0) paid  FROM hr_employeeloandeduction b WHERE b.emp_no=a.Emp_No AND b.ld_no=a.LD_No ) 
-                paid FROM hr_employeeloandisbursed a INNER JOIN hr_loantypes l ON a.LoanCode=l.Code where a.emp_no=@emp_no  AND a.DeductionStartDate <= @salarydate ";
+                paid FROM hr_employeeloandisbursed a INNER JOIN hr_loantypes l ON a.LoanCode=l.Code where a.emp_no=@emp_no AND a.LoanCode <> '009'  AND a.DeductionStartDate <= @salarydate ";
         List<MySqlParameter> _params = new List<MySqlParameter>()
                         {
                             new MySqlParameter("@emp_no",emp_no),
@@ -2526,7 +2526,7 @@ WHERE emp_no = @emp_no AND @salarydate BETWEEN fromdate AND IFNULL(todate,'2099-
 
                         };
                         DataTable dtIsDeducted = DAL.ExecuteDataTable(con, CommandType.Text, qry, _params1.ToArray());//check here
-                        if (dtIsDeducted.Rows.Count > 0)
+                         if (dtIsDeducted.Rows.Count > 0)
                         {
                             continue;
                         }
