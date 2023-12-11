@@ -598,7 +598,7 @@ INSERT INTO hr_penalty_fine VALUES (@CID, @emp_No,@city,'E', 1,@fineDate ,'Carry
         DAL.ExecuteNonQuery(con, CommandType.Text, query, new MySqlParameter("@month", int.Parse(ddlMonth.SelectedValue)), new MySqlParameter("@year", int.Parse(ddlYear.SelectedValue)), new MySqlParameter("@emp_no", Emp_code));
 
 
-        //added a new column in where clause IsManual=b'0' 2023-06-15 by uzair
+    
         query = @"DELETE a FROM hr_employeeloandeduction a INNER JOIN hr_employeedepartmentdetails b ON a.emp_no=b.emp_no
                   WHERE b.emp_no = @emp_no AND @salarydate BETWEEN b.fromdate AND IFNULL(b.todate,'2099-08-28') AND a.comments=@comments  ";
         DAL.ExecuteNonQuery(con, CommandType.Text, query, new MySqlParameter("@salarydate", salarydate), new MySqlParameter("@comments", "From Salary of " + ddlMonth.SelectedItem.Text + " " + ddlYear.SelectedValue), new MySqlParameter("@emp_no", Emp_code));
@@ -1991,7 +1991,7 @@ WHERE DATE(adju.adjustmentDate) BETWEEN @from AND @to AND adju.emp_no = @emp_no;
         qry = $@"SELECT IFNULL(Amount,0) Amount ,f.`Extra_TypeID`,ex.`GLID`,ex.`IsTaxable`
 FROM hr_employee_extras_fixed f
 LEFT JOIN `hr_extratype` ex ON ex.`ETId` = f.`Extra_TypeID`
-WHERE emp_no = @emp_no AND @salarydate BETWEEN fromdate AND IFNULL(todate,'2099-08-28') ORDER BY CODE DESC LIMIT 1";
+WHERE emp_no = @emp_no AND @salarydate BETWEEN fromdate AND IFNULL(todate,'2099-08-28') ORDER BY CODE DESC ";
         //qry = "SELECT IFNULL(SUM(Amount),0) Amount FROM hr_employee_extras_fixed WHERE emp_no = @emp_no AND FromDate <= @salarydate ";
         List<MySqlParameter> _params = new List<MySqlParameter>()
                         {
@@ -2005,57 +2005,62 @@ WHERE emp_no = @emp_no AND @salarydate BETWEEN fromdate AND IFNULL(todate,'2099-
             if (dt.Rows.Count > 0)
             {
 
-                decimal efAmount = Convert.ToDecimal(dt.Rows[0]["Amount"]);
-                if (efAmount > 0)
+                for (int i = 0; i < dt.Rows.Count; i++)
                 {
-                    if (Convert.ToBoolean(dt.Rows[0]["IsTaxable"]))
+
+
+                    decimal efAmount = Convert.ToDecimal(dt.Rows[i]["Amount"]);
+                    if (efAmount > 0)
                     {
-                        extra_amountTaxable += efAmount;
+                        if (Convert.ToBoolean(dt.Rows[i]["IsTaxable"]))
+                        {
+                            extra_amountTaxable += efAmount;
+                        }
+                        else
+                        {
+                            extra_amount += efAmount;
+                        }
+                        DataRow row = Ds.Tables[1].NewRow();
+                        row["SalaryYear"] = ddlYear.SelectedValue;
+                        row["SalaryMonth"] = ddlMonth.SelectedValue;
+                        row["Emp_No"] = emp_no;
+                        row["Description"] = "Extra: " + ((LCS.EExtraType)Convert.ToInt32(dt.Rows[i]["Extra_TypeID"])).ToString();
+                        row["Amount"] = efAmount;
+                        row["type"] = "E";
+                        row["glcode"] = Convert.ToInt32(dt.Rows[i]["GLID"]);
+                        row["Deduction_Type"] = Convert.ToInt32(dt.Rows[i]["Extra_TypeID"]); // Deduction_Type only column name value is extratype (Deduction_Type = extratype)
+                        Ds.Tables[1].Rows.Add(row);
+                    }
+
+
+                    if ((absents + Rule_absents) > 0)
+                    {
+                        int noofabsents;
+                        if (absents + Rule_absents + Holidays + Sundays >= 30 || absents + Rule_absents + Holidays + Sundays > 28)
+                        { noofabsents = 30; }
+                        else
+                        {
+                            noofabsents = absents + Rule_absents;
+                        }
+                        var perday = Convert.ToDecimal(dt.Rows[i]["Amount"]) / 30;
+                        deduction += noofabsents * perday;
+
+                        DataRow row = Ds.Tables[1].NewRow();
+
+                        row["SalaryYear"] = ddlYear.SelectedValue;
+                        row["SalaryMonth"] = ddlMonth.SelectedValue;
+                        row["Emp_No"] = emp_no;
+                        row["Description"] = "Extras Absent(s) Deduction: ";
+                        row["Amount"] = noofabsents * perday;
+                        row["type"] = "D";
+                        row["glcode"] = "152";
+                        row["Deduction_Type"] = "ED";
+                        Ds.Tables[1].Rows.Add(row);
                     }
                     else
                     {
-                        extra_amount += efAmount;
+                        deduction += 0;
                     }
-                    DataRow row = Ds.Tables[1].NewRow();
-                    row["SalaryYear"] = ddlYear.SelectedValue;
-                    row["SalaryMonth"] = ddlMonth.SelectedValue;
-                    row["Emp_No"] = emp_no;
-                    row["Description"] = "Extra: " + ((LCS.EExtraType)Convert.ToInt32(dt.Rows[0]["Extra_TypeID"])).ToString();
-                    row["Amount"] = efAmount;
-                    row["type"] = "E";
-                    row["glcode"] = Convert.ToInt32(dt.Rows[0]["GLID"]);
-                    row["Deduction_Type"] = Convert.ToInt32(dt.Rows[0]["Extra_TypeID"]); // Deduction_Type only column name value is extratype (Deduction_Type = extratype)
-                    Ds.Tables[1].Rows.Add(row);
-                }
-
-
-                if ((absents + Rule_absents) > 0)
-                {
-                    int noofabsents;
-                    if (absents + Rule_absents + Holidays + Sundays >= 30 || absents + Rule_absents + Holidays + Sundays > 28)
-                    { noofabsents = 30; }
-                    else
-                    {
-                        noofabsents = absents + Rule_absents;
-                    }
-                    var perday = Convert.ToDecimal(dt.Rows[0]["Amount"]) / 30;
-                    deduction += noofabsents * perday;
-
-                    DataRow row = Ds.Tables[1].NewRow();
-
-                    row["SalaryYear"] = ddlYear.SelectedValue;
-                    row["SalaryMonth"] = ddlMonth.SelectedValue;
-                    row["Emp_No"] = emp_no;
-                    row["Description"] = "Extras Absent(s) Deduction: ";
-                    row["Amount"] = noofabsents * perday;
-                    row["type"] = "D";
-                    row["glcode"] = "152";
-                    row["Deduction_Type"] = "ED";
-                    Ds.Tables[1].Rows.Add(row);
-                }
-                else
-                {
-                    deduction += 0;
                 }
             }
         }
@@ -2820,7 +2825,7 @@ VALUES
                 decimal SumTotalYearlySalary = 0;
                 if (StateHelper.user_role == "023")
                 {
-                    SumTotalYearlySalary = previousSalary + remainingMonthSalary + previousExtra_Amount_Taxable  + extra_amountTaxable + amount_cash;
+                    SumTotalYearlySalary = previousSalary + remainingMonthSalary + previousExtra_Amount_Taxable + extra_amountTaxable; //+ amount_cash;
                 }
                 else
                 {
@@ -2849,21 +2854,21 @@ VALUES
                 tax = tax - previoustax;
                 tax = tax / forwardNoOfMonths.Length;
                 tax = tax < 0 ? 0 : tax;
-
+                
                 grosspay += extra_amountTaxable;
-
+                
                 if (emptype.EmpType == "005")
-                { tax = emptype.IsFiler ? (grosspay * 11) / 100 : (grosspay * 22) / 100; }
-
+                { tax = emptype.IsFiler ? ((grosspay - amount_cash) * 11) / 100 : ((grosspay - amount_cash) * 22) / 100; }
+              //  tax = 4496;
                 if (StateHelper.user_role == "023")
                 {
-                    tax = 45674;
+
                     total_deductions += PenaltyDeduction;
-                    total_deductions += tax;                                       
-                 //   grosspay += extra_amountTaxable;
-                    Amount_bank = grosspay;
+                    total_deductions += tax;
+                    //   grosspay += extra_amountTaxable;
+                    Amount_bank = grosspay- amount_cash;
                     Amount_bank -= total_deductions;
-                    amount_cash = 0;
+                   // amount_cash = 0;
 
 
                 }
@@ -2877,6 +2882,8 @@ VALUES
                     decimal tempDecution = PenaltyDeduction;
                     tempDecution += fuelCardUsage; 
                     tempDecution += CODKPIDeduction;
+
+
                     if (tempDecution > 0)
                     {
                         tempDecution =(PenaltyDeduction + fuelCardUsage + CODKPIDeduction) - amount_cash;
@@ -2888,9 +2895,9 @@ VALUES
                     total_deductions += fuelCardUsage;
                     total_deductions += CODKPIDeduction;
                   
-                }
+              //  }
             }
-
+}
         }
         else
         {
@@ -2898,7 +2905,7 @@ VALUES
             grosspay += extra_amountTaxable;
 
             if (emptype.EmpType == "005")
-            { tax = emptype.IsFiler ? (grosspay * 11) / 100 : (grosspay * 22) / 100; }
+            { tax = emptype.IsFiler ? ((grosspay - amount_cash) * 11) / 100 : ((grosspay - amount_cash) * 22) / 100; }
 
             total_deductions += tax + PenaltyDeduction + fuelCardUsage + CODKPIDeduction;
             amount_cash = grosspay - total_deductions;

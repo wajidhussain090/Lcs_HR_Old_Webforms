@@ -25,10 +25,10 @@ public partial class EmployeeExtra : Page
             DataRow dr = LCS.checkrights("003", "006", "003"); page_id = "003006003";
             if (dr != null)
             {
-                StateHelper.Insert = dr[0].ToString();
-                StateHelper.Update = dr[1].ToString();
-                StateHelper.Delete = dr[2].ToString();
-                StateHelper.isAdmin = dr[3].ToString();
+                StateHelper.Insert  =  dr[0].ToString();
+                StateHelper.Update  =  dr[1].ToString();
+                StateHelper.Delete  =  dr[2].ToString();
+                StateHelper.isAdmin =  dr[3].ToString();
             }
             else
             {
@@ -480,7 +480,7 @@ where he.Code=@Code";
             {
                 if (Convert.ToInt16(IsEligible.Rows[0][1]) == 0)
                 {
-                    throw new ArgumentException("This employee is not eligible for extras");
+                   // throw new ArgumentException("This employee is not eligible for extras");
                 }
             }
         }
@@ -548,6 +548,20 @@ where he.Code=@Code";
                         status = 1 ;
                     }
                }
+               else if (!string.IsNullOrEmpty(ddlExtraSubType.SelectedValue))
+                {
+                    if (Convert.ToInt32(ddlExtraSubType.SelectedValue) == (int)LCS.EExtraType.ExtraHoursAmount || Convert.ToInt32(ddlExtraSubType.SelectedValue) == (int)LCS.EExtraType.ExtraDayAmount)
+                    {
+                        if (isEligibleForExtra(con, txtEmployeeCode.Text.Trim()))
+                        {
+                            status = 2;
+                        }
+                        else
+                        {
+                            status = 1;
+                        }
+                    }
+                }
                 else
                 {
                     status = 2;

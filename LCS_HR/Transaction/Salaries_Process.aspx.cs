@@ -2861,7 +2861,7 @@ WHERE emp_no = @emp_no   AND @salarydate BETWEEN fromdate AND IFNULL(todate,'209
                 // code add by uzair for consultant employee tax
                 if (emptype.EmpType == "005")
                 {
-                    tax = emptype.IsFiler ? (grosspay * 11) / 100 : (grosspay * 22) / 100;
+                    tax = emptype.IsFiler ? ((grosspay - amount_cash) * 11) / 100 : ((grosspay - amount_cash) * 22) / 100;
                 }
                 total_deductions += tax;
                 Amount_bank = grosspay - amount_cash;
@@ -2893,7 +2893,7 @@ WHERE emp_no = @emp_no   AND @salarydate BETWEEN fromdate AND IFNULL(todate,'209
             // code add by uzair for consultant employee tax
             if (emptype.EmpType == "005")
             {
-                tax = emptype.IsFiler ? (grosspay * 11) / 100 : (grosspay * 22) / 100;
+                tax = emptype.IsFiler ? ((grosspay - amount_cash) * 11) / 100 : ((grosspay - amount_cash) * 22) / 100;
             }
             total_deductions += tax + PenaltyDeduction + fuelCardUsage + CODKPIDeduction;
             amount_cash = grosspay - total_deductions;

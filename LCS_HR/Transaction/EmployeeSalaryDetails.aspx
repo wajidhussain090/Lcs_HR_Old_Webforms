@@ -347,7 +347,7 @@
                                         <asp:TemplateField ItemStyle-HorizontalAlign="left" HeaderText="Increased Salary" SortExpression="IncrementAmount" HeaderStyle-HorizontalAlign="Left"
                                             FooterStyle-HorizontalAlign="left">
                                             <ItemTemplate>
-                                                <asp:Label ID="lblEffectiveTo" runat="server" Text='<%# Eval("Increment") %>' Visible="TRUE"></asp:Label>
+                                                <asp:Label ID="lblEffectiveTo" runat="server" Text='<%# Eval("IncrementAmount") %>' Visible="TRUE"></asp:Label>
 
                                             </ItemTemplate>
                                         </asp:TemplateField>

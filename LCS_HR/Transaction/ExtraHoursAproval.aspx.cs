@@ -34,7 +34,7 @@ public partial class Transaction_ExtraHoursAproval : System.Web.UI.Page
     protected void Page_Load(object sender, EventArgs e)
     {
        
-        btnsave.Visible = StateHelper.userid == "147" || StateHelper.userid == "126" || StateHelper.userid == "125" || StateHelper.userid== "135" ? true : false;
+        btnsave.Visible = StateHelper.userid == "147" || StateHelper.userid == "126" || StateHelper.userid == "163" || StateHelper.userid== "135" ? true : false;
         dtIncrementStatus = BindDDLIncrementStatus(DAL.GetConnection());
     }
     private static DataTable BindDDLIncrementStatus(MySqlConnection con)
@@ -279,5 +279,27 @@ public partial class Transaction_ExtraHoursAproval : System.Web.UI.Page
             pnlmessage.InnerHtml = "<div class='" + color + "'><div class='message-box-wrap'><strong>Success! </strong>" + msg + "</div></div>";
         }
         pnlmessage.Visible = true;
+    }
+
+    protected void StatusDD_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        foreach (GridViewRow row in dg1.Rows)
+        {
+
+            DropDownList incStatus = (DropDownList)row.FindControl("ddlIncrementStatus");
+            if (StatusDD.SelectedValue == "1")
+            {
+                incStatus.SelectedIndex = 0;
+            }
+            else if (StatusDD.SelectedValue == "2")
+            {
+                incStatus.SelectedIndex = 1;
+            }
+            else if (StatusDD.SelectedValue == "3")
+            {
+                incStatus.SelectedIndex = 2;
+            }
+
+        }
     }
 }

@@ -225,7 +225,7 @@ public partial class EmployeeSalaryDetails : Page
            hr.`Emp_No`,
            empdet.`NAME`,
            hr.`SalaryAmount`,
-           hr.Increment,
+           hr.IncrementAmount,
            hr.`amtCash`,
            case hr.Current_Flag WHEN 'C' then 'Cash' WHEN 'Q' then 'Cheque' else 'Bank' END Mode
      
@@ -265,7 +265,6 @@ public partial class EmployeeSalaryDetails : Page
     {
 
         txtSalaryDetailCode.Text = "Auto Generated";
-
         txtComments.Text = "";
         txtEmployeeCode.Text = "";
         txtSalaryAmount.Text = "";
@@ -284,7 +283,6 @@ public partial class EmployeeSalaryDetails : Page
         txtEffectiveFrom.Enabled = true;
         txtbasicsalary.Clear();
         txtGrossSalary.Clear();
-
         _effectiveFrom.SelectedDate = StateHelper.workingdate;
         // _effectiveTo.SelectedDate = null;
         rdbCash_CheckedChanged(null, null);
@@ -300,7 +298,7 @@ public partial class EmployeeSalaryDetails : Page
                 BindGridData(con);
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             throw new ArgumentException("Error while fetching data from database.");
         }

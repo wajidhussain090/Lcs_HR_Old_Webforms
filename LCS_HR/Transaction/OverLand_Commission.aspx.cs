@@ -294,8 +294,8 @@ WHERE l.BILLINGCITYID = (SELECT c.station_id FROM lcs_hr.hr_city c WHERE c.Code 
                     throw new ArgumentException("Commission Rates not defined.");
                 }
 
-                GetOleCommissionDataFromMIS().Wait();
-                GetRBICreditCommissionDataFromMIS().Wait();
+               GetOleCommissionDataFromMIS().Wait();
+               GetRBICreditCommissionDataFromMIS().Wait();
                
 
                
@@ -386,7 +386,6 @@ WHERE l.BILLINGCITYID = (SELECT c.station_id FROM lcs_hr.hr_city c WHERE c.Code 
             await _con.OpenAsync();
            
             string query = @"
--- OLE Credit Booking
 SELECT 
 a.Station_id,
 a.cour_id,
@@ -401,7 +400,7 @@ WHERE a.shipment_type_id IN (3,8)
 AND a.client_id<>'999998' 
 AND a.Billing_Type='CREDIT'
 AND a.billing_date BETWEEN @toDate AND @fromDate AND a.`Station_id` IN @cityID
-AND a.amount !=0 AND a.cour_id<>'00000' and a.is_deleted=0
+AND a.amount !=0 AND a.cour_id<>'00000' AND a.is_deleted=0
 
 GROUP BY 
 a.Station_id,
@@ -491,7 +490,7 @@ SUM(b.weight/1000) AS Total_Weight,
 4 RateID
 
 FROM lcs_db.arival ar
-INNER JOIN lcs_billing_download.billing_details b ON ar.CN_NUMBER=b.cn_number and b.is_deleted=0
+INNER JOIN lcs_billing_download.billing_details b ON ar.CN_NUMBER=b.cn_number AND b.is_deleted=0
 INNER JOIN lcs_billing_download.shipment_codes s ON b.shipment_type_id=s.shipment_code_id
 
 WHERE b.shipment_type_id IN (3,8)
@@ -519,7 +518,7 @@ AND a.client_id<>'999998'
 AND a.Billing_Type='CREDIT'
 AND a.Station_id<>a.dest_City_id
 AND a.billing_date BETWEEN @toDate AND @fromDate AND a.`Station_id` IN @cityID
-AND a.amount !=0 AND a.cour_id<>'00000' and a.is_deleted=0 GROUP BY a.cour_id
+AND a.amount !=0 AND a.cour_id<>'00000' AND a.is_deleted=0 GROUP BY a.cour_id
 
 UNION 
 
@@ -539,7 +538,7 @@ AND a.client_id<>'999998'
 AND a.Billing_Type='CREDIT'
 AND a.Station_id=a.dest_City_id
 AND a.billing_date BETWEEN @toDate AND @fromDate  AND a.`Station_id` IN @cityID 
-AND a.amount !=0 AND a.cour_id<>'00000' and a.is_deleted=0 GROUP BY a.cour_id
+AND a.amount !=0 AND a.cour_id<>'00000' AND a.is_deleted=0 GROUP BY a.cour_id
 
 
 UNION 
@@ -560,40 +559,42 @@ AND a.client_id<>'999998'
 AND a.Billing_Type='CREDIT'
 
 AND a.billing_date BETWEEN @toDate AND @fromDate  AND a.`Station_id` IN @cityID 
-AND a.amount !=0 AND a.cour_id<>'00000' and a.is_deleted=0 GROUP BY a.cour_id;";
+AND a.amount !=0 AND a.cour_id<>'00000' AND a.is_deleted=0 GROUP BY a.cour_id;
+
+";
 
             List<OLECommissionList> objOleComm = (List<OLECommissionList>)(await _con.QueryAsync<OLECommissionList>(query, new { @fromDate = fromdate.ToString("yyyy-MM-dd"), @toDate = todate.ToString("yyyy-MM-dd"), @cityID = stationsIDS, @hrcity = dropDownCity.SelectedValue.ToString() }, commandTimeout: int.MaxValue));
 
            
 
             query = $@"WITH a AS (SELECT cn_number,Arvl_Origin,STATUS,delivery_date,ACTIVITY_DATE,ACTIVITY_TIME,COURIER_ID,Cour_Name,pcs,WEIGHT,ARVL_DEST 
-                    FROM lcs_db.arival  WHERE COUR_DATE BETWEEN @fromdate AND @todate 
-                    AND STATUS IN ('DV','DS','DR','DW')
-                    AND ARVL_DEST IN @stations
-                    AND `SHART_CN` NOT BETWEEN '750000000' AND '769999999' 
-                    AND `SHART_CN` NOT BETWEEN '780000000' AND '799999999' 
-                    AND `SHART_CN` NOT BETWEEN '870000000' AND '879999999' 
-                    AND SUBSTR(CN_NUMBER,1,2) <> 'ZZ'
-                    AND LENGTH(CN_NUMBER) = 11)
-                   SELECT * FROM (
-                    SELECT 
-                    g.shipment_type_id AS `BillingShipmentTypeId`,
-                    a.CN_NUMBER, g.`cn_number` AS `BillingCN`, e.`CN_NUMBER` AS `BookIssueCn`,
-                    a.STATUS AS `Status`,delivery_date AS `DeliveryDate`,a.courier_id AS `CourId`,
-                    a.cour_name AS `CourName`,a.Pcs AS Pieces,(g.Weight/1000) AS Weight,
-                    e.book_type_code AS `IssueBookType`,g.Client_id AS `ClientId`,h.clnt_name AS ClientName,
-                    g.amount AS `BillingAmount`,g.`Station_id` AS `BillingOrigin`,g.`dest_City_id` AS 		    `BillingDestination`,
-                    e.`ORIGON_CITY_ID` AS `BookTypeOriginCity`,
-                    e.`DEST_CITY_ID` AS `BookTypeDestCity`,
-                    a.`Arvl_Origin` AS `ArrivalOrgCity`,
-                    a.`ARVL_DEST` AS `ArrivalDestCity`,
-                    (g.Weight/1000) AS Billing_Weight
-                    FROM   a 
-                    LEFT JOIN lcs_db.book_dispatch e  ON (a.cn_number=e.cn_number AND a.arvl_origin=e.station_id AND e.STATUS_CODE='CB')
-                    LEFT JOIN lcs_billing_download.billing_details g ON ( a.cn_number=g.cn_number AND a.arvl_origin=g.station_id AND is_deleted=0 )
-                    LEFT JOIN lcs_billing_download.client h ON (g.client_id=h.clnt_id AND g.station_id=h.city_id)
-                    ORDER BY CONCAT(a.`ACTIVITY_DATE`,' ',a.`ACTIVITY_TIME`) DESC
-                    ) AS xb GROUP BY xb.CN_NUMBER;";
+FROM lcs_db.arival  WHERE COUR_DATE BETWEEN @fromdate AND @todate 
+AND STATUS IN ('DV','DS','DR','DW')
+AND ARVL_DEST IN @stations
+AND `SHART_CN` NOT BETWEEN '750000000' AND '769999999' 
+AND `SHART_CN` NOT BETWEEN '780000000' AND '799999999' 
+AND `SHART_CN` NOT BETWEEN '870000000' AND '879999999' 
+AND SUBSTR(CN_NUMBER,1,2) <> 'ZZ'
+AND LENGTH(CN_NUMBER) = 11)
+SELECT * FROM (
+SELECT 
+g.shipment_type_id AS `BillingShipmentTypeId`,
+a.CN_NUMBER, g.`cn_number` AS `BillingCN`, e.`CN_NUMBER` AS `BookIssueCn`,
+a.STATUS AS `Status`,delivery_date AS `DeliveryDate`,a.courier_id AS `CourId`,
+a.cour_name AS `CourName`,a.Pcs AS Pieces,(g.Weight/1000) AS Weight,
+e.book_type_code AS `IssueBookType`,g.Client_id AS `ClientId`,h.clnt_name AS ClientName,
+g.amount AS `BillingAmount`,g.`Station_id` AS `BillingOrigin`,g.`dest_City_id` AS `BillingDestination`,
+e.`ORIGON_CITY_ID` AS `BookTypeOriginCity`,
+e.`DEST_CITY_ID` AS `BookTypeDestCity`,
+a.`Arvl_Origin` AS `ArrivalOrgCity`,
+a.`ARVL_DEST` AS `ArrivalDestCity`,
+(g.Weight/1000) AS Billing_Weight
+FROM   a 
+LEFT JOIN lcs_db.book_dispatch e  ON (a.cn_number=e.cn_number AND a.arvl_origin=e.station_id AND e.STATUS_CODE='CB')
+LEFT JOIN lcs_billing_download.billing_details g ON ( a.cn_number=g.cn_number AND a.arvl_origin=g.station_id AND is_deleted=0 )
+LEFT JOIN lcs_billing_download.client h ON (g.client_id=h.clnt_id AND g.station_id=h.city_id)
+ORDER BY CONCAT(a.`ACTIVITY_DATE`,' ',a.`ACTIVITY_TIME`) DESC
+) AS xb GROUP BY xb.CN_NUMBER;";
 
 
             var rs = await _con.QueryAsync<DeliveryCommission>(query, new { @fromdate = todate.ToString("yyyy-MM-dd"), @todate = fromdate.ToString("yyyy-MM-dd"), @stations = stationsIDS }, commandTimeout: int.MaxValue);
@@ -772,11 +773,11 @@ WHEN a.shipment_type_id IN (3,8)   THEN 78
 ELSE 0 END)
  AS RateID
 
-FROM lcs_billing_download.billing_details a 
+FROM lcs_billing_download.billing_details a  
 WHERE a.shipment_type_id IN (1,9,10,2,3,8) 
 -- AND a.client_id NOT IN ()
 AND a.Billing_Type='CREDIT'
-AND a.billing_date BETWEEN @todate  AND @fromdate  AND a.`Station_id` IN @cityID 
+AND a.billing_date BETWEEN  @toDate AND @fromDate  AND a.`Station_id` IN @cityID 
 AND a.amount !=0 AND a.cour_id<>'00000' AND a.is_deleted=0  
 -- AND a.cour_id = '29093'
 
@@ -886,26 +887,24 @@ ORDER BY RateID) AS xb ) AS xbb;";
         var con = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["connectionstring"].ConnectionString);
         await con.OpenAsync();
 
-        var Deltrans = await con.BeginTransactionAsync();
-        await con.ExecuteAsync(" DELETE FROM `hr_RBI_Incentive_Detail` WHERE `year` = " + _year + " AND `month` =" + _month + " AND  `Station_id` IN (" + string.Join(",", stationsIDS) + ");", commandTimeout: int.MaxValue, transaction: Deltrans);
-        Deltrans.Commit();
+       var Deltrans = await con.BeginTransactionAsync();
+       await con.ExecuteAsync(" DELETE FROM `hr_RBI_Incentive_Detail` WHERE `year` = " + _year + " AND `month` =" + _month + " AND  `Station_id` IN (" + string.Join(",", stationsIDS) + ");", commandTimeout: int.MaxValue, transaction: Deltrans);
+       Deltrans.Commit();
         MySqlTransaction Inserttrans = null;
 
         try
         {
           
-             var partionList =  LCS.partition(objRBIComm, 5000);
-            foreach (var item in partionList)
-            {
+            
+           
                 Inserttrans = null;
                 Inserttrans = await con.BeginTransactionAsync();
                 string query = string.Empty;
-                List<Rbi_Incentive_Detail> objRBICommNew =  item ;
-
+ 
                 query = string.Format(@"
   INSERT INTO `lcs_hr`.`hr_RBI_Incentive_Detail` VALUES( @stationId,@courierId,@courierName,@ShipmentType,@WeightSlab, @CnNumber,@ShimentTypeID,@Client_ID,@TotalAmt, @TotalWeight, @RateID, @OldIncentive,@NewIncentive ,@FinalIncentive,@createBy,@CreateDate,@year,@month)"
 );
-                await con.ExecuteAsync(query, objRBICommNew.Select(x => new
+                await con.ExecuteAsync(query, objRBIComm.Select(x => new
                 {
                     @stationId = x.Station_Id,
                     @courierId = x.Cour_Id,
@@ -928,7 +927,7 @@ ORDER BY RateID) AS xb ) AS xbb;";
                 }),commandTimeout:int.MaxValue, transaction: Inserttrans);
 
                 Inserttrans.Commit();
-            }
+          
 
            
 

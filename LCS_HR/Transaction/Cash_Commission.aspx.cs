@@ -345,18 +345,29 @@ AND A.Book_date BETWEEN  @todate AND @fromdate ;";
 
 
     }
+    MySqlTransaction trans;
     private async Task<int> DataEntry(List<CashConsimentsModel> dt, MySqlConnection con)
     {
         
         int noOfRowsDeleted = 0;
-        var trans = await con.BeginTransactionAsync();
+        
+         
+        
         try
         {
-            
-            await con.ExecuteAsync(@"DELETE FROM `lcs_hr`.`hr_cash_consignments` WHERE  `Station_id` = @city AND billing_date   BETWEEN @todate AND @fromdate ;",
-            new { @todate = todate, @fromdate = fromdate, @city = stationid }, transaction: trans,commandTimeout:int.MaxValue);
+            //var dlt = await con.BeginTransactionAsync();
+                
+            //    await con.ExecuteAsync(@"DELETE FROM `lcs_hr`.`hr_cash_consignments` WHERE  `Station_id` = @city AND billing_date   BETWEEN @todate AND @fromdate ;",
+            //    new { @todate = todate, @fromdate = fromdate, @city = stationid }, transaction: dlt, commandTimeout: int.MaxValue);
 
-          string  query = @"INSERT INTO `lcs_hr`.`hr_cash_consignments` (
+            //dlt.Commit();
+            //await con.CloseAsync();
+
+
+            DAL.ExecuteNonQuery(con, CommandType.Text, $@"DELETE FROM `lcs_hr`.`hr_cash_consignments` WHERE   LPAD(Station_id,5,'0') = '{stationid}' AND billing_date   BETWEEN '{todate.ToString("yyyy-MM-dd")}' AND '{fromdate.ToString("yyyy-MM-dd")}' ;");
+
+            trans = await con.BeginTransactionAsync();
+            string  query = @"INSERT INTO `lcs_hr`.`hr_cash_consignments` (
                          cn_number,
                         Station_id,
                         billing_date,

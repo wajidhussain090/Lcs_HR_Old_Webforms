@@ -196,6 +196,18 @@
             </xs:sequence>
           </xs:complexType>
         </xs:element>
+        <xs:element name="SalaryExpenseCpr" msprop:Generator_TableClassName="SalaryExpenseCprDataTable" msprop:Generator_TableVarName="tableSalaryExpenseCpr" msprop:Generator_RowChangedName="SalaryExpenseCprRowChanged" msprop:Generator_TablePropName="SalaryExpenseCpr" msprop:Generator_RowDeletingName="SalaryExpenseCprRowDeleting" msprop:Generator_RowChangingName="SalaryExpenseCprRowChanging" msprop:Generator_RowEvHandlerName="SalaryExpenseCprRowChangeEventHandler" msprop:Generator_RowDeletedName="SalaryExpenseCprRowDeleted" msprop:Generator_RowClassName="SalaryExpenseCprRow" msprop:Generator_UserTableName="SalaryExpenseCpr" msprop:Generator_RowEvArgName="SalaryExpenseCprRowChangeEvent">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Name" msprop:Generator_ColumnVarNameInTable="columnName" msprop:Generator_ColumnPropNameInRow="Name" msprop:Generator_ColumnPropNameInTable="NameColumn" msprop:Generator_UserColumnName="Name" type="xs:string" minOccurs="0" />
+              <xs:element name="EmpNo" msprop:Generator_ColumnVarNameInTable="columnEmpNo" msprop:Generator_ColumnPropNameInRow="EmpNo" msprop:Generator_ColumnPropNameInTable="EmpNoColumn" msprop:Generator_UserColumnName="EmpNo" type="xs:string" minOccurs="0" />
+              <xs:element name="Department" msprop:Generator_ColumnVarNameInTable="columnDepartment" msprop:Generator_ColumnPropNameInRow="Department" msprop:Generator_ColumnPropNameInTable="DepartmentColumn" msprop:Generator_UserColumnName="Department" type="xs:string" minOccurs="0" />
+              <xs:element name="AmountCash" msprop:Generator_ColumnVarNameInTable="columnAmountCash" msprop:Generator_ColumnPropNameInRow="AmountCash" msprop:Generator_ColumnPropNameInTable="AmountCashColumn" msprop:Generator_UserColumnName="AmountCash" type="xs:string" minOccurs="0" />
+              <xs:element name="SalaryMonth" msprop:Generator_ColumnVarNameInTable="columnSalaryMonth" msprop:Generator_ColumnPropNameInRow="SalaryMonth" msprop:Generator_ColumnPropNameInTable="SalaryMonthColumn" msprop:Generator_UserColumnName="SalaryMonth" type="xs:string" minOccurs="0" />
+              <xs:element name="SalaryYear" msprop:Generator_ColumnVarNameInTable="columnSalaryYear" msprop:Generator_ColumnPropNameInRow="SalaryYear" msprop:Generator_ColumnPropNameInTable="SalaryYearColumn" msprop:Generator_UserColumnName="SalaryYear" type="xs:string" minOccurs="0" />
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
       </xs:choice>
     </xs:complexType>
   </xs:element>

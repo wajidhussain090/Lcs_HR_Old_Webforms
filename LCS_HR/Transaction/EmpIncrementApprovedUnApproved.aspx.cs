@@ -538,4 +538,27 @@ SELECT 6 AS ID,`Code`,Fix_Amount FROM `hr_allow_ded_details` WHERE `TYPE` = 'A' 
 
     }
 
+
+    protected void StatusDD_SelectedIndexChanged(object sender, EventArgs e)
+    {
+
+        foreach (GridViewRow row in dg1.Rows)
+        {
+
+            DropDownList incStatus = (DropDownList)row.FindControl("ddlIncrementStatus");
+            if(StatusDD.SelectedValue=="1")
+            {
+                incStatus.SelectedIndex = 0;
+            }
+            else if (StatusDD.SelectedValue=="2")
+            {
+                incStatus.SelectedIndex = 1;
+            }
+            else if (StatusDD.SelectedValue=="3")
+            {
+                incStatus.SelectedIndex = 2;
+            }
+
+        }
+    }
 }

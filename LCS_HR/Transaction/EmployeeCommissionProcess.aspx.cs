@@ -2400,18 +2400,16 @@ ORDER BY RateID) AS xb ) AS xbb;";
         try
         {
 
-            var partionList = LCS.partition(objRBIComm, 500000);
-            foreach (var item in partionList)
-            {
+          
                 Inserttrans = null;
                 Inserttrans = await con.BeginTransactionAsync();
                 string query = string.Empty;
-                List<Rbi_Incentive_Detail> objRBICommNew = item;
+              
 
                 query = string.Format(@"
   INSERT INTO `lcs_hr`.`hr_RBI_Incentive_Detail` VALUES( @stationId,@courierId,@courierName,@ShipmentType,@WeightSlab, @CnNumber,@ShimentTypeID,@Client_ID,@TotalAmt, @TotalWeight, @RateID, @OldIncentive,@NewIncentive ,@FinalIncentive,@createBy,@CreateDate,@year,@month)"
 );
-                await con.ExecuteAsync(query, objRBICommNew.Select(x => new
+                await con.ExecuteAsync(query, objRBIComm.Select(x => new
                 {
                     @stationId = x.Station_Id,
                     @courierId = x.Cour_Id,
@@ -2434,7 +2432,7 @@ ORDER BY RateID) AS xb ) AS xbb;";
                 }), commandTimeout: int.MaxValue, transaction: Inserttrans);
 
                 Inserttrans.Commit();
-            }
+            
 
 
 

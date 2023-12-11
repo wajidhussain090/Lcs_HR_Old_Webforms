@@ -256,7 +256,7 @@ CASE WHEN empDet.IsConfirmed = 1 THEN 'Permenant' WHEN empDet.JobTypeId = 0 THEN
 
 
 CASE WHEN empDet.JobTypeId = 1 THEN 'FULL TIME' WHEN empDet.JobTypeId = 2 THEN 'PART TIME' ELSE '' END AS Job_Mode,
-
+IF(empDet.IsExecutive=1,'Executive','Normal') AS Payroll_type,
 sal.Payment_Mode,
 GetCurrentSalary(empDet.emp_no, NOW()) AS BasicSalary,
 -- IFNULL(sal.CurrentSalary,GetCurrentSalary(empDet.emp_no, NOW())) AS   BasicSalary,
@@ -283,10 +283,10 @@ IFNULL((SELECT Amount FROM  hr_employee_parttime WHERE Emp_no  =empDet.emp_no AN
 LEFT JOIN hr_allow_ded_details adDet ON ad.AD_Code = adDet.Code  AND ad.EffectiveTo IS NULL  AND ad.`IsFixedAllownce` = 0
 WHERE ad.`Emp_No` = empDet.emp_no AND adDet.FullName LIKE 'Attendance%') AS Attendance_Allowance,
 
-
 (SELECT IFNULL(SUM(IFNULL(adDet.Fix_Amount, 0)), 0) AS Allownces FROM `hr_employeead_details` ad
 LEFT JOIN hr_allow_ded_details adDet ON ad.AD_Code = adDet.Code  AND ad.EffectiveTo IS NULL  AND ad.`IsFixedAllownce` = 0
-WHERE ad.`Emp_No` = empDet.emp_no AND adDet.FullName LIKE 'Wardrobe%') AS Wardrobe_Allowance,
+WHERE ad.`Emp_No` = empDet.emp_no AND adDet.FullName LIKE 'Conveyance%') AS Conveyance_Allowance,
+
 
 (SELECT IFNULL(SUM(IFNULL(adDet.Fix_Amount, 0)), 0) AS Allownces FROM `hr_employeead_details` ad
 LEFT JOIN hr_allow_ded_details adDet ON ad.AD_Code = adDet.Code  AND ad.EffectiveTo IS NULL  AND ad.`IsFixedAllownce` = 0
@@ -294,11 +294,15 @@ WHERE ad.`Emp_No` = empDet.emp_no AND adDet.FullName LIKE 'Communication%') AS C
 
 (SELECT IFNULL(SUM(IFNULL(adDet.Fix_Amount, 0)), 0) AS Allownces FROM `hr_employeead_details` ad
 LEFT JOIN hr_allow_ded_details adDet ON ad.AD_Code = adDet.Code  AND ad.EffectiveTo IS NULL  AND ad.`IsFixedAllownce` = 0
-WHERE ad.`Emp_No` = empDet.emp_no AND adDet.FullName LIKE 'Vehicle%') AS Vehicle_Allowance,
+WHERE ad.`Emp_No` = empDet.emp_no AND adDet.FullName LIKE 'Wardrobe%') AS Wardrobe_Allowance,
+
+
 
 (SELECT IFNULL(SUM(IFNULL(adDet.Fix_Amount, 0)), 0) AS Allownces FROM `hr_employeead_details` ad
 LEFT JOIN hr_allow_ded_details adDet ON ad.AD_Code = adDet.Code  AND ad.EffectiveTo IS NULL  AND ad.`IsFixedAllownce` = 0
-WHERE ad.`Emp_No` = empDet.emp_no AND adDet.FullName LIKE 'Conveyance%') AS Conveyance_Allowance,
+WHERE ad.`Emp_No` = empDet.emp_no AND adDet.FullName LIKE 'Vehicle%') AS Vehicle_Allowance,
+
+
 
 (SELECT IFNULL(SUM(IFNULL(adDet.Fix_Amount, 0)), 0) AS Allownces FROM `hr_employeead_details` ad
 LEFT JOIN hr_allow_ded_details adDet ON ad.AD_Code = adDet.Code  AND ad.EffectiveTo IS NULL  AND ad.`IsFixedAllownce` = 0

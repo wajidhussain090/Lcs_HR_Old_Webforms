@@ -1445,7 +1445,7 @@ WHERE DATE(adju.adjustmentDate) BETWEEN @from AND @to AND adju.emp_no = @emp_no;
         qry = $@"SELECT IFNULL(Amount,0) Amount ,f.`Extra_TypeID`,ex.`GLID`,ex.`IsTaxable`
 FROM hr_employee_extras_fixed f
 LEFT JOIN `hr_extratype` ex ON ex.`ETId` = f.`Extra_TypeID`
-WHERE emp_no = @emp_no AND @salarydate BETWEEN fromdate AND IFNULL(todate,'2099-08-28') ORDER BY CODE DESC LIMIT 1";
+WHERE emp_no = @emp_no AND @salarydate BETWEEN fromdate AND IFNULL(todate,'2099-08-28') ORDER BY CODE DESC";
         //qry = "SELECT IFNULL(SUM(Amount),0) Amount FROM hr_employee_extras_fixed WHERE emp_no = @emp_no AND FromDate <= @salarydate ";
         List<MySqlParameter> _params = new List<MySqlParameter>()
                         {
@@ -1459,10 +1459,14 @@ WHERE emp_no = @emp_no AND @salarydate BETWEEN fromdate AND IFNULL(todate,'2099-
             if (dt.Rows.Count > 0)
             {
 
-                decimal efAmount = Convert.ToDecimal(dt.Rows[0]["Amount"]);
+                for (int i = 0; i < dt.Rows.Count; i++)
+                {
+
+                
+                decimal efAmount = Convert.ToDecimal(dt.Rows[i]["Amount"]);
                 if (efAmount > 0)
                 {
-                    if (Convert.ToBoolean(dt.Rows[0]["IsTaxable"]))
+                    if (Convert.ToBoolean(dt.Rows[i]["IsTaxable"]))
                     {
                         extra_amountTaxable += efAmount;
                     }
@@ -1474,11 +1478,11 @@ WHERE emp_no = @emp_no AND @salarydate BETWEEN fromdate AND IFNULL(todate,'2099-
                     row["SalaryYear"] = ddlYear.SelectedValue;
                     row["SalaryMonth"] = ddlMonth.SelectedValue;
                     row["Emp_No"] = emp_no;
-                    row["Description"] = "Extra: " + ((LCS.EExtraType)Convert.ToInt32(dt.Rows[0]["Extra_TypeID"])).ToString();
+                    row["Description"] = "Extra: " + ((LCS.EExtraType)Convert.ToInt32(dt.Rows[i]["Extra_TypeID"])).ToString();
                     row["Amount"] = efAmount;
                     row["type"] = "E";
-                    row["glcode"] = Convert.ToInt32(dt.Rows[0]["GLID"]);
-                    row["Deduction_Type"] = Convert.ToInt32(dt.Rows[0]["Extra_TypeID"]); // Deduction_Type only column name value is extratype (Deduction_Type = extratype)
+                    row["glcode"] = Convert.ToInt32(dt.Rows[i]["GLID"]);
+                    row["Deduction_Type"] = Convert.ToInt32(dt.Rows[i]["Extra_TypeID"]); // Deduction_Type only column name value is extratype (Deduction_Type = extratype)
                     Ds.Tables[1].Rows.Add(row);
                 }
 
@@ -1492,7 +1496,7 @@ WHERE emp_no = @emp_no AND @salarydate BETWEEN fromdate AND IFNULL(todate,'2099-
                     {
                         noofabsents = absents + Rule_absents;
                     }
-                    var perday = Convert.ToDecimal(dt.Rows[0]["Amount"]) / 30;
+                    var perday = Convert.ToDecimal(dt.Rows[i]["Amount"]) / 30;
                     deduction += noofabsents * perday;
 
                     DataRow row = Ds.Tables[1].NewRow();
@@ -1511,6 +1515,7 @@ WHERE emp_no = @emp_no AND @salarydate BETWEEN fromdate AND IFNULL(todate,'2099-
                 {
                     deduction += 0;
                 }
+            }
             }
         }
         _params.Clear();
@@ -2223,11 +2228,8 @@ VALUES
                     }
                 }
 
-
-
-
                 decimal remainingMonthSalary = (grosspay - (amount_cash + medicalAllownce)) * forwardNoOfMonths.Length;
-                decimal SumTotalYearlySalary = previousSalary + remainingMonthSalary + previousExtra_Amount_Taxable + extra_amountTaxable + amount_cash;
+                decimal SumTotalYearlySalary = previousSalary + remainingMonthSalary + previousExtra_Amount_Taxable + extra_amountTaxable ;
 
 
 
@@ -2277,7 +2279,7 @@ VALUES
                 // code add by uzair for consultant employee tax
                 if (EmpType.EmpType == "005")
                 {
-                    tax = EmpType.IsFiler ? (grosspay * 11) / 100 : (grosspay * 22) / 100;
+                    tax = EmpType.IsFiler ? ((grosspay- amount_cash) * 11) / 100 : ((grosspay - amount_cash) * 22) / 100;
                 }
                 total_deductions += tax;
                 Amount_bank = grosspay - amount_cash;
@@ -2305,7 +2307,7 @@ VALUES
         {
             cashamount = 0;
             if (EmpType.EmpType == "005")
-            { tax = EmpType.IsFiler ? (grosspay * 11) / 100 : (grosspay * 22) / 100; }
+            { tax = EmpType.IsFiler ? ((grosspay - amount_cash) * 11) / 100 : ((grosspay - amount_cash) * 22) / 100; }
             total_deductions += tax + PenaltyDeduction;
             grosspay += extra_amountTaxable;
             amount_cash = grosspay - total_deductions;

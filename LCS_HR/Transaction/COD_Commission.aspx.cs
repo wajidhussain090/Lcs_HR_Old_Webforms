@@ -539,7 +539,7 @@ WHERE l.BILLINGCITYID = (SELECT c.station_id FROM lcs_hr.hr_city c WHERE c.Code 
 
                CNList = Process_Cod_All_Cn().Result;
                listCOD = ProcessRecords().Result;
-                //listCODRTN = Process_Return_Records().Result;
+              // listCODRTN = Process_Return_Records().Result;
 
         
 
@@ -854,7 +854,7 @@ SELECT tbl.Arivl_Dest AS ARVL_DEST, tbl.Cour_id AS COURIER_ID
 FROM 
 lcs_hr.hr_all_cod_consignment AS tbl
 WHERE tbl.Arivl_Dest IN @stationIds
-AND  tbl.year=@year AND tbl.month=@month and tbl.STATUS <> 'X' and tbl.Remarks is null
+AND  tbl.year=@year AND tbl.month=@month and tbl.STATUS <> 'X'  and tbl.Remarks is null
 GROUP BY  tbl.Cour_id; ";
 
         using (var con = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["connectionstring"].ConnectionString))
@@ -874,7 +874,7 @@ GROUP BY  tbl.Cour_id; ";
         string CODWithDatequery = string.Empty;
         CODWithDatequery = $@"
 SELECT b.cn_short,b.deposit_slip_no,b.amount,b.date_credit,b.payment_mode
- FROM tbl_lcs_bank_transaction b WHERE b.cn_short IN @CNs; ";
+ FROM    b WHERE b.cn_short IN @CNs; ";
 
         using (var con = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["Amazon"].ConnectionString))
         {
@@ -905,18 +905,13 @@ SELECT b.cn_short,b.deposit_slip_no,b.amount,b.date_credit,b.payment_mode
             new { @year = _year, @month = _month, @city = stationsIDS }, transaction: trans, commandTimeout: int.MaxValue);
 
             var existCNS = await con.QueryAsync<string>(@"Select CN_NUmber FROM `lcs_hr`.`hr_cod_consignments` WHERE  CN_NUmber IN @ocn;",
-            new { @ocn = onlyCNS  }, transaction: trans, commandTimeout: int.MaxValue);
+            new { @ocn = onlyCNS }, transaction: trans, commandTimeout: int.MaxValue);
 
-
-
-        
             dtCOD = dtCOD.Where(item => !existCNS.Contains(item.CN_NUMBER)).ToList();
-
-            
 
             string query = string.Empty;
             string RTN_Query = string.Empty;
-             string AllCnQuery = string.Empty;
+            string AllCnQuery = string.Empty;
 
 
             query = string.Format(@"
@@ -949,6 +944,7 @@ null,
 @createdBy 
 )"
 );
+
             noOfRowsDeleted = await con.ExecuteAsync(query, dtCOD.Select(x => new
             {
                 @year = _year,
@@ -1014,26 +1010,33 @@ null,
           @MONTH,
           @createdBy
           );");
-
-            var cnResult = await con.ExecuteAsync(AllCnQuery, AllCNList.Select(x => new
+            MySqlTransaction Inserttrans = null;
+            var partionList = LCS.partition(AllCNList, 1000);
+            foreach (var item in partionList)
             {
-                @CN_Number = x.CN_Number,
-                @Arivl_Dest = x.Arivl_Dest,
-                @Cour_id = x.Cour_id,
-                @Cour_Date=x.Cour_Date,
-                Cour_Time=x.Cour_Time,
-                @Activity_Date = x.Activity_Date,
-                @STATUS = x.STATUS,
-                @Company_Id = x.Company_Id,
-                @Order_Id = x.Order_Id,
-                @Client_Id = x.Client_Id,
-                @YEAR = _year,
-                @MONTH = _month,
-                @createdBy = StateHelper.userid
-            }), transaction: trans,commandTimeout:int.MaxValue);
 
-          
+                Inserttrans = null;
+                Inserttrans = await con.BeginTransactionAsync();
+                var cnResult = await con.ExecuteAsync(AllCnQuery, item.Select(x => new
+                {
+                    @CN_Number = x.CN_Number,
+                    @Arivl_Dest = x.Arivl_Dest,
+                    @Cour_id = x.Cour_id,
+                    @Cour_Date = x.Cour_Date,
+                    Cour_Time = x.Cour_Time,
+                    @Activity_Date = x.Activity_Date,
+                    @STATUS = x.STATUS,
+                    @Company_Id = x.Company_Id,
+                    @Order_Id = x.Order_Id,
+                    @Client_Id = x.Client_Id,
+                    @YEAR = _year,
+                    @MONTH = _month,
+                    @createdBy = StateHelper.userid
+                }), transaction: Inserttrans, commandTimeout: int.MaxValue);
 
+                Inserttrans.Commit();
+
+            }
             var rs = await con.ExecuteAsync($@"CALL lcs_hr.SP_UpdateDuplicateDVStatus({ddlYear.SelectedValue},{ddlMonth.SelectedValue},'{string.Join(",", stationsIDS)}','{fromdate.ToString("yyyy-MM-dd")}','{todate.ToString("yyyy-MM-dd")}');",
             CommandType.StoredProcedure, transaction: trans, commandTimeout: int.MaxValue);
 

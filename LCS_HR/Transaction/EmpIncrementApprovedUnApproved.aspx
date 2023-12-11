@@ -33,7 +33,7 @@
                                 <div id="ctl00_sgpane" class="searchDIV">
 
                                     <div style="border-bottom: 0px solid #d5d5d5; width: 100%">
-                                        <table width="750px" border="0" cellpadding="0" cellspacing="0">
+                                        <table width="100%" border="0" cellpadding="0" cellspacing="0">
                                             <tbody>
                                                 <tr>
                                                     <td>&nbsp;
@@ -61,6 +61,16 @@
                                                         <asp:Button ID="btnSearch" runat="server" Text="Search" Enabled="true" OnClick="btnSearch_Click" />
                                                         <asp:Button ID="btnClearSearch" runat="server" Text="Clear Search" Enabled="true" OnClick="btnClearSearch_Click" />
                                                     </td>
+                                                    <td>
+                                                       <asp:DropDownList ID="StatusDD" runat="server" CssClass="ddl" OnSelectedIndexChanged="StatusDD_SelectedIndexChanged" AutoPostBack="true" >
+                                                           <asp:ListItem Value="1">Pending</asp:ListItem>
+                                                           <asp:ListItem Value="2">Aproved</asp:ListItem>
+                                                           <asp:ListItem Value="3">Reject</asp:ListItem>
+                                                       </asp:DropDownList>
+                                                        
+                                                    </td>
+
+
                                                 </tr>
                                                 <tr>
                                                     <td colspan="5" height="8px"></td>
@@ -78,7 +88,7 @@
                             <td valign="top" width="50%" style="padding-right: 10px;">
 
 
-                                <asp:GridView ID="dg1" runat="server" AutoGenerateColumns="false" OnPageIndexChanging="dg1_PageIndexChanging" AllowPaging="true" PageSize="12"
+                                <asp:GridView ID="dg1" runat="server" AutoGenerateColumns="false" OnPageIndexChanging="dg1_PageIndexChanging" AllowPaging="true" PageSize="10"
                                     Width="100%" ShowHeader="true" ShowHeaderWhenEmpty="true" ShowFooter="true" OnRowDataBound="dg1_RowDataBound">
                                     <HeaderStyle CssClass="listerheader" />
                                     <RowStyle CssClass="gridRow" />

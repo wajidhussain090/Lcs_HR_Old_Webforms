@@ -18,13 +18,13 @@ using System.Globalization;
 using System.Collections.Specialized;
 using Excel.Core.OpenXmlFormat;
 using ClosedXML.Excel;
-using System.Net;
-using System.Web;
 using OfficeOpenXml;
 using OfficeOpenXml.Style;
 using System.Drawing;
 using Dapper;
 using System.Threading.Tasks;
+using System.Net.Http;
+using System.Net;
 /// <summary>
 /// Custom Helper Class for Custom CRUD operation and other tasks
 /// </summary>
@@ -5413,37 +5413,35 @@ LIMIT 1";
 
 
             sqlQuery = @"
-SELECT
-  att.emp_no,
-''Name,
-''Depart,
-  att.CHECKTIME,
-  att.Month,
-  att.Year,
-  att.Day,
-  att.CHECKTYPE,
-  att.City,
-  att.USERID  
-FROM hr_employeeattendance att,
-     ( SELECT
-perDet.emp_no,
-(SELECT
-deptDet.DeptCode dCode
-FROM hr_employeedepartmentdetails  deptDet
-WHERE deptDet.FromDate <= @currentDate AND deptDet.emp_no = perDet.emp_no
-AND deptDet.ToDate IS NULL
-ORDER BY deptDet.Code DESC LIMIT 1) dCode,
-
-(SELECT
-sd.ParentID pdCode
-FROM hr_employeedepartmentdetails  deptDet
-INNER JOIN `hr_subdepartment` sd ON sd.SDID = deptDet.DeptCode
-WHERE deptDet.FromDate <= @currentDate AND deptDet.emp_no = perDet.emp_no
-AND deptDet.ToDate IS NULL
-ORDER BY deptDet.Code DESC LIMIT 1) pdCode
-
-FROM hr_employeepersonaldetail perDet  
-WHERE perDet.EMP_STATUS <> 'I' AND perDet.`LEFT_DATE` IS NULL AND   perDet.APPOINT_DATE<=@currentDate ";
+                SELECT
+                att.emp_no,
+                ''Name,
+                ''Depart,
+                att.CHECKTIME,
+                att.Month,
+                att.Year,
+                att.Day,
+                att.CHECKTYPE,
+                att.City,
+                att.USERID  
+                FROM hr_employeeattendance att,
+                ( SELECT
+                perDet.emp_no,
+                (SELECT
+                deptDet.DeptCode dCode
+                FROM hr_employeedepartmentdetails  deptDet
+                WHERE deptDet.FromDate <= @currentDate AND deptDet.emp_no = perDet.emp_no
+                AND deptDet.ToDate IS NULL
+                ORDER BY deptDet.Code DESC LIMIT 1) dCode,
+                (SELECT
+                sd.ParentID pdCode
+                FROM hr_employeedepartmentdetails  deptDet
+                INNER JOIN `hr_subdepartment` sd ON sd.SDID = deptDet.DeptCode
+                WHERE deptDet.FromDate <= @currentDate AND deptDet.emp_no = perDet.emp_no
+                AND deptDet.ToDate IS NULL
+                ORDER BY deptDet.Code DESC LIMIT 1) pdCode
+                FROM hr_employeepersonaldetail perDet  
+                WHERE perDet.EMP_STATUS <> 'I' AND perDet.`LEFT_DATE` IS NULL AND   perDet.APPOINT_DATE<=@currentDate ";
 
             if(cityid!=0)
             {
@@ -6606,6 +6604,32 @@ WHERE YEAR=@year AND MONTH=@month AND Holiday_flag in ('All',@city)";
         for (int i = 0; i < objlist.Count; i += chunkSize)
         {
             yield return objlist.GetRange(i, Math.Min(chunkSize, objlist.Count - i));
+        }
+    }
+
+
+
+    public static string GetOddoDBSessionID(string URl,string jsonBody)
+    { 
+        
+        try
+        {
+            string SessionID;
+            HttpWebRequest request = (HttpWebRequest)WebRequest.Create(URl);
+            request.Method = "POST";
+            request.ContentType = "application/json";         
+            byte[] requestBody =Encoding.UTF8.GetBytes(jsonBody);
+            request.ContentLength = requestBody.Length;
+            Stream requestStream = request.GetRequestStream(); 
+            requestStream.Write(requestBody, 0, requestBody.Length); 
+            HttpWebResponse response = (HttpWebResponse)request.GetResponse();
+            SessionID = response.Headers["Set-Cookie"];
+            var cook = SessionID.Split(';');
+            return cook[0].ToString();
+        }
+        catch (Exception ex)
+        {
+            throw ex;
         }
     }
 }

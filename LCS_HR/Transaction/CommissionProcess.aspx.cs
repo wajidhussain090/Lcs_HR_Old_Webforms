@@ -10,11 +10,15 @@ using System.Text;
 using System.Configuration;
 using Dapper;
 using System.Threading.Tasks;
+using Newtonsoft.Json;
+using System.Net.Http;
+using System.Net;
 
 public partial class ComissionProcess : Page
 {
     private int _month;
     private int _year;
+    
     DataTable dt_emproutes = new DataTable();
     DataTable dt_rates = new DataTable();
     DataTable dt_rates_new = new DataTable();
@@ -31,7 +35,7 @@ public partial class ComissionProcess : Page
     int monthDiff = Convert.ToInt32(ConfigurationManager.AppSettings["CommissionStartDiff"].ToString());
     DateTime tmpstartdt = new DateTime(); // _year, _month + monthDiff, _dayStart
     DateTime tmpenddt = new DateTime(); // _year, _month, _dayEnd
-    
+    string responseText;
     string page_id = "";
     protected void Page_PreInit(object sender, EventArgs e)
     {
@@ -313,8 +317,7 @@ public partial class ComissionProcess : Page
     {
         _year = int.Parse(ddlYear.SelectedValue);
         _month = int.Parse(ddlMonth.SelectedValue);
-
-        
+   
         //change here
         //tmpstartdt = new DateTime(_year, _month + monthDiff, startday);
         tmpstartdt = new DateTime(_year, _month, startday).AddMonths(monthDiff);
@@ -418,6 +421,8 @@ WHERE l.BILLINGCITYID=(SELECT c.station_id FROM lcs_hr.hr_city c WHERE c.Code=@c
                         bool chkAtt = chkAttendanceStatus.Checked ? true : false;
                         bool chkAl = chkAll.Checked ? true : false;
 
+                      //  var sessionID = LCS.GetOddoDBSessionID("http://159.138.89.60:8068/web/session/authenticate", @"{""params"": {""db"": ""Final-Testing"",""login"": ""admin"",""password"": ""admin""}}");
+                      //  PushCommissionToOddo("http://159.138.89.60:8068/api/create_commission", sessionID, _month, _year, dropDownCity.SelectedValue.ToString());
                         string confirmationQuery = @"INSERT INTO `hr_acknowledgment` VALUES(3," + StateHelper.userid + ",Now()," + chkBS + "," + chkAtt + ","+ chkAl + ",NULL)";
                         DAL.ExecuteNonQuery(con, CommandType.Text, confirmationQuery);
 
@@ -432,7 +437,7 @@ WHERE l.BILLINGCITYID=(SELECT c.station_id FROM lcs_hr.hr_city c WHERE c.Code=@c
                     throw new ArgumentException("Couriers not found in selected city.");
                 }
 
-                message("Commission Process Execute Successfully!", false);
+                message("Commission Process Execute Successfully! "+ responseText, false);
 
             }
         }
@@ -525,6 +530,62 @@ WHERE l.BILLINGCITYID=(SELECT c.station_id FROM lcs_hr.hr_city c WHERE c.Code=@c
 
         }
     }
+
+
+    private  void PushCommissionToOddo(string URL,string SessionID, int month, int year, string ciytID)
+    {
+ 
+        try
+        {
+          
+            using (var con = DAL.GetConnection())
+            {
+                var rs = con.Query<CommissionParam>($@"CALL SP_GetCommissionForOddo({month},{year},'{ciytID}');"); 
+                CommissionRequest commissionRequest;
+                var partionList = LCS.partition(rs.AsList(), 500);        
+                foreach (var item in partionList)
+                {
+                    commissionRequest = new CommissionRequest();
+                    commissionRequest.param = item;
+                    string json = JsonConvert.SerializeObject(commissionRequest);
+                    HttpWebRequest request = (HttpWebRequest)WebRequest.Create(URL);
+                    request.ContentType = "application/json";
+                    request.Headers.Add("Cookie", SessionID);
+                    request.Method = "POST";
+                    byte[] requestBody = Encoding.UTF8.GetBytes(json);
+                    request.ContentLength = requestBody.Length;
+                    Stream requestStream = request.GetRequestStream();
+                    requestStream.Write(requestBody, 0, requestBody.Length);
+                    HttpWebResponse response = (HttpWebResponse)request.GetResponse();
+                    if(response.StatusCode==HttpStatusCode.OK)
+                    {
+                        Stream responseStream = response.GetResponseStream();
+                        if (responseStream != null)
+                        {
+                            StreamReader reader = new StreamReader(responseStream);
+                            responseText = reader.ReadToEnd();
+                        
+                        }
+                    }
+                    else
+                    {
+                        throw new ArgumentException("Error while pussing data to oddo :"+response.StatusCode);
+                    }
+                    
+                }
+            }
+           
+        }
+        catch (Exception ex)
+        {
+            throw ex;
+        }
+
+      
+
+
+    }
+
     private DataTable ProcessRecords()
     {
         DataSet Ds = new DataSet();
@@ -2152,6 +2213,23 @@ WHERE l.BILLINGCITYID=(SELECT c.station_id FROM lcs_hr.hr_city c WHERE c.Code=@c
     {
         getCity();
     }
+}
+
+
+public class CommissionRequest
+{
+    public List<CommissionParam> param { get; set; }
+}
+
+public class CommissionParam
+{
+    public string emp_code { get; set; }
+    public string emp_route_code { get; set; }
+    public string commission_name { get; set; }
+    public string month { get; set; }
+    public string year { get; set; }
+    public decimal amount { get; set; }
+
 }
 
 public class OLECommission
