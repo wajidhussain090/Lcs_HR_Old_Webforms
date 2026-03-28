@@ -58,7 +58,7 @@ public partial class SalariesInBank : Page
         btnUpload.Enabled = false;
         //btnupdate.Enabled = false;
         //btndelete.Enabled = false;
-        if(ModeUpdate.Value == "0")
+        if (ModeUpdate.Value == "0")
         {
             btnUpload.Enabled = true;
         }
@@ -108,7 +108,7 @@ public partial class SalariesInBank : Page
         {
             string redirectPath = LCS.GetRedirectUrl("~/login.aspx", Request);
             Session.Abandon();
-            Response.Redirect(redirectPath,true);
+            Response.Redirect(redirectPath, true);
             Context.ApplicationInstance.CompleteRequest();
         }
 
@@ -122,7 +122,7 @@ public partial class SalariesInBank : Page
     private void GetData()
     {
         LCS.BindYearDropDown(ddlYear);
-        LCS.BindMonthDropDown(ddlMonth,StateHelper.workingdate.Month);
+        LCS.BindMonthDropDown(ddlMonth, StateHelper.workingdate.Month);
         BindZoneCombo();
 
     }
@@ -135,7 +135,7 @@ public partial class SalariesInBank : Page
             if (cities != null)
             {
                 DataRow newRow = cities.NewRow();
-                newRow[0] = "00";
+                newRow[0] = "";
                 newRow[1] = "All";
                 cities.Rows.InsertAt(newRow, 0);
 
@@ -151,17 +151,14 @@ public partial class SalariesInBank : Page
 
         using (var _connection = DAL.GetConnection())
         {
-            DataTable  zones =  DAL.ExecuteDataTable(DAL.GetConnection(), CommandType.Text, string.Format(@"SELECT CODE, FullName  FROM `hr_regionalzones` WHERE CODE IN (SELECT `RZoneCode` FROM `hr_city` WHERE CODE IN  ({0}))", StateHelper.usercities));
+            DataTable zones = DAL.ExecuteDataTable(DAL.GetConnection(), CommandType.Text, string.Format(@"SELECT CODE, FullName  FROM `hr_regionalzones` WHERE CODE IN (SELECT `RZoneCode` FROM `hr_city` WHERE CODE IN  ({0}))", StateHelper.usercities));
             if (zones != null)
             {
-                DataRow AllZone = zones.NewRow();
                 DataRow newRow = zones.NewRow();
-                //newRow[0] = "";
-                //newRow[1] = "Please Select";
-                AllZone[0] = "00";
-                AllZone[1] = "All";
-                //zones.Rows.InsertAt(newRow, 0);
-                zones.Rows.InsertAt(AllZone, 0);
+                newRow[0] = "";
+                newRow[1] = "Please Select";
+                zones.Rows.InsertAt(newRow, 0);
+
 
                 ddlZone.DataTextField = "FullName";
                 ddlZone.DataValueField = "CODE";
@@ -169,8 +166,6 @@ public partial class SalariesInBank : Page
                 ddlZone.DataBind();
             }
         }
-        BindCityCombo();
-        BindBankCombo();
     }
     private void BindBankCombo()
     {
@@ -181,17 +176,9 @@ public partial class SalariesInBank : Page
    INNER JOIN hr_employeepersonaldetail he1 ON b.emp_no = he1.emp_no AND he1.generate_salary = 'Y'
    WHERE b.ToDate IS NULL AND he1.P_City_Code IN  ";
 
-            if (string.IsNullOrEmpty(ddlCity.SelectedValue.ToString()) || ddlCity.SelectedValue.ToString() == "00")
+            if (string.IsNullOrEmpty(ddlCity.SelectedValue.ToString()))
             {
-                if (ddlZone.SelectedValue.ToString() == "00")
-                {
-                    sqlQuery += $" (SELECT c.code FROM hr_city c ) ";
-                }
-                else
-                {
-                    sqlQuery += $" (SELECT c.code FROM hr_city c WHERE c.RZoneCode = '{ddlZone.SelectedValue.ToString()}')";
-                }
-                
+                sqlQuery += $" (SELECT c.code FROM hr_city c WHERE c.RZoneCode = '{ddlZone.SelectedValue.ToString()}')";
             }
             else
             {
@@ -233,59 +220,54 @@ public partial class SalariesInBank : Page
                     deptIds += item.Value + ",";
                 }
             }
-            //if (ddlExport.SelectedValue != "1")
-            //{
 
+            // Query for retrieving employee salary details
             sqlQuery = $@"SELECT
-he.BranchCode,
-IFNULL(he.AccountNo,'N/A')AccountNo,
-ROUND(SUM(hsh.amount_bank)) Amount_Bank,
-c.Fullname AS City,
-hsh.emp_no AS Empcode,
-GetRouteCodeWithName(hsh.emp_no) NAME,
-p.`NIC_NO`,
-hd.FullName  
-FROM hr_salaryprocessed_hdr hsh
-INNER JOIN hr_subdepartment hd
-ON hsh.Dept = hd.`SDID`
-INNER JOIN hr_employeebankdetails he
-ON hsh.emp_no = he.emp_no AND he.toDate IS NULL
-INNER JOIN hr_employeepersonaldetail p ON p.`EMP_NO` =hsh.`Emp_No` AND p.`generate_salary`='Y'
-INNER JOIN hr_city c ON c.`Code` = p.`P_CITY_CODE`
-WHERE hsh.SalaryYEAR = @year AND hsh.SalaryMONTH = @month AND hsh.amount_bank > 0 AND p.IsExecutive = {(StateHelper.user_role == "023" ? "1" : "0")}
-AND hsh.Payment_Mode='Bank' AND   he.`BankName` = @bankName ";
+            he.BranchCode,
+            IFNULL(he.AccountNo,'N/A') AS AccountNo,
+            ROUND(SUM(hsh.amount_bank)) AS Amount_Bank,
+            c.Fullname AS City,
+            hsh.emp_no AS Empcode,
+            GetRouteCodeWithName(hsh.emp_no) AS NAME,
+            p.NIC_NO,
+            hd.FullName  
+        FROM hr_salaryprocessed_hdr hsh
+        INNER JOIN hr_subdepartment hd ON hsh.Dept = hd.SDID
+        INNER JOIN hr_employeebankdetails he ON hsh.emp_no = he.emp_no AND he.toDate IS NULL
+        INNER JOIN hr_employeepersonaldetail p ON p.EMP_NO = hsh.Emp_No AND p.generate_salary = 'Y'
+        INNER JOIN hr_city c ON c.Code = p.P_CITY_CODE
+        WHERE hsh.SalaryYEAR = @year AND hsh.SalaryMONTH = @month AND hsh.amount_bank > 0 
+        AND p.IsExecutive = {(StateHelper.user_role == "023" ? "1" : "0")}
+        AND hsh.Payment_Mode = 'Bank' AND he.BankName = @bankName";
+
             if (ddlempmode.SelectedValue.Trim() != "00")
             {
-                sqlQuery += $" AND {empMode} EXISTS(SELECT hrc.Emp_No FROM hr_employeeroutecode hrc WHERE hrc.Emp_No = hsh.EMP_NO)";
+                sqlQuery += $" AND {empMode} EXISTS (SELECT hrc.Emp_No FROM hr_employeeroutecode hrc WHERE hrc.Emp_No = hsh.EMP_NO)";
             }
-            
-           
 
-                if (!string.IsNullOrEmpty(ddlZone.SelectedValue) && ddlZone.SelectedValue != "00")
-                {
+            if (!string.IsNullOrEmpty(ddlZone.SelectedValue) && ddlZone.SelectedValue != "00")
+            {
+                sqlQuery += " AND c.RZoneCode = '" + ddlZone.SelectedValue + "' ";
+            }
 
-                    sqlQuery += " AND c.RZoneCode   = '" + ddlZone.SelectedValue + "' ";
-                }
+            if (!string.IsNullOrEmpty(ddlCity.SelectedValue) && ddlCity.SelectedValue != "00")
+            {
+                sqlQuery += " AND c.Code = '" + ddlCity.SelectedValue.Trim() + "'";
+            }
+            else
+            {
+                sqlQuery += " AND c.Code IN (SELECT city_code FROM lcs_user_location WHERE Userid = '" + StateHelper.userid + "')";
+            }
 
-                if (!string.IsNullOrEmpty(ddlCity.SelectedValue) && ddlCity.SelectedValue != "00")
-                {
-                    sqlQuery += "  AND c.`Code`= '" + ddlCity.SelectedValue.Trim() + "'";
+            if (!string.IsNullOrEmpty(deptIds.TrimEnd(',')))
+            {
+                sqlQuery += $" AND FIND_IN_SET(hd.SDID, '{deptIds.TrimEnd(',')}')";
+            }
 
-                }
-                else
-                {
-                    sqlQuery += "  AND  c.`Code` in (SELECT city_code FROM `lcs_user_location` WHERE Userid = '" + StateHelper.userid + "')";
-                }
-
-                if (!string.IsNullOrEmpty(deptIds.TrimEnd(',')))
-                {
-                    sqlQuery += $" and  FIND_IN_SET(hd.`SDID`,'{deptIds.TrimEnd(',')}')";
-                }
-
-                sqlQuery += " GROUP BY hsh.emp_no, he.AccountNo ORDER BY c.FullName, he.AccountNo";
+            sqlQuery += " GROUP BY hsh.emp_no, he.AccountNo ORDER BY c.FullName, he.AccountNo";
 
 
-             //  AND hd.city_id = @cityID   AND   
+            //  AND hd.city_id = @cityID   AND   
 
             /*}
             else
@@ -315,11 +297,11 @@ AND hd.city_id = @cityID   AND FIND_IN_SET(hd.Code,@deptCode)  GROUP BY  hsh.emp
             }*/
 
             List<MySqlParameter> _params = new List<MySqlParameter>();
-           
-          
+
+
             using (var con = DAL.GetConnection())
             {
-                
+
                 _params.Add(new MySqlParameter("@year", Year));
                 _params.Add(new MySqlParameter("@month", Month));
                 _params.Add(new MySqlParameter("@cityID", ddlCity.SelectedValue.Trim()));
@@ -329,27 +311,14 @@ AND hd.city_id = @cityID   AND FIND_IN_SET(hd.Code,@deptCode)  GROUP BY  hsh.emp
 
                 if (!string.IsNullOrEmpty(deptIds))
                 {
-                  
-                      //  sqlQuery += " and FIND_IN_SET(hd.Code,@deptCode)";
-                        _params.Add(new MySqlParameter("@deptCode", deptIds.TrimEnd(',')));
+
+                    //  sqlQuery += " and FIND_IN_SET(hd.Code,@deptCode)";
+                    _params.Add(new MySqlParameter("@deptCode", deptIds.TrimEnd(',')));
                 }
-              
-             //   sqlQuery += " order by he.AccountNo";
+
+                //   sqlQuery += " order by he.AccountNo";
 
                 var resultSet = DAL.ExecuteDataTable(con, CommandType.Text, sqlQuery, _params.ToArray());
-
-
-                if (ddlBank.SelectedValue.ToString() == "Bank Alfalah")
-                {
-                    DSReports.BAF_LetterDataTable baf = new DSReports.BAF_LetterDataTable();
-                    for (int i = 0; i < 10; i++)
-                    {
-                        baf.Rows.Add("24234234223", "3453454534", "PKR", 600034, "Salary", "BAFL");
-                    }
-
-                    resultSet = baf;
-                }
-
 
 
                 if (resultSet != null)
@@ -363,40 +332,32 @@ AND hd.city_id = @cityID   AND FIND_IN_SET(hd.Code,@deptCode)  GROUP BY  hsh.emp
                 {
                     throw new ArgumentException("No records found");
                 }
-               
-
-
-                         
                 if (ddlExport.SelectedValue != "1")
                 {
-                       string RptName = ddlBank.SelectedValue.ToString() == "Bank Alfalah" ? "BankAlflah.rpt" : "empSalaryInBank.rpt";
-                    
-                        ReportsClass rptClass = new ReportsClass(
-                        resultSet,
-                        @"Rpts\"+ RptName,
-                        "Salaries_In_Bank",
-                        "Leopards Courier Service Pvt.Ltd",
-                        (Export)ddlExport.SelectedIndex,
-                        Response
-                        );
+                    ReportsClass rptClass = new ReportsClass(
+                    resultSet,
+                    @"Rpts\empSalaryInBank.rpt",
+                    "Salaries_In_Bank",
+                    "Leopards Courier Service Pvt.Ltd",
+                    (Export)ddlExport.SelectedIndex,
+                    Response
+                    );
 
-                        rptClass.FormulaParameters.Add("salaryDate", new DateTime(Year, Month, 1).ToString("MMMM,yyyy"));
-                        rptClass.CrystallParameters.Add("chequeNo", txtChequeNo.Text.Trim());
-                        rptClass.FormulaParameters.Add("BankName", ddlBank.SelectedValue.ToString());//ViewState["BankName"]==null?string.Empty: ViewState["BankName"]);
-                        rptClass.FormulaParameters.Add("BankAddress", ViewState["bankaddress"] == null ? string.Empty : ViewState["bankaddress"]);
-                        criteria += (ddlZone.SelectedItem.Text.Trim()).ToNewLine();
-                        criteria += (ddlCity.SelectedItem.Text.Trim()).ToNewLine();
-                        rptClass.Criteria = criteria;
-                        rptClass.PrintReport();
-                    
-
+                    rptClass.FormulaParameters.Add("salaryDate", new DateTime(Year, Month, 1).ToString("MMMM,yyyy"));
+                    rptClass.CrystallParameters.Add("chequeNo", txtChequeNo.Text.Trim());
+                    rptClass.FormulaParameters.Add("BankName", ddlBank.SelectedValue.ToString());//ViewState["BankName"]==null?string.Empty: ViewState["BankName"]);
+                    rptClass.FormulaParameters.Add("BankAddress", ViewState["bankaddress"] == null ? string.Empty : ViewState["bankaddress"]);
+                    criteria += (ddlZone.SelectedItem.Text.Trim()).ToNewLine();
+                    criteria += (ddlCity.SelectedItem.Text.Trim()).ToNewLine();
+                    rptClass.Criteria = criteria;
+                    rptClass.PrintReport();
                 }
                 else
                 {
                     resultSet.Columns["FullName"].ColumnName = "Dept";
                     //LCS.ExportToExcel(resultSet,Response,"Salaries_in_Banks",Context,"","");
-                    string fileName = string.Format("Salaries_in_Bank({2}_{1}_{0})",ddlYear.SelectedItem.Text,ddlMonth.SelectedItem.Text,ddlempmode.SelectedIndex == 0 ? "WOC" : "WC");
-                    LCS.ExportToExcel(resultSet, Response, fileName, Context, "", "",100,12, fileName);
+                    string fileName = string.Format("Salaries_in_Bank({2}_{1}_{0})", ddlYear.SelectedItem.Text, ddlMonth.SelectedItem.Text, ddlempmode.SelectedIndex == 0 ? "WOC" : "WC");
+                    LCS.ExportToExcel(resultSet, Response, fileName, Context, "", "", 100, 12, fileName);
 
 
                     //ExcelExport exPort = new ExcelExport(
@@ -460,47 +421,47 @@ AND hd.city_id = @cityID   AND FIND_IN_SET(hd.Code,@deptCode)  GROUP BY  hsh.emp
         }
         btnUpload.Enabled = StateHelper.user_role == "021" ? false : true;
     }
-   /* [WebMethod, System.Web.Script.Services.ScriptMethodAttribute()]
-    public static CascadingDropDownNameValue[] GetCities(string knownCategoryValues, string category)
-    {
+    /* [WebMethod, System.Web.Script.Services.ScriptMethodAttribute()]
+     public static CascadingDropDownNameValue[] GetCities(string knownCategoryValues, string category)
+     {
 
-        List<CascadingDropDownNameValue> _cities = new List<CascadingDropDownNameValue>();
+         List<CascadingDropDownNameValue> _cities = new List<CascadingDropDownNameValue>();
 
-        using (var con = DAL.GetConnection())
-        {
-            var reader = DAL.ExecuteReader(con, CommandType.Text, string.Format(@"SELECT Code, FullName  FROM hr_city where Code in ({0})", StateHelper.usercities));
-            while (reader.Read())
-            {
-                _cities.Add(new CascadingDropDownNameValue(reader["FullName"].ToString(), reader["CODE"].ToString()));
-            }
-        }
-
-
-        return _cities.ToArray();
-
-    }
-    [WebMethod, System.Web.Script.Services.ScriptMethodAttribute()]
-    public static CascadingDropDownNameValue[] GetDepartments(string knownCategoryValues, string category)
-    {
-
-        List<CascadingDropDownNameValue> _departmentsList = new List<CascadingDropDownNameValue>();
-        string sqlQuery = @"SELECT d.Code,d.fullname DeptName FROM hr_department d INNER JOIN hr_city c ON d.city_id=c.code where d.city_id in (" + StateHelper.usercities + ") and d.city_id=@cityID";
-        var cityCode = CascadingDropDown.ParseKnownCategoryValuesString(knownCategoryValues);
-        using (var con = DAL.GetConnection())
-        {
-            var reader = DAL.ExecuteReader(con, CommandType.Text, sqlQuery, new MySqlParameter("@cityID", cityCode["city"]));
-            while (reader.Read())
-            {
-                _departmentsList.Add(new CascadingDropDownNameValue(reader["DeptName"].ToString(), reader["Code"].ToString()));
-
-            }
-        }
+         using (var con = DAL.GetConnection())
+         {
+             var reader = DAL.ExecuteReader(con, CommandType.Text, string.Format(@"SELECT Code, FullName  FROM hr_city where Code in ({0})", StateHelper.usercities));
+             while (reader.Read())
+             {
+                 _cities.Add(new CascadingDropDownNameValue(reader["FullName"].ToString(), reader["CODE"].ToString()));
+             }
+         }
 
 
-        return _departmentsList.ToArray();
+         return _cities.ToArray();
 
-    }
-    */
+     }
+     [WebMethod, System.Web.Script.Services.ScriptMethodAttribute()]
+     public static CascadingDropDownNameValue[] GetDepartments(string knownCategoryValues, string category)
+     {
+
+         List<CascadingDropDownNameValue> _departmentsList = new List<CascadingDropDownNameValue>();
+         string sqlQuery = @"SELECT d.Code,d.fullname DeptName FROM hr_department d INNER JOIN hr_city c ON d.city_id=c.code where d.city_id in (" + StateHelper.usercities + ") and d.city_id=@cityID";
+         var cityCode = CascadingDropDown.ParseKnownCategoryValuesString(knownCategoryValues);
+         using (var con = DAL.GetConnection())
+         {
+             var reader = DAL.ExecuteReader(con, CommandType.Text, sqlQuery, new MySqlParameter("@cityID", cityCode["city"]));
+             while (reader.Read())
+             {
+                 _departmentsList.Add(new CascadingDropDownNameValue(reader["DeptName"].ToString(), reader["Code"].ToString()));
+
+             }
+         }
+
+
+         return _departmentsList.ToArray();
+
+     }
+     */
     protected void ddlCity_SelectedIndexChanged(object sender, EventArgs e)
     {
         if (ddlCity.SelectedValue != "00")
@@ -520,7 +481,7 @@ AND hd.city_id = @cityID   AND FIND_IN_SET(hd.Code,@deptCode)  GROUP BY  hsh.emp
             if (ddlCity.SelectedValue == "00")
             {
                 rowDept.Visible = false;
-                
+
             }
             else
             {
@@ -536,12 +497,12 @@ AND hd.city_id = @cityID   AND FIND_IN_SET(hd.Code,@deptCode)  GROUP BY  hsh.emp
                     }
                     cbldepartments.DataBind();
                     rowDept.Visible = true;
-                    
+
                 }
                 else
                 {
                     rowDept.Visible = false;
-                   
+
                 }
             }
 

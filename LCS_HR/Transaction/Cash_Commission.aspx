@@ -17,9 +17,6 @@
                 alert("Acknowledgment Failed!");
                 return false;
             }
-
-
-    
            
         }
     </script>
@@ -114,6 +111,7 @@
                                 
                                
                                     <asp:Button ID="btnreset" runat="server" Text="Reset" Enabled="true" OnClick="btnreset_Click" />
+                                     
                                 </div>
                             </td>
                         </tr>

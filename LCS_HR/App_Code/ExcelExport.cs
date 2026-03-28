@@ -176,7 +176,8 @@ public class ExcelExport: IDisposable
     public void ExportToHttpResponse(DataTable resultSet,HttpResponse Response,HttpContext Context,string FileName = "")
     {
         DataSource = resultSet;
-        using(ExcelPackage _excelPackage = GetExcelFromDt(DataSource))
+        ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+        using (ExcelPackage _excelPackage = GetExcelFromDt(DataSource))
         {
 
             ExportToHttpResponse(_excelPackage,Response,Context,FileName);

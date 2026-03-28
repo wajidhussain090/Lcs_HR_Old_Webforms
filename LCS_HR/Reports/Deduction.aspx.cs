@@ -206,30 +206,35 @@ public partial class Deduction : Page
 
             using(var con = DAL.GetConnection())
             {
-           
                 string sqlQuery = @"SELECT 
-rz.`FullName` AS Zone
-,City.`FullName` AS CityName
-,pd.`PDName` AS Depart
-,sd.`FullName` AS Sub_DeptName
-,fine.code AS EmpNo
-,emp.`NAME` AS Employee
-,pt.`PenaltyType` AS `Type`
-,DATE_FORMAT(FineDate,'%Y-%m-%d') AS FineDate
-,amount
-,fine.`Remarks`
-FROM hr_penalty_fine fine 
-INNER JOIN hr_employeepersonaldetail emp ON fine.`code` = emp.emp_no
-INNER JOIN hr_city City ON fine.`city_id` = City.Code 
-INNER JOIN `hr_penaltytype` pt ON pt.PTID = fine.Type
-INNER JOIN `hr_regionalzones` rz ON rz.`Code` = City.`RZoneCode`
-INNER JOIN hr_employeedepartmentdetails deptDet  ON deptDet.emp_no = emp.emp_no AND deptDet.`ToDate` IS NULL
-INNER JOIN `hr_subdepartment` sd ON deptDet.DeptCode = sd.`SDID`
-INNER JOIN `hr_parentdepartment` pd ON pd.`PDID` = sd.`ParentID`
-WHERE YEAR(FineDate) = "+ddlYear.SelectedValue+" AND MONTH(FineDate)= "+ddlMonth.SelectedValue+" ";
+fine.ID as TR_ID
+,rz.FullName AS Zone
+,City.FullName AS CityName
 
-             
-               
+,fine.code AS EmpNo
+,emp.NAME AS Employee
+,j.FullName AS Designation
+,bu.Name AS Division
+,pd.PDName AS Depart
+,sd.FullName AS Sub_DeptName
+,pt.PenaltyType AS Type
+,DATE_FORMAT(FineDate,'%Y-%m-%d') AS FineDate
+,Amount
+,fine.Remarks
+FROM hr_penalty_fine fine 
+INNER JOIN hr_employeepersonaldetail emp ON fine.code = emp.emp_no
+INNER JOIN hr_employeejobdetails jd ON emp.emp_no = jd.emp_no AND jd.EffectiveTo IS NULL
+INNER JOIN hr_jobs j ON jd.JobCode = j.Code
+INNER JOIN hr_city City ON fine.city_id = City.Code 
+INNER JOIN hr_penaltytype pt ON pt.PTID = fine.Type
+INNER JOIN hr_regionalzones rz ON rz.Code = City.RZoneCode
+INNER JOIN hr_employeedepartmentdetails deptDet  ON deptDet.emp_no = emp.emp_no AND deptDet.ToDate IS NULL
+INNER JOIN hr_subdepartment sd ON deptDet.DeptCode = sd.SDID
+INNER JOIN hr_parentdepartment pd ON pd.PDID = sd.ParentID
+LEFT JOIN hr_employeedivisiondetails dd ON emp.emp_no = dd.emp_no AND dd.ToDate IS NULL
+LEFT JOIN lcs_setup.businessunit bu ON bu.BUID = pd.BUID
+WHERE YEAR(FineDate) = " + ddlYear.SelectedValue + " AND MONTH(FineDate)= " + ddlMonth.SelectedValue + " ";
+
                 if (ddlFineType.SelectedValue!= "0")
                 {
                     sqlQuery += " AND fine.`Type`  = '" + ddlFineType.SelectedValue + "' ";

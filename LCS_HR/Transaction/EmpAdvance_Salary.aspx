@@ -24,7 +24,7 @@
                         $.ajax({
                             url: "../WebServices/GLService.asmx/EmployeeBasicAndNetSalary",
                             data: "{ 'description': '" + result[0].split('~')[1] +
-                                "', 'id': '" + result[1] + "', 'date': '" + (new Date()).toLocaleString("en-US")   + "' }",
+                                "', 'id': '" + result[1] + "', 'date': '" + (new Date()).toLocaleString("en-US") + "' }",
                             dataType: "json",
                             type: "POST",
                             contentType: "application/json; charset=utf-8",

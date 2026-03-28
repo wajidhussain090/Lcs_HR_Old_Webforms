@@ -17,7 +17,7 @@ public partial class EmployeeLoanApprove : Page
     {
         Label title = (Label)Master.FindControl("_pageTitle");
         title.Text = "Loan Approve";
-        DataRow dr = LCS.checkrights("003", "004", "002");page_id = "003004002";
+        DataRow dr = LCS.checkrights("003", "004", "002"); page_id = "003004002";
         if (dr != null)
         {
             StateHelper.Insert = dr[0].ToString();
@@ -79,14 +79,14 @@ public partial class EmployeeLoanApprove : Page
             {
                 sb.Append(" 1=1 and( ");
                 int counter = 1;
-                foreach(DataColumn col in dv.Table.Columns)
+                foreach (DataColumn col in dv.Table.Columns)
                 {
-                    if(counter > 1)
+                    if (counter > 1)
                     {
                         sb.Append(" or ");
                     }
-                    sb.Append(string.Concat(" CONVERT(",col.ColumnName,", System.String)"));
-                    sb.Append(string.Concat(" LIKE '%",txtsearch.Text.Trim(),"%'"));
+                    sb.Append(string.Concat(" CONVERT(", col.ColumnName, ", System.String)"));
+                    sb.Append(string.Concat(" LIKE '%", txtsearch.Text.Trim(), "%'"));
                     counter++;
                 }
                 sb.Append(" )");
@@ -143,7 +143,7 @@ public partial class EmployeeLoanApprove : Page
             }
             catch (ArgumentException ex)
             {
-               message(ex.Message, true);
+                message(ex.Message, true);
             }
             catch (MySqlException ex)
             {
@@ -169,7 +169,7 @@ public partial class EmployeeLoanApprove : Page
     }
     private static DataTable GetGridData(MySqlConnection con)
     {
-        return DAL.ExecuteDataTable(con,CommandType.Text,@"SELECT
+        return DAL.ExecuteDataTable(con, CommandType.Text, @"SELECT
   hr.`LR_No`,
   hr.Emp_No,
   empDet.`Name`,
@@ -197,7 +197,7 @@ FROM `hr_employeeloanrequest` hr
     {
         try
         {
-            using(var con = DAL.GetConnection())
+            using (var con = DAL.GetConnection())
             {
                 DataTable dt = GetGridData(con);
 
@@ -237,8 +237,8 @@ FROM `hr_employeeloanrequest` hr
     }
     protected void btnreset_Click(object sender, EventArgs e)
     {
-        Response.Redirect(Request.RawUrl,false);
-Context.ApplicationInstance.CompleteRequest();
+        Response.Redirect(Request.RawUrl, false);
+        Context.ApplicationInstance.CompleteRequest();
     }
 
 
@@ -250,7 +250,7 @@ Context.ApplicationInstance.CompleteRequest();
         {
             if (Session[page_id] != null)
             {
-                DataTable _dataTable = (DataTable) Session[page_id];
+                DataTable _dataTable = (DataTable)Session[page_id];
                 if (_dataTable != null)
                 {
                     if (_dataTable.Rows.Count > 0)
@@ -325,77 +325,77 @@ Context.ApplicationInstance.CompleteRequest();
                 message("Grid is Empty", true);
                 return;
             }
-            if(checkedRequests==0)
+            if (checkedRequests == 0)
             {
                 message("You have to select at least one record for appropriate action.", true);
                 return;
             }
-            
-                using(var con = DAL.GetConnection())
+
+            using (var con = DAL.GetConnection())
+            {
+                foreach (GridViewRow datarow in dg1.Rows)
                 {
-                    foreach (GridViewRow datarow in dg1.Rows)
+                    if (datarow.RowType == DataControlRowType.DataRow)
                     {
-                        if (datarow.RowType == DataControlRowType.DataRow)
+                        CheckBox checkboxRequest = (CheckBox)datarow.FindControl("checkBox");
+                        Label requestNo = (Label)datarow.FindControl("lblLR_No");
+                        if (checkboxRequest != null)
                         {
-                            CheckBox checkboxRequest = (CheckBox)datarow.FindControl("checkBox");
-                            Label requestNo = (Label)datarow.FindControl("lblLR_No");
-                            if (checkboxRequest != null)
+                            if (checkboxRequest.Checked)
                             {
-                                if (checkboxRequest.Checked)
+
+                                var _requestStatus = DAL.ExecuteScalar(con, CommandType.Text, @"SELECT status FROM `hr_employeeloanrequest` WHERE LR_No=@LR_No", new MySqlParameter("@LR_No", requestNo.Text.Trim()));
+                                if (!Convert.IsDBNull(_requestStatus))
                                 {
-
-                                var _requestStatus = DAL.ExecuteScalar(con,CommandType.Text,@"SELECT status FROM `hr_employeeloanrequest` WHERE LR_No=@LR_No",new MySqlParameter("@LR_No",requestNo.Text.Trim()));
-                                    if (!Convert.IsDBNull(_requestStatus))
+                                    string __status = _requestStatus.ToString();
+                                    if (__status.Equals("R", StringComparison.InvariantCultureIgnoreCase) || __status.Equals("P", StringComparison.InvariantCultureIgnoreCase))
                                     {
-                                        string __status = _requestStatus.ToString();
-                                        if (__status.Equals("R", StringComparison.InvariantCultureIgnoreCase) || __status.Equals("P", StringComparison.InvariantCultureIgnoreCase))
-                                        {
-                                            var recordsUpdated = DAL.ExecuteNonQuery(con, CommandType.Text, "update hr_employeeloanrequest set status =@status,AppAuth_PersonName=@AppAuth_PersonName  WHERE LR_No=@LR_No", new MySqlParameter("@LR_No", requestNo.Text.Trim()), new MySqlParameter("@status", ddlApprove.SelectedValue),new MySqlParameter("@AppAuth_PersonName",StateHelper.username));
-                                            if (recordsUpdated > 0)
-                                                updatedRecords++;
-                                        }
-                                        else if (__status.Equals("A", StringComparison.InvariantCultureIgnoreCase))
-                                        {
-                                            var requestDisbursed = LCS.Exists(
-                                                new List<Tuple<string, string>>() { Tuple.Create<string, string>("hr_employeeloandisbursed", "LR_No=@LR_No") }, con, new MySqlParameter[] { new MySqlParameter("@LR_No", requestNo.Text.Trim()) }
-                                                );
+                                        var recordsUpdated = DAL.ExecuteNonQuery(con, CommandType.Text, "update hr_employeeloanrequest set status =@status,AppAuth_PersonName=@AppAuth_PersonName  WHERE LR_No=@LR_No", new MySqlParameter("@LR_No", requestNo.Text.Trim()), new MySqlParameter("@status", ddlApprove.SelectedValue), new MySqlParameter("@AppAuth_PersonName", StateHelper.username));
+                                        if (recordsUpdated > 0)
+                                            updatedRecords++;
+                                    }
+                                    else if (__status.Equals("A", StringComparison.InvariantCultureIgnoreCase))
+                                    {
+                                        var requestDisbursed = LCS.Exists(
+                                            new List<Tuple<string, string>>() { Tuple.Create<string, string>("hr_employeeloandisbursed", "LR_No=@LR_No") }, con, new MySqlParameter[] { new MySqlParameter("@LR_No", requestNo.Text.Trim()) }
+                                            );
 
-                                            if (requestDisbursed.Tables[0].Rows[0][0].ToString().Equals("1", StringComparison.InvariantCultureIgnoreCase))
-                                            {
-                                                throw new ArgumentException("Loan Request No " + requestNo.Text.Trim() + " is already Disbursed.");
-                                            }
-                                            var recordsUpdated = DAL.ExecuteNonQuery(con, CommandType.Text, "update hr_employeeloanrequest set status =@status ,AppAuth_PersonName=@AppAuth_PersonName WHERE LR_No=@LR_No", new MySqlParameter("@LR_No", requestNo.Text.Trim()), new MySqlParameter("@status", ddlApprove.SelectedValue), new MySqlParameter("@AppAuth_PersonName", StateHelper.username));
-                                            if (recordsUpdated > 0)
-                                                updatedRecords++;
+                                        if (requestDisbursed.Tables[0].Rows[0][0].ToString().Equals("1", StringComparison.InvariantCultureIgnoreCase))
+                                        {
+                                            throw new ArgumentException("Loan Request No " + requestNo.Text.Trim() + " is already Disbursed.");
                                         }
+                                        var recordsUpdated = DAL.ExecuteNonQuery(con, CommandType.Text, "update hr_employeeloanrequest set status =@status ,AppAuth_PersonName=@AppAuth_PersonName WHERE LR_No=@LR_No", new MySqlParameter("@LR_No", requestNo.Text.Trim()), new MySqlParameter("@status", ddlApprove.SelectedValue), new MySqlParameter("@AppAuth_PersonName", StateHelper.username));
+                                        if (recordsUpdated > 0)
+                                            updatedRecords++;
                                     }
                                 }
                             }
-
                         }
+
                     }
                 }
-                if (checkedRequests > 0)
+            }
+            if (checkedRequests > 0)
+            {
+                if (updatedRecords > 0)
                 {
-                    if (updatedRecords > 0)
+                    if (checkedRequests == updatedRecords)
                     {
-                        if (checkedRequests == updatedRecords)
-                        {
-                            message("All selected records have been updated successfully.", false);
-                        }
-                        else
-                        {
-                            message(updatedRecords + " record(s) out of " + checkedRequests + " selected record(s) have been updated successfully.", false);
-
-                        }
+                        message("All selected records have been updated successfully.", false);
                     }
                     else
                     {
-                        message("No records updated.", true);
+                        message(updatedRecords + " record(s) out of " + checkedRequests + " selected record(s) have been updated successfully.", false);
+
                     }
                 }
-                getdata();
-            
+                else
+                {
+                    message("No records updated.", true);
+                }
+            }
+            getdata();
+
         }
         catch (ArgumentException ex)
         {
@@ -433,15 +433,15 @@ Context.ApplicationInstance.CompleteRequest();
             }
         }
     }
-    protected void btnClearSearch_Click(object sender,EventArgs e)
+    protected void btnClearSearch_Click(object sender, EventArgs e)
     {
         try
         {
             getdata();
             txtsearch.Clear();
-            ddlsearch.SelectedIndex = 0;           
+            ddlsearch.SelectedIndex = 0;
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             ErrorLogger.LogError(ex);
         }

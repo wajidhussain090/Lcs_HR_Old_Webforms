@@ -159,6 +159,7 @@
                                     $('#<%=txtLoanDescription.ClientID%>').val(result[0]);
                                     $('#<%=txtLoanCode.ClientID%>').val(result[1]);
                                     $('#<%=txtRequestDate.ClientID%>').focus();
+                                    $('#<%=txtStartDate.ClientID%>').focus();
                                 }
                             }
                         });
@@ -390,6 +391,15 @@
                                         </asp:TemplateField>
 
 
+                                          <asp:TemplateField ItemStyle-HorizontalAlign="left" HeaderText="StartDate" SortExpression="StartDate" HeaderStyle-HorizontalAlign="Left"
+                                            FooterStyle-HorizontalAlign="left">
+                                            <ItemTemplate>
+                                                <asp:Label ID="lblStartDate" runat="server" Text='<%#Eval("StartDate") %>' Visible="TRUE"></asp:Label>
+
+                                            </ItemTemplate>
+                                        </asp:TemplateField>
+
+
 
                                     </Columns>
                                 </asp:GridView>
@@ -508,6 +518,40 @@
 
                             </td>
                         </tr>
+                      <tr>
+    <td class="fCaption">
+        <span id="spanDeductionStartDate" class="heading_black_thin" title="Start Date">Start Date</span>
+    </td>
+    <td>
+        <asp:TextBox ID="txtStartDate" Width="100px" runat="server" ReadOnly="true" CssClass="req" AutoPostBack="false" />
+        <cc1:CalendarExtender ID="calStartDate" runat="server" Format="dd/MM/yyyy" CssClass="Calendar" Animated="true"
+            TargetControlID="txtStartDate">
+        </cc1:CalendarExtender>
+    </td>
+</tr>
+
+
+                                                                         <tr>
+                  <td class="fCaption">
+        <span class="heading_black_thin">Upload Bulk Employee Loan Request </span>
+    </td>
+    <td>
+        <asp:UpdatePanel ID="UpdatePanel3" runat="server">
+            <ContentTemplate>
+                <asp:Panel ID="pnlUploader" runat="server" Visible="true">
+                    <asp:FileUpload ID="bulkEmployeeloanRequest" runat="server" />
+                    <%--<asp:Button ID="btnupdatesalarybreakups" runat="server" Text="Update Salary Breakups" OnClick="btnupdatesalarybreakups_Click" />--%>
+                </asp:Panel>
+            </ContentTemplate>
+            <Triggers>
+                <asp:PostBackTrigger ControlID="btnUpload" />
+            </Triggers>
+        </asp:UpdatePanel>
+           <asp:Label ID="lblMessage" runat="server" ForeColor="Green" Visible="false" />
+    </td>
+</tr>
+
+
 
 
                         </tbody>
@@ -521,6 +565,7 @@
                                     <asp:Button ID="btnupdate" runat="server" Text="Update" OnClick="btnupdate_Click" Enabled="true" ValidationGroup="vg" />
                                     <asp:Button ID="btndelete" runat="server" Text="Delete" OnClick="btndelete_Click" OnClientClick="return confirm('Do you want to delete?')" Enabled="true" />
                                     <asp:Button ID="btnreset" runat="server" Text="Reset" Enabled="true" OnClick="btnreset_Click" />
+                                     <asp:Button ID="btnUpload" runat="server" Text="bulkEmployeeLoanRequest" Enabled="true" OnClick="btnBulkUpload_Click" />
                                 </div>
 
 

@@ -143,7 +143,7 @@ public partial class NewJoiningDetails: Page
    -- (SELECT dept.FullName FROM hr_employeedepartmentdetails deptDet INNER JOIN hr_subdepartment dept ON deptDet.DeptCode = dept.SDID WHERE deptDet.Emp_No=perDet.EMP_NO ORDER BY deptDet.Created_Date DESC LIMIT 1) Department,
  pd.`PDName`  Dept,   
 (SELECT `GetEmpDepartmentName`(perDet.EMP_NO,NOW())) Sub_Department,
-  
+t.FullName AS EMPLOYEE_TYPE,  
     (SELECT shifts.Name  FROM hr_employeeshifttimings shiftDet INNER JOIN hr_shiftdetails shifts ON shiftDet.ShiftCode = shifts.Code WHERE shiftDet.Emp_No=perDet.EMP_NO ORDER BY shiftDet.ID DESC LIMIT 1) Shift,
      IFNULL((SELECT `FixGrossSalary`(perDet.`EMP_NO`)),0) Salary,
     IFNULL((SELECT CONVERT(CONCAT(fuelDet.Fuel_Mode,'=', fuelDet.Fuel_Pday),CHAR)  FROM hr_employeefueldetails fuelDet WHERE fuelDet.Emp_No=perDet.EMP_NO ORDER BY fuelDet.FromDate DESC LIMIT 1),0) Fuel ,
@@ -161,7 +161,8 @@ public partial class NewJoiningDetails: Page
     adDet.EffectiveTo IS  NULL GROUP BY adDet.Emp_No
     ),0)Allownces,
     IFNULL((SELECT CONCAT(pDet.EMP_NO,'-',pDet.NAME) FROM hr_employeepersonaldetail pDet WHERE pDet.EMP_NO=perDet.emp_replace LIMIT 1),'NILL')ReplaceEmp 
-  ,IFNULL((SELECT `FixGrossSalary`(perDet.`emp_replace`)),0) ReplaceEmpSalary  
+, IF(perDet.emp_replace IS NULL,'New Joining','Replacement') AS 'NewJoinging / Replacement'
+,IFNULL((SELECT `FixGrossSalary`(perDet.`emp_replace`)),0) ReplaceEmpSalary  
 
 FROM hr_employeepersonaldetail perDet  
       
@@ -173,7 +174,7 @@ INNER JOIN `hr_subdepartment` d ON d.SDID = dp.`DeptCode`
 INNER JOIN `hr_parentdepartment` pd  ON pd.`PDID`=d.`ParentID`
 LEFT JOIN `hr_employeedivisiondetails` dd ON dd.`Emp_No` = perDet.`EMP_NO` AND dd.`ToDate` IS NULL
  -- LEFT JOIN `hr_empbunitdetails` bud ON bud.`Emp_No` =perDet.`EMP_NO` AND bud.`ToDate` IS NULL
-
+INNER JOIN hr_employeetype t ON perDet.EMPLOYEE_TYPE = t.Code
 WHERE perDet.EMP_STATUS <> 'I' ";
 
             if (ddlRptType.SelectedValue.Trim() == "0")//Appointment Date Wise
@@ -214,6 +215,7 @@ WHERE perDet.EMP_STATUS <> 'I' ";
                 sqlQuery += " and d.ParentID = '" + ddlPDept.SelectedValue + "'";
 
             }
+            sqlQuery += "GROUP BY perDet.EMP_NO;";
 
             #region old code
             //            string sqlQuery = @"  SELECT  r.`FullName` AS Zone, c.`FullName` AS City, perDet.EMP_NO, perDet.NAME Name,DATE_FORMAT(perDet.APPOINT_DATE,'%d/%m/%Y')APPOINT_DATE,

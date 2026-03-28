@@ -21,8 +21,8 @@ public partial class Salariesdetails : Page
     {
         Label title = (Label)Master.FindControl("_pageTitle");
         title.Text = "Monthly Salaries Detail";
-        
-        
+
+
         DataRow dr = LCS.checkrights("004", "002", "006"); page_id = "004002006";
         if (dr != null)
         {
@@ -109,16 +109,13 @@ public partial class Salariesdetails : Page
         {
             string redirectPath = LCS.GetRedirectUrl("~/login.aspx", Request);
             Session.Abandon();
-            Response.Redirect(redirectPath,true);
+            Response.Redirect(redirectPath, true);
             Context.ApplicationInstance.CompleteRequest();
         }
 
 
 
     }
-
-
-
 
     private void GetData()
     {
@@ -142,92 +139,187 @@ public partial class Salariesdetails : Page
             from = Month - 1 == 0 ? from = new DateTime(Year - 1, 12, 26) : from = new DateTime(Year, Month - 1, 26);
             To = new DateTime(Year, Month, 25);
 
-            
+
             int days = DateTime.DaysInMonth(Year, Month);
             string sqlQuery = "";
             //GetRouteCodeWithName(s.emp_no) Name,
             if (ddlreporttype.SelectedValue != "Summary")
             {
                 sqlQuery = $@"SELECT 
--- GetEmpCode(s.Emp_No) empcode, 
--- he.Emp_WalletNumber,
-s.Emp_No AS Emp_No, 
-he.name AS `Name`,
-z.`FullName` AS Zone,
-cty.FullName AS City,
-(SELECT l.`LocationName` FROM lcs_setup.`locations` l WHERE l.LocationID=(SELECT el.LocationId FROM hr_employeelocationdetails el
-WHERE el.Emp_No=s.Emp_No ORDER BY Created_Date DESC LIMIT 1))   AS `LocationName`,
-t.`FullName` AS Employment_Type,
-(SELECT fullname FROM hr_jobs j INNER JOIN hr_employeejobdetails ej ON ej.jobcode = j.code WHERE ej.emp_no = s.Emp_no AND ej.effectiveto IS NULL LIMIT 1) AS Designation,
---  he.name Name,
- b.`Name` AS Division,
-pd.`PDName` Department,
-hd.FullName Sub_Department,
-DATE_FORMAT(he.APPOINT_DATE,'%m/%d/%Y') AS Appoint_Date,
-he.NIC_NO,
-GetRoutCode(s.emp_no) RouteCode,
--- s.WorkedDays,
-ROUND(currentsalary+Allowances+PT_Amount) AS FixGross,
-ROUND(`currentsalary`,3) BasicSalary,
-ROUND(Allowances,3) Allowance,
-ROUND(PT_Amount,3) PartTimeAllow,
-ROUND(Fuel_Amount,3) Fuel,
-ROUND(CommAmount,3) Commission,
-ROUND(CODKPIBonus,3) CODKPI_Incentive,
-ROUND(s.CashPayment,3) Cash, 
-ROUND(OT_Amount,3) OverTime,
-ROUND(extra_hours_amt,3) Ext_Hours,
-ROUND(extra_days_amt,3) Ext_Days,
-ROUND(extra_fuel_amt,3) Ext_Fuel,
-ROUND(Extra_amount,3) Ext_Amount,
-ROUND(`Extra_Amount_Taxable`,3) AS Ext_Amount_Taxable,
-ROUND((currentsalary+OT_Amount+PT_Amount+extra_hours_amt+extra_days_amt+extra_fuel_amt+Extra_amount+CommAmount+Allowances+Fuel_Amount+`Extra_Amount_Taxable`+CODKPIBonus),3) Gross_Salary,
-ROUND(Tax,3) Tax,
-ROUND(Advance,3) Advance,
-ROUND(Loan,3) Loan,
-s.`AbsentDays` + s.`RAbsentDays` AS Absent_Days,
-ROUND(Absent_amt,3) Absent_Ded,
-ROUND(Fuel_Card_Usage,3) Fuel_Card_Usage,
-ROUND(CODKPIDeduction,3) CODKPIDeduction,
-ROUND(deductions,3) Other_Ded,
-ROUND(IFNULL(al.Fix_Amount,0),3) AS Medical_Ded,
-ROUND(Total_Deduction,3) AS Total_Ded,
--- ((currentsalary+s.CashPayment+OT_Amount+PT_Amount+extra_hours_amt+extra_days_amt+extra_fuel_amt+Extra_amount+CommAmount+Allowances+Fuel_Amount) - (Tax+Absent_amt+deductions+Loan+Advance) )NetPay
-ROUND(s.NetPay,3) Net_Pay,
-s.Payment_Mode,
-bnk.BankName,
-CASE WHEN s.Ispaid = 1 THEN  'PAID' ELSE 'Un-Paid'  END AS `Payment_Status`,
-ROUND(CASE WHEN he.generate_salary='N' THEN  0  WHEN s.Payment_Mode = 'Bank' THEN amount_bank ELSE 0 END,0) AS By_Bank,
-ROUND(CASE WHEN he.generate_salary='N' THEN  0  WHEN s.Payment_Mode = 'Cheuqe' THEN amount_bank ELSE 0 END,3) AS By_Cheque,
-ROUND (CASE WHEN he.generate_salary='N' THEN  0  WHEN s.Payment_Mode = 'Cash' || amount_cash >0 THEN amount_cash ELSE 0 END,3) AS By_Cash,
-/*case when he.generate_salary='N' then  0  Else amount_bank  end as Bankold,
-case when he.generate_salary='N' then  0 else amount_cash end as Cash1,*/
-ROUND (CASE WHEN he.generate_salary='N' THEN  amount_cash+amount_bank ELSE 0 END,0) AS Hold_Salary
-FROM hr_salaryprocessed_hdr s INNER JOIN hr_employeepersonaldetail he ON s.Emp_No = he.EMP_NO
-INNER JOIN `hr_employeetype` t ON t.`Code`=he.`EMPLOYEE_TYPE`
-INNER JOIN hr_subdepartment hd ON s.Dept = hd.sdid
-INNER JOIN hr_parentdepartment pd ON pd.pdid=hd.`ParentID`
-INNER JOIN lcs_setup.`businessunit` b ON b.`BUID`=pd.`BUID`
-INNER JOIN `hr_city` cty ON cty.Code = he.`P_CITY_CODE`
-LEFT JOIN hr_employeebankdetails bnk ON bnk.Emp_No=s.Emp_No AND bnk.ToDate IS NULL
--- LEFT JOIN `hr_employeelocationdetails` elul ON elul.`Emp_No`= he.EMP_NO  AND elul.`ToDate` IS NULL
--- LEFT JOIN lcs_setup.`locations` l ON l.`LocationID` = elul.`LocationId`
-INNER JOIN lcs_hr.`hr_regionalzones` z ON z.`Code`  = cty.`RZoneCode`
-LEFT OUTER JOIN hr_employeead_details ad ON ad.Emp_No =  s.EMP_NO AND ad.EffectiveTo IS NULL AND ad.AD_Code IN ('007234','009177','009178','009421')
-LEFT JOIN hr_allow_ded_details al ON al.Code = ad.AD_Code
-WHERE SalaryYear = @year AND SalaryMonth = @month AND  he.IsExecutive = {(StateHelper.user_role == "023" ? "1" : "0")} ";
-            }
-            else
-            {
-                sqlQuery = $@"SELECT z.FullName AS Zone ,cty.FullName AS City, pd.`PDName` Department  ,hd.FullName Sub_Department, SUM(s.NetPay) Salary 
+  s.Emp_No AS Emp_No, 
+  he.name AS `Name`,
+    z.Region As Region,
+  z.`FullName` AS Zone,
+  cty.FullName AS City,
+cty.CityType as City_Type,
+
+  -- Location Name Subquery
+  (SELECT l.`LocationName` 
+   FROM lcs_setup.`locations` l 
+   WHERE l.LocationID = (SELECT el.LocationId 
+                         FROM hr_employeelocationdetails el
+                         WHERE el.Emp_No = s.Emp_No 
+                         ORDER BY Created_Date DESC 
+                         LIMIT 1)) AS `LocationName`,
+
+  t.`FullName` AS Employment_Type,
+
+ CASE 
+   WHEN he.`JobTypeId` = 1 THEN 'Full Time'
+   ELSE 'Part Time'
+ END AS JobMode,
+
+CASE 
+WHEN he.IsConfirmed=1  AND he.IsTemperory =0 THEN 'Permenant'
+WHEN he.IsConfirmed =0 AND he.IsTemperory=1 THEN 'Temperory'
+ELSE 'On Probation'
+END AS IS_Permenant,
+
+  -- Designation Subquery
+  (SELECT fullname 
+   FROM hr_jobs j 
+   INNER JOIN hr_employeejobdetails ej 
+     ON ej.jobcode = j.code 
+   WHERE ej.emp_no = s.Emp_no 
+   AND ej.effectiveto IS NULL 
+   LIMIT 1) AS Designation,
+
+  b.`Name` AS Division,
+  pd.`PDName` AS Department,
+  hd.FullName AS Sub_Department,
+
+  -- Appointment Date
+  DATE_FORMAT(he.APPOINT_DATE, '%m/%d/%Y') AS Appoint_Date,
+
+
+  CONCAT(
+    EXTRACT(YEAR FROM FROM_DAYS(TO_DAYS(NOW()) - TO_DAYS(he.Appoint_Date) 
+      + TO_DAYS(STR_TO_DATE('1600-01-01', '%Y-%m-%d')))) - 1600, ' Years, ',
+    EXTRACT(MONTH FROM FROM_DAYS(TO_DAYS(NOW()) - TO_DAYS(he.Appoint_Date) 
+      + TO_DAYS(STR_TO_DATE('1600-01-01', '%Y-%m-%d')))) - 1, ' Months, ',
+    EXTRACT(DAY FROM FROM_DAYS(TO_DAYS(NOW()) - TO_DAYS(he.Appoint_Date) 
+      + TO_DAYS(STR_TO_DATE('1600-01-01', '%Y-%m-%d')))) - 1, ' Days'
+  ) AS JobDuration,
+
+
+  -- Personal Information
+  he.NIC_NO,
+  GetRoutCode(s.emp_no) AS RouteCode,
+
+  -- Salary Breakdown
+  
+ s.TotalFixGross AS TotalFixGross,
+
+ 
+ s.NewBasic AS NewBasicSalary,
+
+ 
+ s.FixGross  AS FixGross,
+
+ ROUND(`currentsalary`, 3)  AS BasicSalary,
+
+  ROUND(Allowances, 3) AS Allowance,
+  ROUND(PT_Amount, 3) AS PartTimeAllow,
+  s.SalaryAdExtraFixed AS SalaryAdjustmentExtraFixed,
+  he.OtherExtraFixed AS Other_Extra_Fixed,
+  ROUND(Fuel_Amount, 3) AS Fuel,
+  ROUND(CommAmount, 3) AS Commission,
+  ROUND(CODKPIBonus, 3) AS CODKPI_Incentive,
+  ROUND(s.CashPayment, 3) AS PF_Adjustment, 
+  ROUND(OT_Amount, 3) AS OverTime,
+  ROUND(extra_hours_amt, 3) AS Ext_Hours,
+  ROUND(extra_days_amt, 3) AS Ext_Days,
+  ROUND(extra_fuel_amt, 3) AS Ext_Fuel,
+
+  -- Calculating Extra Amount
+  CASE 
+    WHEN (s.Extra_amount - he.OtherExtraFixed) < 0 THEN 0
+    ELSE (s.Extra_amount - he.OtherExtraFixed)
+  END AS Extra_Amount,
+
+  ROUND(`Extra_Amount_Taxable`, 3) AS Ext_Amount_Taxable,
+
+ 
+ Grosspay  AS Gross_Salary,
+
+  -- Tax and Deductions
+  ROUND(Tax, 3) AS Tax,
+  ROUND(Advance, 3) AS Advance,
+  ROUND(Loan, 3) AS Loan,
+  s.`AbsentDays` + s.`RAbsentDays` AS Absent_Days,
+  ROUND(Absent_amt, 3) AS Absent_Ded,
+  ROUND(Fuel_Card_Usage, 3) AS Fuel_Card_Usage,
+  ROUND(CODKPIDeduction, 3) AS CODKPIDeduction,
+  IFNULL(ROUND(s.PF, 3), 0) AS PF_Deduction,
+  ROUND(deductions, 3) AS Other_Ded,
+  ROUND(IFNULL(al.Fix_Amount, 0), 3) AS Medical_Ded,
+  ROUND(Total_Deduction, 3) AS Total_Ded,
+
+
+
+ Netpay  AS Netpay,
+ CASE 
+   WHEN he.`IsExecutive` = 1 THEN 'Executive'
+   ELSE 'Normal'
+ END AS PayrollType,
+
+
+
+  s.Payment_Mode,
+  bnk.BankName,
+  CASE WHEN s.Ispaid = 1 THEN 'PAID' ELSE 'Un-Paid' END AS `Payment_Status`,
+
+  -- Payment Information
+  ROUND(
+    CASE 
+      WHEN he.generate_salary = 'N' THEN 0
+      WHEN s.Payment_Mode = 'Bank' THEN amount_bank 
+      ELSE 0 
+    END, 0
+  ) AS By_Bank,
+
+  ROUND(
+    CASE 
+      WHEN he.generate_salary = 'N' THEN 0
+      WHEN s.Payment_Mode = 'Cheuqe' THEN amount_bank 
+      ELSE 0 
+    END, 3
+  ) AS By_Cheque,
+
+ROUND(
+  CASE 
+ 
+    WHEN he.generate_salary = 'N' THEN 0
+    WHEN s.Payment_Mode = 'Cash' OR amount_cash > 0 THEN amount_cash 
+    ELSE 0 
+  END, 3
+) AS By_Cash,
+
+
+  ROUND(
+    CASE 
+      WHEN he.generate_salary = 'N' THEN amount_cash + amount_bank 
+      ELSE 0 
+    END, 0
+  ) AS Hold_Salary
+
 FROM hr_salaryprocessed_hdr s 
 INNER JOIN hr_employeepersonaldetail he ON s.Emp_No = he.EMP_NO
-INNER JOIN hr_subdepartment hd ON s.Dept = hd.`SDID`
-INNER JOIN hr_parentdepartment pd ON pd.`PDID`=hd.`ParentID`
-INNER JOIN `hr_city` cty ON cty.Code =he.`P_CITY_CODE`
-INNER JOIN lcs_hr.`hr_regionalzones` z ON z.`Code`  = cty.`RZoneCode`
-                     
-                    WHERE SalaryYear = @year  AND SalaryMonth =@month AND  he.IsExecutive = {(StateHelper.user_role == "023" ? "1" : "0")}";
+INNER JOIN `hr_employeetype` t ON t.`Code` = he.`EMPLOYEE_TYPE`
+INNER JOIN hr_subdepartment hd ON s.Dept = hd.sdid
+INNER JOIN hr_parentdepartment pd ON pd.pdid = hd.`ParentID`
+INNER JOIN lcs_setup.`businessunit` b ON b.`BUID` = pd.`BUID`
+INNER JOIN `hr_city` cty ON cty.Code = he.`P_CITY_CODE`
+LEFT JOIN hr_employeebankdetails bnk ON bnk.Emp_No = s.Emp_No AND bnk.ToDate IS NULL
+INNER JOIN lcs_hr.`hr_regionalzones` z ON z.`Code` = cty.`RZoneCode`
+LEFT OUTER JOIN hr_employeead_details ad ON ad.Emp_No = s.EMP_NO 
+     AND ad.EffectiveTo IS NULL 
+     AND ad.AD_Code IN ('007234','009177','009178','009421','013147','013148','013149','013150','013151')
+LEFT JOIN hr_allow_ded_details al ON al.Code = ad.AD_Code
+
+-- Filters
+WHERE SalaryYear = @year  AND SalaryMonth = @month 
+ AND  he.IsExecutive = {(StateHelper.user_role == "023" ? "1" : "0")}";
             }
 
             List<MySqlParameter> _params = new List<MySqlParameter>();
@@ -244,15 +336,15 @@ INNER JOIN lcs_hr.`hr_regionalzones` z ON z.`Code`  = cty.`RZoneCode`
 
                 if (!string.IsNullOrEmpty(ddlCity.SelectedValue) && ddlCity.SelectedValue != "00")
                 {
-                        sqlQuery += "  AND cty.Code=@cityID";
-                        _params.Add(new MySqlParameter("@cityID", ddlCity.SelectedValue.Trim()));
+                    sqlQuery += "  AND cty.Code=@cityID";
+                    _params.Add(new MySqlParameter("@cityID", ddlCity.SelectedValue.Trim()));
                 }
                 else
-                 {
-                        sqlQuery += "  AND cty.Code in (SELECT city_code FROM `lcs_user_location` WHERE Userid = '" + StateHelper.userid+"')";
-                 }
-                
-                if(!string.IsNullOrEmpty(ddlPDept.SelectedValue) && ddlPDept.SelectedValue !="0")
+                {
+                    sqlQuery += "  AND cty.Code in (SELECT city_code FROM `lcs_user_location` WHERE Userid = '" + StateHelper.userid + "')";
+                }
+
+                if (!string.IsNullOrEmpty(ddlPDept.SelectedValue) && ddlPDept.SelectedValue != "0")
                 {
                     sqlQuery += " and hd.`ParentID`=@pdid ";
                     _params.Add(new MySqlParameter("@pdid", ddlPDept.SelectedValue.Trim()));
@@ -278,7 +370,7 @@ INNER JOIN lcs_hr.`hr_regionalzones` z ON z.`Code`  = cty.`RZoneCode`
                     {
                         sqlQuery += " AND s.amount_cash > 0";
                     }
-                    
+
                 }
 
                 if (ddlreporttype.SelectedValue != "Summary")
@@ -545,7 +637,7 @@ INNER JOIN lcs_hr.`hr_regionalzones` z ON z.`Code`  = cty.`RZoneCode`
     {
         if (ddlreporttype.SelectedValue == "Detail")
         {
-            detailonly.Visible = true;   
+            detailonly.Visible = true;
         }
         else
         {

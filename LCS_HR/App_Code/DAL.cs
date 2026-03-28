@@ -328,6 +328,7 @@ public sealed class DAL
 
     public static int ExecuteNonQuery(MySqlTransaction transaction, CommandType commandType, string[] commandText, MySqlParameter[] commandParameters)
     {
+
         int result = 0; 
         foreach (string obj_Query in commandText.ToArray())
         {
@@ -457,10 +458,10 @@ public sealed class DAL
             DAL.PrepareCommand(command, transaction.Connection, transaction, commandType, commandText, commandParameters);
             num = command.ExecuteNonQuery();
             command.Parameters.Clear();
-            /* if (num >= 1)
-               transaction.Commit();
-            else */ 
-               return num;
+            //if (num >= 1)
+            //    transaction.Commit();
+            //else
+              return num;
         }
         catch (Exception ex)
         {

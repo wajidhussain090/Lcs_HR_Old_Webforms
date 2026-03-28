@@ -253,7 +253,11 @@ SELECT
 FROM hr_fuelcarddetail emFuDet 
 INNER JOIN `hr_employeepersonaldetail` empDet ON emFuDet.`emp_no` = empDet.`emp_no`
 INNER JOIN lcs_user_location lul ON empDet.P_CITY_CODE = lul.city_code
-WHERE lul.UserID = '{ StateHelper.userid }' AND `empDet`.`IsExecutive` = {(StateHelper.user_role == "023" ? 1 : 0)} ORDER BY emFuDet.`ID` DESC;";
+WHERE lul.UserID = '{ StateHelper.userid }' 
+
+-- AND `empDet`.`IsExecutive` = {(StateHelper.user_role == "023" ? 1 : 0)} 
+
+ORDER BY emFuDet.`ID` DESC;";
 
             return DAL.ExecuteDataTable(con, CommandType.Text, sqlQury);
 

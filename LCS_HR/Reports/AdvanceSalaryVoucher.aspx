@@ -5,7 +5,7 @@
 <asp:Content ID="content1" ContentPlaceHolderID="head" runat="server">
     <script type="text/javascript">
         function pageLoad() {
-         
+
 
             $('#txtEmployeeDescription').blur(function () {
                 var result = $('#txtEmployeeDescription').val().split('|');
@@ -191,31 +191,38 @@
 
 
                                                     </tr>
-                                                    <%--<tr>
-                                                        <td class="fCaption">
-                                                            <span id="lblDepartments" class="heading_black_thin">Departments</span>
-                                                        </td>
-                                                        <td>
+                                          <tr>
+                                       <td class="fCaption">
+                                           <span id="lbltemperorymode" class="heading_black_thin">Temporary</span>
+                                       </td>
+                                       <td>
+                                           <asp:CheckBox 
+                                               ID="temp" 
+                                               runat="server" 
+                                               AutoPostBack="true" 
+                                               Text="Temporary Employee" 
+                                               OnCheckedChanged="temp_CheckedChange" 
+                                            
+                                               Checked="false" />
+                                       </td>
+                                   </tr>    
 
-                                                            <asp:DropDownList ID="ddlDepartments" runat="server" CssClass="ddl" Width="150px">
-                                                            </asp:DropDownList>
-                                                        </td>
 
-                                                    </tr>--%>
-                                                      <tr>
+                                               <tr>
                                                 <td class="fCaption" width="100">
-                                                    <span id="spanCity" class="heading_black_thin">City</span>
-                                                </td>
-                                                <td colspan="2">
-
-                                                    <asp:DropDownList ID="ddlCity" runat="server" CssClass="ddl req" AutoPostBack="false" Width="180px">
-                                                    </asp:DropDownList>
+                                                   <span id="spanCity" class="heading_black_thin">City</span>
+                                                    </td>
+                                                   <td colspan="2">
+                                                   <asp:DropDownList ID="ddlCity" runat="server" CssClass="ddl req" AutoPostBack="true" Width="180px">
+                                                      </asp:DropDownList>
+                                                          </td>
+                                                           </tr>
                                             <%--        <asp:RequiredFieldValidator ID="rfvCity" runat="server" CssClass="rfv" ValidationGroup="vg"
                                                         ControlToValidate="ddlCity" ErrorMessage="Required!" Display="Dynamic" SetFocusOnError="True" InitialValue="00">
-                                                    </asp:RequiredFieldValidator>--%>
+                                                    </asp:RequiredFieldValidator>--
                                                 </td>
 
-                                            </tr>
+                                            </tr>--%>
                                                     <tr>
                                                         <td class="fCaption">
                                                              <span id="span1" runat="server" class="heading_black_thin">Department</span>
@@ -239,6 +246,18 @@
                                                   <%--  <cc1:CascadingDropDown ID="cddDdlDepartments" runat="server" Category="Department" EmptyText="All Departments" LoadingText="Loading Departments" ParentControlID="ddlCity" SelectedValue="00" PromptText="All Departments" TargetControlID="ddlDepartments" ServiceMethod="GetDepartments" PromptValue="00" EmptyValue="00"></cc1:CascadingDropDown> --%>
                                                 </td>
                                             </tr>
+
+                                                    <tr runat="server" id="rowLocation">
+                                                  <td class="fCaption">
+                                                    <span id="Span3" runat="server" class="heading_black_thin">Location</span>
+                                                </td>
+                                                <td>
+                                                    <asp:DropDownList ID="ddlLocation" runat="server" CssClass="ddl" Width="180px"></asp:DropDownList>
+                                                    <cc1:CascadingDropDown ID="cdddLocation" runat="server" Category="Location"  ParentControlID="ddlCity" EmptyText="No Location Found" LoadingText="Loading Location" PromptText="All Location " SelectedValue="0" ServiceMethod="GetLocations" TargetControlID="ddlLocation" PromptValue="0" EmptyValue="0" UseContextKey="True"></cc1:CascadingDropDown> 
+                                                    </td>
+                                                     </tr>
+
+
 
                                                     <tr>
                                                         <td class="fCaption">
@@ -364,6 +383,7 @@
                                 <td align="center">
                                     <div class="buttonWrapper" style="text-align: center;">
                                         <asp:Button ID="btnView" runat="server" OnClick="btnView_Click" Text="Apply Filters" ValidationGroup="vg" />
+                                        <asp:Button ID="BtnTempView" runat="server" Enabled="false" OnClick="btn_temp_View_Click" Text="Temparory Employee Apply Filters" ValidationGroup="vg" />
                                         <asp:Button ID="btnSave" runat="server" OnClick="btnSave_Click" Text="Export Vouchers" ValidationGroup="vg" />
 
                                         <asp:Button ID="btnReset" runat="server" Enabled="true" Text="Reset" OnClick="btnReset_Click" />

@@ -195,7 +195,7 @@ public partial class EmployeeActivation : Page
         {
             string redirectPath = LCS.GetRedirectUrl("~/login.aspx", Request);
             Session.Abandon();
-            Response.Redirect(redirectPath,true);
+            Response.Redirect(redirectPath, true);
             Context.ApplicationInstance.CompleteRequest();
         }
 
@@ -254,7 +254,7 @@ public partial class EmployeeActivation : Page
             using (var con = DAL.GetConnection())
             {
                 DataTable dt = DAL.ExecuteDataTable(con, CommandType.Text, @"SELECT j.code,he.NAME,j.emp_no,j.date entrydate,j.comments FROM hr_multiplejobs j INNER JOIN hr_employeepersonaldetail he ON he.EMP_NO=j.emp_no where j.Code=@Code 
-",new MySqlParameter("@Code",_terminationID.Text.Trim()));
+", new MySqlParameter("@Code", _terminationID.Text.Trim()));
                 if (dt != null)
                 {
                     if (dt.Rows.Count > 0)
@@ -286,10 +286,10 @@ public partial class EmployeeActivation : Page
     {
 
         /* Checking if employee exists*/
-        var isEmployeeExists = LCS.Exists(new List<Tuple<string, string>>(){       
+        var isEmployeeExists = LCS.Exists(new List<Tuple<string, string>>(){
             Tuple.Create<string,string>("hr_employeepersonaldetail","Emp_No=@Emp_No"),
-            Tuple.Create<string,string>("hr_multiplejobs","Emp_No=@Emp_No")            
-        
+            Tuple.Create<string,string>("hr_multiplejobs","Emp_No=@Emp_No")
+
         }, con, new MySqlParameter[] { new MySqlParameter("@Emp_No", txtEmployeeCode.Text.Trim()) });
 
         if (isEmployeeExists.Tables[0].Rows[0][0].ToString().Equals("0", StringComparison.OrdinalIgnoreCase))
@@ -302,13 +302,13 @@ public partial class EmployeeActivation : Page
             if (isEmployeeExists.Tables[1].Rows[0][0].ToString().Equals("1", StringComparison.OrdinalIgnoreCase))
             {
 
-               // txtEmployeeDescription.Focus();
-              //  throw new ArgumentException("Employee has been Approved already.");
+                // txtEmployeeDescription.Focus();
+                //  throw new ArgumentException("Employee has been Approved already.");
             }
 
 
         DateTime? empAppointDate = null;
-        var __empAppointDate = DAL.ExecuteScalar(con,CommandType.Text,@"SELECT APPOINT_DATE FROM  hr_employeepersonaldetail WHERE Emp_No=@Emp_No LIMIT 0,1",new MySqlParameter[] { new MySqlParameter("@Emp_No",txtEmployeeCode.Text.Trim()) });
+        var __empAppointDate = DAL.ExecuteScalar(con, CommandType.Text, @"SELECT APPOINT_DATE FROM  hr_employeepersonaldetail WHERE Emp_No=@Emp_No LIMIT 0,1", new MySqlParameter[] { new MySqlParameter("@Emp_No", txtEmployeeCode.Text.Trim()) });
 
         if (__empAppointDate != null)
         {
@@ -357,10 +357,10 @@ VALUES
   ) ;";
                 List<MySqlParameter> paramaters = new List<MySqlParameter>()
                         {
-                    
+
                           new MySqlParameter("@Code",_terminationCode),
                           new MySqlParameter("@Emp_No",txtEmployeeCode.Text.Trim()),
-                          new MySqlParameter("@Date",_TerminationDate.SelectedDate),                          
+                          new MySqlParameter("@Date",_TerminationDate.SelectedDate),
                           new MySqlParameter("@Comments",txtComments.Text.Trim()),
                           new MySqlParameter("@createdby",StateHelper.userid),
                           new MySqlParameter("@Created_Date",DateTime.Now),
@@ -392,9 +392,9 @@ VALUES
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -407,9 +407,9 @@ VALUES
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -424,9 +424,9 @@ VALUES
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -456,9 +456,9 @@ SET
   Updated_Date = @Updated_Date 
 WHERE Code = @Code ;";
                 List<MySqlParameter> paramaters = new List<MySqlParameter>()
-                        {                          
-                          new MySqlParameter("@Code",txtCode.Text.Trim()),                            
-                          new MySqlParameter("@date",_TerminationDate.SelectedDate),                          
+                        {
+                          new MySqlParameter("@Code",txtCode.Text.Trim()),
+                          new MySqlParameter("@date",_TerminationDate.SelectedDate),
                           new MySqlParameter("@Comments",txtComments.Text.Trim()),
                           new MySqlParameter("@updatedby",StateHelper.userid),
                           new MySqlParameter("@Updated_Date",DateTime.Now),
@@ -470,8 +470,8 @@ WHERE Code = @Code ;";
 
                 /* Recording Changes before update */
 
-                LCS.AuditChanges(con,"hr_multiplejobs","U",new MySqlParameter("@Code",txtCode.Text.Trim()),new MySqlParameter("@Emp_No",txtEmployeeCode.Text.Trim()));
-                LCS.AuditChanges(con,"hr_employeepersonaldetail","U",new MySqlParameter("@Emp_No",txtEmployeeCode.Text.Trim()));
+                LCS.AuditChanges(con, "hr_multiplejobs", "U", new MySqlParameter("@Code", txtCode.Text.Trim()), new MySqlParameter("@Emp_No", txtEmployeeCode.Text.Trim()));
+                LCS.AuditChanges(con, "hr_employeepersonaldetail", "U", new MySqlParameter("@Emp_No", txtEmployeeCode.Text.Trim()));
 
                 int updatedRecords = DAL.ExecuteNonQuery(con, CommandType.Text, _sqlQuery, paramaters.ToArray());
 
@@ -492,9 +492,9 @@ WHERE Code = @Code ;";
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -507,9 +507,9 @@ WHERE Code = @Code ;";
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -524,9 +524,9 @@ WHERE Code = @Code ;";
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -560,10 +560,10 @@ WHERE Code = @Code ;";
                 paramaters.Add(new MySqlParameter("@EMP_NO", txtEmployeeCode.Text.Trim()));
                 /* Recording Changes before Delete */
 
-                LCS.AuditChanges(con,"hr_multiplejobs","D",new MySqlParameter("@Code",txtCode.Text.Trim()),new MySqlParameter("@Emp_No",txtEmployeeCode.Text.Trim()));
-                LCS.AuditChanges(con,"hr_employeepersonaldetail","U",new MySqlParameter("@Emp_No",txtEmployeeCode.Text.Trim()));
+                LCS.AuditChanges(con, "hr_multiplejobs", "D", new MySqlParameter("@Code", txtCode.Text.Trim()), new MySqlParameter("@Emp_No", txtEmployeeCode.Text.Trim()));
+                LCS.AuditChanges(con, "hr_employeepersonaldetail", "U", new MySqlParameter("@Emp_No", txtEmployeeCode.Text.Trim()));
 
-                int noOfDeletedRecords = DAL.ExecuteNonQuery(con,CommandType.Text,qry,paramaters.ToArray());
+                int noOfDeletedRecords = DAL.ExecuteNonQuery(con, CommandType.Text, qry, paramaters.ToArray());
 
                 if (noOfDeletedRecords == -1)
                 {
@@ -581,9 +581,9 @@ WHERE Code = @Code ;";
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -596,9 +596,9 @@ WHERE Code = @Code ;";
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -613,9 +613,9 @@ WHERE Code = @Code ;";
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -667,7 +667,7 @@ WHERE Code = @Code ;";
                 {
                     if (result[0].Split('~').Count() == 2)
                     {
-                        if (LCS.CheckInactiveEmployeeCityWise(result[0].Split('~')[1], result[1]))
+                        if (CheckInactiveEmployeeCityWise(result[0].Split('~')[1], result[1]))
                         {
                             txtEmployeeDescription.Text = result[0].Split('~')[1];
                             txtEmployeeCode.Text = result[1];
@@ -723,4 +723,51 @@ WHERE Code = @Code ;";
             ErrorLogger.LogError(ex);
         }
     }
+
+
+
+    private static bool CheckInactiveEmployeeCityWise(string empName, string emp_No)
+    {
+        bool ifExists = false;
+        //        string sqlQuery = @"SELECT
+        //  1
+        //FROM hr_employeepersonaldetail e
+        //  INNER JOIN hr_employeedepartmentdetails deptDet
+        //    ON e.emp_no = deptDet.emp_no
+        //  INNER JOIN hr_department dept
+        //    ON deptDet.DeptCode = dept.Code
+        //WHERE deptDet.ToDate IS NULL AND e.LEFT_DATE IS NULL AND e.EMP_STATUS = 'I'
+        // AND e.P_CITY_CODE IN (" + StateHelper.usercities + ")";
+
+
+        string sqlQuery = @"SELECT 1
+FROM hr_employeepersonaldetail e INNER JOIN hr_employeedepartmentdetails deptDet ON e.EMP_NO = deptDet.Emp_No 
+INNER JOIN hr_department dept ON deptDet.DeptCode = dept.Code where deptDet.ToDate IS NULL and e.LEFT_DATE IS NULL AND e.dual_job_approve='N' AND e.emp_no=@emp_no AND e.P_CITY_CODE IN (" + StateHelper.usercities + ")";
+        List<MySqlParameter> _params = new List<MySqlParameter>() {
+        new MySqlParameter("@Name",empName),
+        new MySqlParameter("@emp_no",emp_No)
+        };
+        using (var con = DAL.GetConnection())
+        {
+            var queryResult = DAL.ExecuteScalar(con, CommandType.Text, sqlQuery, _params.ToArray());
+            if (queryResult != DBNull.Value)
+            {
+                if (queryResult != null)
+                {
+                    int testInt;
+                    if (int.TryParse(queryResult.ToString(), out testInt))
+                    {
+                        ifExists = true;
+                    }
+                }
+            }
+        }
+        ifExists = true;
+        return ifExists;
+    }
+
+
+
+
+
 }

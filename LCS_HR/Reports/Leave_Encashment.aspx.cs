@@ -113,7 +113,7 @@ public partial class Leave_Encashment : Page
     private void GetData()
     {
         LCS.BindYearDropDown(ddlYear);
-      //  LCS.BindMonthDropDown(ddlMonth, StateHelper.workingdate.Month);
+        //  LCS.BindMonthDropDown(ddlMonth, StateHelper.workingdate.Month);
         BindParentDept();
     }
 
@@ -121,196 +121,377 @@ public partial class Leave_Encashment : Page
     {
         try
         {
-
             string criteria = "''";
+            string sqlQueryExcel = "";
+            string sqlQueryReport = "";
 
-            string sqlQuery = "";
-            //GetRouteCodeWithName(s.emp_no) Name,
-            sqlQuery = $@"SELECT 
-rz.`FullName` AS Zone, 
-c.`FullName` AS City,
-loc.LocationName, 
-hb.Emp_No, NAME, 
-FatherName,
-hb.Appoint_Date ,
-pd.PDName ,
-Department AS Department, 
-Designation, 
-NIC_NO, 
-IF(MODE='C','CASH','') AS Payment_Mood,
-GetRoutCode(hb.Emp_No) route,
-hb.LEMonth AS MONTH,
-hb.LEYear AS YEAR ,
-BasicSalary, 
-hb.Leaves, 
-Leave_Encashment, 
-Total_Amount
-FROM `hr_leave_Encashment` hb 
-INNER JOIN hr_employeedepartmentdetails t ON t.Emp_No = hb.Emp_No AND t.ToDate IS NULL
-/* INNER JOIN 
-(
-SELECT empd.Emp_No,empd.DeptCode,MAX(empd.Created_Date) AS fromdate FROM hr_employeedepartmentdetails empd GROUP BY empd.Emp_No
+            string baseSelectQuery = @"SELECT 
+            rz.`FullName` AS Zone, 
+            c.`FullName` AS City,
+            loc.LocationName, 
+            hb.Emp_No, 
+            NAME, 
+            FatherName,
+            hb.Appoint_Date,
+            pd.PDName,
+            Department AS Department, 
+            Designation, 
+            NIC_NO, 
+            IF(MODE='C','CASH','') AS Payment_Mood,
+            GetRoutCode(hb.Emp_No) route,
+            hb.LEMonth AS MONTH,
+            hb.LEYear AS YEAR,
+            BasicSalary, 
+            hb.Leaves, 
+            Leave_Encashment, 
+            Total_Amount
+        FROM hr_leave_Encashment hb
+        INNER JOIN hr_employeedepartmentdetails t ON t.Emp_No = hb.Emp_No AND t.ToDate IS NULL
+        INNER JOIN hr_employeelocationdetails tt ON tt.Emp_No = hb.Emp_No AND tt.ToDate IS NULL
+        INNER JOIN lcs_setup.locations loc ON loc.LocationID = tt.LocationId
+        INNER JOIN lcs_hr.hr_city c ON c.Code = hb.City
+        INNER JOIN lcs_hr.hr_regionalzones rz ON rz.Code = c.RZoneCode
+        INNER JOIN hr_subdepartment d ON d.SDID = t.DeptCode
+        INNER JOIN hr_parentdepartment pd ON pd.PDID = d.ParentID
+        WHERE MODE = 'C' AND hb.Total_Amount > 0 AND hb.LEYear = {0}";
 
-) t ON t.Emp_No=hb.Emp_No 
-INNER JOIN 
-(
-SELECT l.Emp_No,l.LocationId,MAX(l.Created_Date) AS fromadate FROM hr_employeelocationdetails l GROUP BY l.Emp_No
-) tt ON tt.Emp_No=hb.Emp_No */
- INNER JOIN hr_employeelocationdetails tt ON tt.Emp_No = hb.Emp_No AND tt.ToDate IS NULL
-INNER JOIN lcs_setup.locations loc ON loc.LocationID = tt.LocationId
-INNER JOIN `lcs_hr`.`hr_city` c ON c.`Code` = hb.`City`
-INNER JOIN lcs_hr.`hr_regionalzones` rz ON rz.`Code` =c.`RZoneCode`
-INNER JOIN hr_subdepartment d ON d.`SDID`=t.DeptCode
-INNER JOIN hr_parentdepartment pd ON pd.`PDID`=d.`ParentID`
-WHERE MODE='C' AND hb.Total_Amount >0  AND hb.LEYear = {ddlYear.SelectedValue}";
+            string baseSelectQuery1 = @"
+SELECT 
+            rz.`FullName` AS Zone, 
+            c.`FullName` AS City,
+            loc.LocationName, 
+            hb.Emp_No, 
+            NAME, 
+            FatherName,
+            hb.Appoint_Date,
+            pd.PDName,
+            Department AS Department, 
+            Designation, 
+            NIC_NO, 
+            IF(MODE='C','CASH','') AS Payment_Mood,
+            GetRoutCode(hb.Emp_No) route,
+            hb.LEMonth AS MONTH,
+            hb.LEYear AS YEAR,
+            BasicSalary, 
+            hb.Leaves, 
+            Leave_Encashment, 
+            Total_Amount
+        FROM hr_leave_Encashment hb
+        INNER JOIN hr_employeedepartmentdetails t ON t.Emp_No = hb.Emp_No AND t.ToDate IS NULL
+        INNER JOIN hr_employeelocationdetails tt ON tt.Emp_No = hb.Emp_No AND tt.ToDate IS NULL
+        INNER JOIN lcs_setup.locations loc ON loc.LocationID = tt.LocationId
+        INNER JOIN lcs_hr.hr_city c ON c.Code = hb.City
+        INNER JOIN lcs_hr.hr_regionalzones rz ON rz.Code = c.RZoneCode
+        INNER JOIN hr_subdepartment d ON d.SDID = t.DeptCode
+        INNER JOIN hr_parentdepartment pd ON pd.PDID = d.ParentID
+        WHERE MODE = 'C' AND hb.Total_Amount > 0 AND hb.LEYear = {0}";
 
 
-            List<MySqlParameter> _params = new List<MySqlParameter>();
+
+            sqlQueryExcel = string.Format(baseSelectQuery1, ddlYear.SelectedValue);
+            sqlQueryReport = string.Format(baseSelectQuery, ddlYear.SelectedValue);
+
+            AppendFilters(ref sqlQueryExcel);
+            AppendFilters(ref sqlQueryReport);
+
+            sqlQueryExcel += " ORDER BY hb.Emp_No;";
+            sqlQueryReport += " ORDER BY hb.Emp_No;";
+
             using (var con = DAL.GetConnection())
             {
-                if (emp.Checked)
-                {
-                    sqlQuery += $" AND hb.Emp_no = '{txtempcode.Text}' ";
+                string finalQuery = ddlExport.SelectedValue == "1" ? sqlQueryExcel : sqlQueryReport;
+                var resultSet = DAL.ExecuteDataTable(con, CommandType.Text, finalQuery);
 
-                }
-                else
-                {
-                    if (!string.IsNullOrEmpty(ddlZone.SelectedValue) && ddlZone.SelectedValue != "00")
-                    {
-                        sqlQuery += "  AND rz.`Code`= '" + ddlZone.SelectedValue.Trim() + "'";
-                      //  _params.Add(new MySqlParameter("@cityID", ddlCity.SelectedValue.Trim()));
-                    }
-                    
-                    
-                    if(!string.IsNullOrEmpty(ddlCity.SelectedValue) && ddlCity.SelectedValue!="00")
-                    {
-                        sqlQuery += " AND hb.`City`='" + ddlCity.SelectedValue.Trim() + "'";
-                    }
-                    else
-                    {
-                        sqlQuery += " AND hb.`City` IN (SELECT city_code FROM `lcs_user_location` WHERE Userid = '" + StateHelper.userid + "') ";
-                    }
-
-
-                    if (!string.IsNullOrEmpty(ddlLocation.SelectedValue) && ddlLocation.SelectedValue != "0")
-                    {
-                        sqlQuery += " AND loc.`LocationId`= " + ddlLocation.SelectedValue + " ";
-                    }
-
-                   
-                    if (!string.IsNullOrEmpty(ddlDepartments.SelectedValue) && ddlDepartments.SelectedValue != "0")
-                    {
-                        sqlQuery += " AND d.SDID = " + ddlDepartments.SelectedValue.Trim() + "";
-                    }
-                    if (ddlPdept.SelectedValue != "0")
-                    {
-                        sqlQuery += " AND pd.PDID = " + ddlPdept.SelectedValue.Trim() + " ";
-                    }
-
-                    sqlQuery += " ORDER BY hb.Emp_No; ";
-
-                }
-
-               
-/*
-                if (!string.IsNullOrEmpty(ddlDepartments.SelectedValue))
-                {
-                    if (ddlDepartments.SelectedValue.Trim() != "00")
-                    {
-                        sqlQuery += " and hb.Department = '" + ddlDepartments.SelectedItem.Text + "' ";
-                        //  _params.Add(new MySqlParameter("@deptCode", ddlDepartments.SelectedItem.Text));
-                    }
-                }
-
-
-                sqlQuery += ddlDepartments.SelectedItem.Text.Trim() == "HEAD OFFICE LEOPARDS" || ddlDepartments.SelectedItem.Text.Trim() == "KMT FLEET OPS" ? " ORDER BY route" : " ORDER BY hb.Emp_NO";
-                //sqlQuery += " ORDER BY hb.Department ASC, route ASC, hb.Emp_No ASC";
-*/
-                var resultSet = DAL.ExecuteDataTable(con, CommandType.Text, sqlQuery);
-
-
-                if (resultSet != null)
-                {
-                    if (resultSet.Rows.Count == 0)
-                    {
-                        throw new ArgumentException("No records found");
-                    }
-                }
-                else
-                {
+                if (resultSet == null || resultSet.Rows.Count == 0)
                     throw new ArgumentException("No records found");
-                }
 
-                if (ddlExport.SelectedValue == "1") // excel
+                if (ddlExport.SelectedValue == "1")
                 {
-                    ExcelExport _excelExport = new ExcelExport();
-                    _excelExport.DataSource = resultSet;
-                    _excelExport.AddSummary = true;
-                    _excelExport.HighlightNegatives = true;
-                    _excelExport.IncludeHeader = true;
-
-
-
-                    _excelExport.EnableGrouping = true;
-                    _excelExport.GroupingColumnName = "Department";
-                    _excelExport.GroupingColumnPrefix = "Department :";
-                    _excelExport.MainSheetHeaderText = "Leave Encashment ";
-                    _excelExport.MainSheetName = "Leave Encashmenth Detail";
-
+                    ExcelExport _excelExport = new ExcelExport
+                    {
+                        DataSource = resultSet,
+                        AddSummary = true,
+                        HighlightNegatives = true,
+                        IncludeHeader = true,
+                        EnableGrouping = true,
+                        GroupingColumnName = "Department",
+                        GroupingColumnPrefix = "Department :",
+                        MainSheetHeaderText = "Leave Encashment",
+                        MainSheetName = "Leave Encashment Detail"
+                    };
 
                     _excelExport.ExportToHttpResponse(resultSet, Response, Context);
                 }
                 else
                 {
-
                     ReportsClass rptClass = new ReportsClass(
-                    resultSet,
-                     //@"Rpts\Bonus_Vouchers.rpt",
-                     //"Bonus Voucher",
-                     //"Leopards Courier Service Pvt. Ltd",
-                     @"Rpts\Leave_Encashment.rpt",
-                    "Leave_Encashment Voucher",
-                    "Leopards Courier Service Pvt. Ltd",
-                    (Export)ddlExport.SelectedIndex,
-                    Response
+                        resultSet,
+                        @"Rpts\Leave_Encashment.rpt",
+                        "Leave_Encashment Voucher",
+                        "Leopards Courier Service Pvt. Ltd",
+                        (Export)ddlExport.SelectedIndex,
+                        Response
                     );
-                    criteria += (ddlCity.SelectedItem.Text.Trim()).ToNewLine();
+
+                    criteria += ddlCity.SelectedItem.Text.Trim().ToNewLine();
                     rptClass.Criteria = criteria;
                     rptClass.PrintReport();
-
-
-                    //rptClass.FormulaParameters.Add("salaryDate", new DateTime(Year, Month, 1).ToString("MMMM,yyyy"));
-                    //rptClass.CrystallParameters.Add("chequeNo", txtChequeNo.Text.Trim());
-                    //rptClass.FormulaParameters.Add("BankName", ddlBank.SelectedItem.Text.Trim());
-
                 }
-
-
             }
-
-
         }
         catch (ArgumentException ex)
         {
-
-
             message(ex.Message, true);
         }
         catch (MySqlException ex)
         {
             ErrorLogger.LogError(ex);
             message("Database Error", true);
-
         }
         catch (Exception ex)
         {
             ErrorLogger.LogError(ex);
             message("Unknown Error", true);
-
         }
-
-
     }
+
+    // 🔻 Move this OUTSIDE btnsave_Click, but inside the class
+    private void AppendFilters(ref string query)
+    {
+        if (emp.Checked)
+        {
+            query += $" AND hb.Emp_no = '{txtempcode.Text}'";
+        }
+        else
+        {
+            if (!string.IsNullOrEmpty(ddlZone.SelectedValue) && ddlZone.SelectedValue != "00")
+            {
+                query += " AND rz.Code = '" + ddlZone.SelectedValue.Trim() + "'";
+            }
+
+            if (!string.IsNullOrEmpty(ddlCity.SelectedValue) && ddlCity.SelectedValue != "00")
+            {
+                query += " AND hb.City = '" + ddlCity.SelectedValue.Trim() + "'";
+            }
+            else
+            {
+                query += " AND hb.City IN (SELECT city_code FROM lcs_user_location WHERE Userid = '" + StateHelper.userid + "')";
+            }
+
+            if (!string.IsNullOrEmpty(ddlLocation.SelectedValue) && ddlLocation.SelectedValue != "0")
+            {
+                query += " AND loc.LocationId = " + ddlLocation.SelectedValue;
+            }
+
+            if (!string.IsNullOrEmpty(ddlDepartments.SelectedValue) && ddlDepartments.SelectedValue != "0")
+            {
+                query += " AND d.SDID = " + ddlDepartments.SelectedValue.Trim();
+            }
+
+            if (ddlPdept.SelectedValue != "0")
+            {
+                query += " AND pd.PDID = " + ddlPdept.SelectedValue.Trim();
+            }
+        }
+    }
+
+
+    //    protected void btnsave_Click(object sender, EventArgs e)
+    //    {
+    //        try
+    //        {
+
+    //            string criteria = "''";
+
+    //            string sqlQuery = "";
+    //            //GetRouteCodeWithName(s.emp_no) Name,
+    //            sqlQuery = $@"SELECT 
+    //rz.`FullName` AS Zone, 
+    //c.`FullName` AS City,
+    //loc.LocationName, 
+    //hb.Emp_No, NAME, 
+    //FatherName,
+    //hb.Appoint_Date ,
+    //pd.PDName ,
+    //Department AS Department, 
+    //Designation, 
+    //NIC_NO, 
+    //IF(MODE='C','CASH','') AS Payment_Mood,
+    //GetRoutCode(hb.Emp_No) route,
+    //hb.LEMonth AS MONTH,
+    //hb.LEYear AS YEAR ,
+    //BasicSalary, 
+    //-- newbasicsalary as BasicSalary,
+
+    //hb.Leaves, 
+    //Leave_Encashment, 
+    //Total_Amount
+    //FROM `hr_leave_Encashment` hb 
+    //INNER JOIN hr_employeedepartmentdetails t ON t.Emp_No = hb.Emp_No AND t.ToDate IS NULL
+    ///* INNER JOIN 
+    //(
+    //SELECT empd.Emp_No,empd.DeptCode,MAX(empd.Created_Date) AS fromdate FROM hr_employeedepartmentdetails empd GROUP BY empd.Emp_No
+
+    //) t ON t.Emp_No=hb.Emp_No 
+    //INNER JOIN 
+    //(
+    //SELECT l.Emp_No,l.LocationId,MAX(l.Created_Date) AS fromadate FROM hr_employeelocationdetails l GROUP BY l.Emp_No
+    //) tt ON tt.Emp_No=hb.Emp_No */
+    // INNER JOIN hr_employeelocationdetails tt ON tt.Emp_No = hb.Emp_No AND tt.ToDate IS NULL
+    //INNER JOIN lcs_setup.locations loc ON loc.LocationID = tt.LocationId
+    //INNER JOIN `lcs_hr`.`hr_city` c ON c.`Code` = hb.`City`
+    //INNER JOIN lcs_hr.`hr_regionalzones` rz ON rz.`Code` =c.`RZoneCode`
+    //INNER JOIN hr_subdepartment d ON d.`SDID`=t.DeptCode
+    //INNER JOIN hr_parentdepartment pd ON pd.`PDID`=d.`ParentID`
+    //WHERE MODE='C' AND hb.Total_Amount >0  AND hb.LEYear = {ddlYear.SelectedValue}";
+
+
+    //            List<MySqlParameter> _params = new List<MySqlParameter>();
+    //            using (var con = DAL.GetConnection())
+    //            {
+    //                if (emp.Checked)
+    //                {
+    //                    sqlQuery += $" AND hb.Emp_no = '{txtempcode.Text}' ";
+
+    //                }
+    //                else
+    //                {
+    //                    if (!string.IsNullOrEmpty(ddlZone.SelectedValue) && ddlZone.SelectedValue != "00")
+    //                    {
+    //                        sqlQuery += "  AND rz.`Code`= '" + ddlZone.SelectedValue.Trim() + "'";
+    //                      //  _params.Add(new MySqlParameter("@cityID", ddlCity.SelectedValue.Trim()));
+    //                    }
+
+
+    //                    if(!string.IsNullOrEmpty(ddlCity.SelectedValue) && ddlCity.SelectedValue!="00")
+    //                    {
+    //                        sqlQuery += " AND hb.`City`='" + ddlCity.SelectedValue.Trim() + "'";
+    //                    }
+    //                    else
+    //                    {
+    //                        sqlQuery += " AND hb.`City` IN (SELECT city_code FROM `lcs_user_location` WHERE Userid = '" + StateHelper.userid + "') ";
+    //                    }
+
+
+    //                    if (!string.IsNullOrEmpty(ddlLocation.SelectedValue) && ddlLocation.SelectedValue != "0")
+    //                    {
+    //                        sqlQuery += " AND loc.`LocationId`= " + ddlLocation.SelectedValue + " ";
+    //                    }
+
+
+    //                    if (!string.IsNullOrEmpty(ddlDepartments.SelectedValue) && ddlDepartments.SelectedValue != "0")
+    //                    {
+    //                        sqlQuery += " AND d.SDID = " + ddlDepartments.SelectedValue.Trim() + "";
+    //                    }
+    //                    if (ddlPdept.SelectedValue != "0")
+    //                    {
+    //                        sqlQuery += " AND pd.PDID = " + ddlPdept.SelectedValue.Trim() + " ";
+    //                    }
+
+    //                    sqlQuery += " ORDER BY hb.Emp_No; ";
+
+    //                }
+
+
+    ///*
+    //                if (!string.IsNullOrEmpty(ddlDepartments.SelectedValue))
+    //                {
+    //                    if (ddlDepartments.SelectedValue.Trim() != "00")
+    //                    {
+    //                        sqlQuery += " and hb.Department = '" + ddlDepartments.SelectedItem.Text + "' ";
+    //                        //  _params.Add(new MySqlParameter("@deptCode", ddlDepartments.SelectedItem.Text));
+    //                    }
+    //                }
+
+
+    //                sqlQuery += ddlDepartments.SelectedItem.Text.Trim() == "HEAD OFFICE LEOPARDS" || ddlDepartments.SelectedItem.Text.Trim() == "KMT FLEET OPS" ? " ORDER BY route" : " ORDER BY hb.Emp_NO";
+    //                //sqlQuery += " ORDER BY hb.Department ASC, route ASC, hb.Emp_No ASC";
+    //*/
+    //                var resultSet = DAL.ExecuteDataTable(con, CommandType.Text, sqlQuery);
+
+
+    //                if (resultSet != null)
+    //                {
+    //                    if (resultSet.Rows.Count == 0)
+    //                    {
+    //                        throw new ArgumentException("No records found");
+    //                    }
+    //                }
+    //                else
+    //                {
+    //                    throw new ArgumentException("No records found");
+    //                }
+
+    //                if (ddlExport.SelectedValue == "1") // excel
+    //                {
+    //                    ExcelExport _excelExport = new ExcelExport();
+    //                    _excelExport.DataSource = resultSet;
+    //                    _excelExport.AddSummary = true;
+    //                    _excelExport.HighlightNegatives = true;
+    //                    _excelExport.IncludeHeader = true;
+
+
+
+    //                    _excelExport.EnableGrouping = true;
+    //                    _excelExport.GroupingColumnName = "Department";
+    //                    _excelExport.GroupingColumnPrefix = "Department :";
+    //                    _excelExport.MainSheetHeaderText = "Leave Encashment ";
+    //                    _excelExport.MainSheetName = "Leave Encashmenth Detail";
+
+
+    //                    _excelExport.ExportToHttpResponse(resultSet, Response, Context);
+    //                }
+    //                else
+    //                {
+
+    //                    ReportsClass rptClass = new ReportsClass(
+    //                    resultSet,
+    //                     //@"Rpts\Bonus_Vouchers.rpt",
+    //                     //"Bonus Voucher",
+    //                     //"Leopards Courier Service Pvt. Ltd",
+    //                     @"Rpts\Leave_Encashment.rpt",
+    //                    "Leave_Encashment Voucher",
+    //                    "Leopards Courier Service Pvt. Ltd",
+    //                    (Export)ddlExport.SelectedIndex,
+    //                    Response
+    //                    );
+    //                    criteria += (ddlCity.SelectedItem.Text.Trim()).ToNewLine();
+    //                    rptClass.Criteria = criteria;
+    //                    rptClass.PrintReport();
+
+
+    //                    //rptClass.FormulaParameters.Add("salaryDate", new DateTime(Year, Month, 1).ToString("MMMM,yyyy"));
+    //                    //rptClass.CrystallParameters.Add("chequeNo", txtChequeNo.Text.Trim());
+    //                    //rptClass.FormulaParameters.Add("BankName", ddlBank.SelectedItem.Text.Trim());
+
+    //                }
+
+
+    //            }
+
+
+    //        }
+    //        catch (ArgumentException ex)
+    //        {
+
+
+    //            message(ex.Message, true);
+    //        }
+    //        catch (MySqlException ex)
+    //        {
+    //            ErrorLogger.LogError(ex);
+    //            message("Database Error", true);
+
+    //        }
+    //        catch (Exception ex)
+    //        {
+    //            ErrorLogger.LogError(ex);
+    //            message("Unknown Error", true);
+
+    //        }
+
+
+    //    }
     protected void btnreset_Click(object sender, EventArgs e)
     {
         Response.Redirect(Request.RawUrl);
@@ -344,7 +525,7 @@ WHERE MODE='C' AND hb.Total_Amount >0  AND hb.LEYear = {ddlYear.SelectedValue}";
         //    rfvdept.Enabled = true;
         rowLocation.Visible = true;
         rowPdept.Visible = true;
-    //    rfvCity.Enabled = true;
+        //    rfvCity.Enabled = true;
         rfvemp.Enabled = false;
         rowdept.Visible = true;
         btnUpload.Enabled = StateHelper.user_role == "021" ? false : true;
@@ -363,7 +544,7 @@ WHERE MODE='C' AND hb.Total_Amount >0  AND hb.LEYear = {ddlYear.SelectedValue}";
         rowPdept.Visible = false;
         rowLocation.Visible = false;
         //   rfvdept.Enabled = false;
-       // rfvCity.Enabled = false;
+        // rfvCity.Enabled = false;
         rfvemp.Enabled = true;
         rowdept.Visible = false;
         btnUpload.Enabled = StateHelper.user_role == "021" ? false : true;
@@ -457,7 +638,8 @@ WHERE MODE='C' AND hb.Total_Amount >0  AND hb.LEYear = {ddlYear.SelectedValue}";
         List<CascadingDropDownNameValue> _cities = new List<CascadingDropDownNameValue>();
 
         using (var con = DAL.GetConnection())
-        {   if (knownCategoryValues != "")
+        {
+            if (knownCategoryValues != "")
             {
                 var zoneCode = CascadingDropDown.ParseKnownCategoryValuesString(knownCategoryValues);
                 var reader = DAL.ExecuteReader(con, CommandType.Text, string.Format(@"SELECT Code, FullName  FROM hr_city c

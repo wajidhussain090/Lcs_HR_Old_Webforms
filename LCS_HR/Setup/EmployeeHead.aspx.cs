@@ -187,7 +187,7 @@ LIMIT 1),'NILL') Department
                     FROM
                         hr_employeepersonaldetail empDet
                         INNER JOIN hr_city c ON empDet.P_CITY_CODE= c.Code
-                      INNER JOIN lcs_user_location lul ON empDet.P_CITY_CODE=lul.city_code where lul.userid='" + StateHelper.userid + "' ORDER BY empDet.EMP_NO DESC";
+                      INNER JOIN lcs_user_location lul ON empDet.P_CITY_CODE=lul.city_code where lul.userid='" + StateHelper.userid + "' ORDER BY empDet.Created_date DESC";
         DataTable dt = DAL.ExecuteDataTable(con,CommandType.Text,qry);
         return dt;
     }
@@ -244,9 +244,6 @@ LIMIT 1),'NILL') Department
     }
 
 
-
-
-
     protected void bid_Click(object sender, EventArgs e)
     {
         LinkButton _employeeCode = sender as LinkButton;
@@ -259,9 +256,6 @@ LIMIT 1),'NILL') Department
         Response.Redirect(Request.RawUrl, false);
         Context.ApplicationInstance.CompleteRequest();
     }
-
-
-
 
     protected void dg1_PageIndexChanging(object sender, GridViewPageEventArgs e)
     {

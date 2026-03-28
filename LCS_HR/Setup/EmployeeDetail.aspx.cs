@@ -10,6 +10,8 @@ using System.IO;
 using AjaxControlToolkit;
 using System.Drawing.Imaging;
 using System.Web.Services;
+using OfficeOpenXml;
+using System.Globalization;
 
 public partial class EmployeeDetail : Page
 {
@@ -107,13 +109,17 @@ public partial class EmployeeDetail : Page
 
         if (Editmode.Value == "0")
         {
-            if (StateHelper.Insert == "1")
+            if (new List<string> { "135", "125", "163" }.Contains(StateHelper.userid))
             {
-                tab1BtnSave.Enabled = true;
-                tb2BtnSave.Enabled = true;
-                tab3BtnSave.Enabled = true;
-                tab4BtnSave.Enabled = true;
-                TabSupDocsBtnSave.Enabled = true;
+                if (StateHelper.Insert == "1")
+                {
+                    tab1BtnSave.Enabled = true;
+                    tb2BtnSave.Enabled = true;
+                    tab3BtnSave.Enabled = true;
+                    tab4BtnSave.Enabled = true;
+                    TabSupDocsBtnSave.Enabled = true;
+                }
+
             }
         }
         else
@@ -201,8 +207,19 @@ public partial class EmployeeDetail : Page
             {
                 trans_personaldetail = con.BeginTransaction();
 
-                ValidatePageForTab1InsertProcedure(con);
-                string _empNo = LCS.GetID("hr_employeepersonaldetail", "EMP_NO");
+                //      ValidatePageForTab1InsertProcedure(con);
+                string _empNo = "";
+                string rawNIC = tab1TxtNIC.Text;
+
+                if (ddlProbstatus.SelectedValue == "T")
+                {
+                    _empNo = new string(rawNIC.Where(char.IsDigit).ToArray());
+
+                }
+                else
+                {
+                    _empNo = LCS.EmployeeDetailGetID("hr_employeepersonaldetail", "EMP_NO");
+                }
                 string _empDepartmentDetailCode = LCS.GetID("hr_employeedepartmentdetails", "code");
                 string _empdesignationCode = LCS.GetID("hr_employeejobdetails", "code");
 
@@ -267,8 +284,17 @@ public partial class EmployeeDetail : Page
                                 @IsAllowWFH,
                                 @jobMode,                              
                                 @ThirdPartyID,
-                                b'0',
-                                b'0'
+                                @Is_Executive,
+                                0,
+
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+@Is_Temperory
+                                
                                 );       
                 INSERT INTO hr_employeedepartmentdetails
                                 VALUES
@@ -314,7 +340,7 @@ public partial class EmployeeDetail : Page
                                     NULL,
                                     NULL
                                   );
- INSERT INTO definehierarchy(Emp_no, email, Cell, ReportToEmpNo, CreatedBy, CreatedDate)
+ REPLACE INTO definehierarchy(Emp_no, email, Cell, ReportToEmpNo, CreatedBy, CreatedDate)
                                                                     values(@EMP_NO, @EMAIL_ADD, @CELL_CONTACT_1, @reportTo, @CreatedBy, @Created_Date);";
 
 
@@ -322,10 +348,6 @@ public partial class EmployeeDetail : Page
 
 
 
-
-
-
-               
 
 
                 //INSERT INTO `hr_employeedivisiondetails`
@@ -372,12 +394,13 @@ public partial class EmployeeDetail : Page
                 //                    NULL,
                 //                    NULL
                 //                  );
-                string[] bulkstring_query  ;
-               bulkstring_query = _insertQuery.Split(';');
+                string[] bulkstring_query;
+                bulkstring_query = _insertQuery.Split(';');
 
                 #endregion
 
                 //string BulkQuery[] = _insertQuery.Split(';');
+                bool isExecutive = ddlPayrollType.SelectedValue == "b'1'";
 
                 List<MySqlParameter> paramaters = new List<MySqlParameter>()
                         {
@@ -420,7 +443,7 @@ public partial class EmployeeDetail : Page
     new MySqlParameter("@EMAIL_ADD",string.IsNullOrEmpty(tab1TxtEmailAddress.Text)?DBNull.Value:(object)tab1TxtEmailAddress.Text.Trim()),
     new MySqlParameter("@MARK_OF_ID",string.IsNullOrEmpty(tab1TxtmarkOfId.Text)?DBNull.Value:(object)tab1TxtmarkOfId.Text.Trim()),
     new MySqlParameter("@PASSPORT_NO",string.IsNullOrEmpty(tab1TxtPassportNo.Text)?DBNull.Value:(object)tab1TxtPassportNo.Text.Trim()),
-    new MySqlParameter("@PAYROLL_START_DATE",tab1PayrollDate.SelectedDate.HasValue?tab1PayrollDate.SelectedDate:null),
+  //  new MySqlParameter("@PAYROLL_START_DATE",tab1PayrollDate.SelectedDate.HasValue?tab1PayrollDate.SelectedDate:null),
     new MySqlParameter("@EMPLOYEE_TYPE",tab1DropDownEmployeeType.SelectedValue.Trim()=="00"?DBNull.Value:(object)tab1DropDownEmployeeType.SelectedValue),
     new MySqlParameter("@Comments",string.IsNullOrEmpty(tab1TxtComments.Text)?DBNull.Value:(object)tab1TxtComments.Text.Trim()),
     new MySqlParameter("@Emp_WalletNumber",string.IsNullOrEmpty(tab1txtWalletNumber.Text)?DBNull.Value:(object)tab1txtWalletNumber.Text.Trim()),
@@ -451,8 +474,12 @@ public partial class EmployeeDetail : Page
      new MySqlParameter("@jobMode",tab1DDLjobMode.SelectedValue.Trim()=="0"?DBNull.Value:(object)tab1DDLjobMode.SelectedValue),
     // new MySqlParameter("@CompanyID",tab1DropDownpPCompany.SelectedValue.Trim()=="0"?DBNull.Value:(object)tab1DropDownpPCompany.SelectedValue),
      new MySqlParameter("@ThirdPartyID",tab1DropDownvendor.SelectedValue.Trim()==""?DBNull.Value:(object)tab1DropDownvendor.SelectedValue),
+      new MySqlParameter("@Is_Executive", isExecutive),
+
      new MySqlParameter("@BusinessUnitId",tab1DropDownBU.SelectedValue.Trim()=="0"?DBNull.Value:(object)tab1DropDownBU.SelectedValue),
      new MySqlParameter("@CompanyId",tab1DropDownpPCompany.SelectedValue.Trim()=="0"?DBNull.Value:(object)tab1DropDownpPCompany.SelectedValue),
+         new MySqlParameter("@Is_Temperory",ddlProbstatus.SelectedValue.Equals("T") ? 1 : 0),
+
                         };
 
 
@@ -466,23 +493,34 @@ public partial class EmployeeDetail : Page
                     paramaters[49].Value = tab1ImgUploadSignature.UploadedFiles[0].InputStream.ReadAllBytes();
                 }
 
-               
-               int a= DAL.ExecuteNonQuery(trans_personaldetail, CommandType.Text, bulkstring_query, paramaters.ToArray());
-                if ( a>= 1)
-                {
-                    // trans_COA.Commit();
-                   // trans_personaldetail.Commit();
-                    StateHelper.QueryCondition = _empNo;
-                    ResetPersonalDetailsTab();
-                    buttonscheck();
-                    MainTabContainer.ActiveTabIndex = 0;
-                    message("Employee has been Saved Successfully... Emp No :(" + _empNo + ")", false);
-                }
-                else
-                {
-                    throw new ArgumentException("Database Error.");
-                }
 
+                try
+                {
+
+                    int a = DAL.ExecuteNonQuery(trans_personaldetail, CommandType.Text, bulkstring_query, paramaters.ToArray());
+                    if (a >= 1)
+                    {
+                        // trans_COA.Commit();
+                        //trans_personaldetail.Commit();
+
+                        StateHelper.QueryCondition = _empNo;
+                        ResetPersonalDetailsTab();
+                        buttonscheck();
+                        MainTabContainer.ActiveTabIndex = 0;
+                        message("Employee has been Saved Successfully... Emp No :(" + _empNo + ")", false);
+                    }
+
+                    else
+                    {
+                        throw new ArgumentException("Database Error.");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    // Log the exception details
+                    ErrorLogger.LogError(ex);
+                    message("Error during saving data: " + ex.Message, true);
+                }
 
 
                 //int NoOfRowsInserted = DAL.ExecuteNonQuery_Test(con, trans_personaldetail, CommandType.Text, _insertQuery, paramaters.ToArray());
@@ -716,12 +754,47 @@ public partial class EmployeeDetail : Page
                 ValidatePageForTab1UpdateProcedure(con);
                 using (var con2 = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["Financial"].ConnectionString))
                 {
-                    string _empNo = ViewState["empNo"].ToString();
+                    //string _empNo = ViewState["empNo"].ToString();
+                    string rawNIC = tab1TxtNIC.Text;
+
+                    //if (ddlProbstatus.SelectedValue == "T")
+                    //{
+                    //   _empNo = new string(rawNIC.Where(char.IsDigit).ToArray());
+
+                    //}
+                    string oldEmpNo = ViewState["empNo"].ToString();
+                    string _empNo = oldEmpNo;
+
+
+                    //latest Comment
+
+                    //if (ddlProbstatus.SelectedValue == "T")
+                    //{
+                    //    _empNo = new string(rawNIC.Where(char.IsDigit).ToArray());
+                    //}
+
+
+                    string Checking_old_EmployeeNumber = @"Select Emp_No from hr_employeepersonaldetail where Emp_No = @EmpNo limit 1";
+                    List<MySqlParameter> param = new List<MySqlParameter> {
+
+                     new MySqlParameter("@EmpNo",_empNo)
+
+                    };
+                    object Result1 = DAL.ExecuteScalar(con, CommandType.Text, Checking_old_EmployeeNumber, param.ToArray());
+
+                    if (Result1 == null)
+                    {
+                        if (ddlProbstatus.SelectedValue == "Y" || ddlProbstatus.SelectedValue == "N")
+                        {
+                            _empNo = LCS.EmployeeDetailGetID("hr_employeepersonaldetail", "EMP_NO");
+                        }
+                    }
 
 
                     string _updateQuery = @"UPDATE 
   hr_employeepersonaldetail 
 SET  
+ Emp_No=@EMP_NO,
   APPOINT_DATE = @APPOINT_DATE,
   LEFT_DATE = @LEFT_DATE,
   NAME = @NAME,
@@ -767,13 +840,17 @@ emp_replace=@emp_replace,
 Emp_WalletNumber=@Emp_WalletNumber,
 IsConfirmed=@IsConfirmed, 
 JobTypeId = @jobMode,
-ThirdPartyID = @ThirdPartyID
+ThirdPartyID = @ThirdPartyID,
+IsExecutive=@Is_Executive,
+IsTemperory=@Is_Temperory
+-- WHERE Emp_No = @Old_EMP_NO
 ";
 
-
+                    bool isExecutive = ddlPayrollType.SelectedValue == "b'1'";
                     List<MySqlParameter> paramaters = new List<MySqlParameter>()
                         {
-                            new MySqlParameter("@EMP_NO",_empNo),
+    new MySqlParameter("@EMP_NO",_empNo),
+    new MySqlParameter("@Old_EMP_NO", oldEmpNo),
     new MySqlParameter("@APPOINT_DATE",tab1AppointDate.SelectedDate ?? null),
     new MySqlParameter("@LEFT_DATE",tab1LeftDate.SelectedDate ?? null),
     new MySqlParameter("@NAME",tab1TxtName.Text.Trim()),
@@ -788,10 +865,11 @@ ThirdPartyID = @ThirdPartyID
        new MySqlParameter("@P_PHONE",DBNull.Value),
     new MySqlParameter("@T_ADDRESS_1",string.IsNullOrEmpty(tab1TxtTAddress1.Text)?DBNull.Value:(object)tab1TxtTAddress1.Text.Trim()),
     new MySqlParameter("@T_ADDRESS_2",string.IsNullOrEmpty(tab1TxtTAddress2.Text)?DBNull.Value:(object)tab1TxtTAddress2.Text.Trim()),
-    //new MySqlParameter("@T_CITY_CODE",tab1DropDownTCity.SelectedValue.Trim()=="00"?DBNull.Value:(object)tab1DropDownTCity.SelectedValue.Trim()),
-    //new MySqlParameter("@T_COUNTRY_CODE",tab1DropDownTempCountry.SelectedValue.Trim()=="00"?DBNull.Value:(object)tab1DropDownTempCountry.SelectedValue.Trim()),
-    //            new MySqlParameter("@T_PHONE",string.IsNullOrEmpty(tab1TxtTPhoneNo.Text)?DBNull.Value:(object)tab1TxtTPhoneNo.Text.Trim() ),
-                new MySqlParameter("@CELL_CONTACT_1", string.IsNullOrEmpty(tab1TxtCellContact1.Text)?DBNull.Value:(object)tab1TxtCellContact1.Text.Trim()),
+   
+                    //new MySqlParameter("@T_CITY_CODE",tab1DropDownTCity.SelectedValue.Trim()=="00"?DBNull.Value:(object)tab1DropDownTCity.SelectedValue.Trim()),
+                    //new MySqlParameter("@T_COUNTRY_CODE",tab1DropDownTempCountry.SelectedValue.Trim()=="00"?DBNull.Value:(object)tab1DropDownTempCountry.SelectedValue.Trim()),
+                    //            new MySqlParameter("@T_PHONE",string.IsNullOrEmpty(tab1TxtTPhoneNo.Text)?DBNull.Value:(object)tab1TxtTPhoneNo.Text.Trim() ),
+                    new MySqlParameter("@CELL_CONTACT_1", string.IsNullOrEmpty(tab1TxtCellContact1.Text)?DBNull.Value:(object)tab1TxtCellContact1.Text.Trim()),
     new MySqlParameter("@CELL_CONTACT_2", string.IsNullOrEmpty(tab1TxtCellContact2.Text)?DBNull.Value:(object)tab1TxtCellContact2.Text.Trim()),
     new MySqlParameter("@EMERG_CONTACT_1", string.IsNullOrEmpty(tab1TxtEmergencyContactNo1.Text)?DBNull.Value:(object)tab1TxtEmergencyContactNo1.Text.Trim()),
     new MySqlParameter("@EMERG_CONTACT_2",string.IsNullOrEmpty(tab1TxtEmergencyContactNo2.Text)?DBNull.Value:(object)tab1TxtEmergencyContactNo2.Text.Trim()),
@@ -811,7 +889,8 @@ ThirdPartyID = @ThirdPartyID
     new MySqlParameter("@EMAIL_ADD",string.IsNullOrEmpty(tab1TxtEmailAddress.Text)?DBNull.Value:(object)tab1TxtEmailAddress.Text.Trim()),
     new MySqlParameter("@MARK_OF_ID",string.IsNullOrEmpty(tab1TxtmarkOfId.Text)?DBNull.Value:(object)tab1TxtmarkOfId.Text.Trim()),
     new MySqlParameter("@PASSPORT_NO",string.IsNullOrEmpty(tab1TxtPassportNo.Text)?DBNull.Value:(object)tab1TxtPassportNo.Text.Replace("-","").Trim()),
-    new MySqlParameter("@PAYROLL_START_DATE",tab1PayrollDate.SelectedDate ?? null),
+
+    //new MySqlParameter("@PAYROLL_START_DATE",tab1PayrollDate.SelectedDate ?? null),
     new MySqlParameter("@EMPLOYEE_TYPE",tab1DropDownEmployeeType.SelectedValue.Trim()=="00"?DBNull.Value:(object)tab1DropDownEmployeeType.SelectedValue),
     new MySqlParameter("@Comments",string.IsNullOrEmpty(tab1TxtComments.Text)?DBNull.Value:(object)tab1TxtComments.Text.Trim()),
     new MySqlParameter("@Emp_WalletNumber",string.IsNullOrEmpty(tab1txtWalletNumber.Text)?DBNull.Value:(object)tab1txtWalletNumber.Text.Trim()),
@@ -826,9 +905,12 @@ ThirdPartyID = @ThirdPartyID
    new MySqlParameter("@reportTo",string.IsNullOrEmpty(hfEmployeeCode.Value)?DBNull.Value:(object)hfEmployeeCode.Value.ToString().PadLeft(14,'0')),
      new MySqlParameter("@jobMode",tab1DDLjobMode.SelectedValue.Trim()=="0"?DBNull.Value:(object)tab1DDLjobMode.SelectedValue),
       new MySqlParameter("@ThirdPartyID",tab1DropDownvendor.SelectedValue.Trim()==""?DBNull.Value:(object)tab1DropDownvendor.SelectedValue),
+       new MySqlParameter("@Is_Executive", isExecutive),
       new MySqlParameter("@BusinessUnitId",tab1DropDownBU.SelectedValue.Trim()=="0"?DBNull.Value:(object)tab1DropDownBU.SelectedValue),
       new MySqlParameter("@CompanyId",tab1DropDownpPCompany.SelectedValue.Trim()=="0"?DBNull.Value:(object)tab1DropDownpPCompany.SelectedValue),
+        new MySqlParameter("@Is_Temperory",ddlProbstatus.SelectedValue.Equals("T") ? 1 : 0),
                         };
+                    Console.WriteLine($"Old EMP_NO: {oldEmpNo}, New EMP_NO: {_empNo}");
 
                     //byte array list for storing image bytes
                     List<byte[]> imagesList = new List<byte[]>();
@@ -840,7 +922,7 @@ ThirdPartyID = @ThirdPartyID
                         _updateQuery = string.Concat(_updateQuery, @",photo=@photo ");
                     }
 
-                    _updateQuery = string.Concat(_updateQuery, @" ,attandanceid=@attandanceid WHERE EMP_NO = @EMP_NO ;");
+                    _updateQuery = string.Concat(_updateQuery, @" ,attandanceid=@attandanceid WHERE EMP_NO = @Old_EMP_NO;");
 
                     if (tab1DropDownDepartment.SelectedValue.ToString() != "0")
                     {
@@ -855,11 +937,18 @@ VALUES (@deptCode,@Emp_no,'" + tab1DropDownDepartment.SelectedValue.ToString() +
                         else if ((IsDeptRecordExist && (EmpDeptIDInDB != tab1DropDownDepartment.SelectedValue.ToString())))
                         {
                             _updateQuery = string.Concat(_updateQuery, @"
-Update hr_employeedepartmentdetails Set ToDate =Now(),UpdatedBy =@UpdatedBy,Updated_Date=@Updated_Date  Where Emp_no =  @Emp_No And ToDate Is NUll;
-SET @deptCode = (SELECT RIGHT(CONCAT('000000',MAX(CODE)+ 1),6) AS CODE FROM `hr_employeedepartmentdetails`);
-INSERT INTO `hr_employeedepartmentdetails` (`CODE`,`Emp_No`,`DeptCode`,`FromDate`,`CreatedBy`,`Created_Date`,`UpdatedBy`,`Updated_Date`)
-VALUES (@deptCode,@Emp_no,'" + tab1DropDownDepartment.SelectedValue.ToString() + "', @APPOINT_DATE,'" + StateHelper.userid + "',Now(), '" + StateHelper.userid + "',Now());");
+Update hr_employeedepartmentdetails Set DeptCode = '" + tab1DropDownDepartment.SelectedValue + "',UpdatedBy =@UpdatedBy,Updated_Date=@Updated_Date  Where Emp_no =  @Emp_No And ToDate Is NUll;");
+
                         }
+
+                        //                        else if ((IsDeptRecordExist && (EmpDeptIDInDB != tab1DropDownDepartment.SelectedValue.ToString())))
+                        //                        {
+                        //                            _updateQuery = string.Concat(_updateQuery, @"
+                        //Update hr_employeedepartmentdetails Set ToDate =Now(),UpdatedBy =@UpdatedBy,Updated_Date=@Updated_Date  Where Emp_no =  @Emp_No And ToDate Is NUll;
+                        //SET @deptCode = (SELECT RIGHT(CONCAT('000000',MAX(CODE)+ 1),6) AS CODE FROM `hr_employeedepartmentdetails`);
+                        //INSERT INTO `hr_employeedepartmentdetails` (`CODE`,`Emp_No`,`DeptCode`,`FromDate`,`CreatedBy`,`Created_Date`,`UpdatedBy`,`Updated_Date`)
+                        //VALUES (@deptCode,@Emp_no,'" + tab1DropDownDepartment.SelectedValue.ToString() + "', @APPOINT_DATE,'" + StateHelper.userid + "',Now(), '" + StateHelper.userid + "',Now());");
+                        //                        }
                     }
 
                     if (tab1DropDowndesignation.SelectedValue.ToString() != "0")
@@ -876,11 +965,17 @@ VALUES (@deptCode,@Emp_no,'" + tab1DropDownDepartment.SelectedValue.ToString() +
                         else if ((IsDesigRecordExist && (EmpDesigIDInDB != tab1DropDowndesignation.SelectedValue.ToString())))
                         {
                             _updateQuery = string.Concat(_updateQuery, @"
-Update hr_employeejobdetails Set EffectiveTo =Now(),UpdatedBy =@UpdatedBy,Updated_Date=@Updated_Date  Where Emp_no =  @Emp_No And EffectiveTo Is NUll;
-SET @jobCode = (SELECT RIGHT(CONCAT('000000',MAX(CODE)+ 1),6) AS CODE FROM `hr_employeejobdetails`);
-                    INSERT INTO `hr_employeejobdetails` (`CODE`,`Emp_No`,`JobCode`,`EffectiveFrom`,ChangeType,`CreatedBy`,`Created_Date`,`UpdatedBy`,`Updated_Date`)
-                    VALUES (@jobCode,@Emp_no,'" + tab1DropDowndesignation.SelectedValue.ToString() + "',@APPOINT_DATE, '" + tab1DropDowndesignation.SelectedValue.ToString() + "','" + StateHelper.userid + "',Now(), '" + StateHelper.userid + "',Now());");
+Update hr_employeejobdetails Set JobCode = '" + tab1DropDowndesignation.SelectedValue + "',UpdatedBy =@UpdatedBy,Updated_Date=@Updated_Date  Where Emp_no =  @Emp_No And EffectiveTo Is NUll;");
+
                         }
+                        //                        else if ((IsDesigRecordExist && (EmpDesigIDInDB != tab1DropDowndesignation.SelectedValue.ToString())))
+                        //                        {
+                        //                            _updateQuery = string.Concat(_updateQuery, @"
+                        //Update hr_employeejobdetails Set EffectiveTo =Now(),UpdatedBy =@UpdatedBy,Updated_Date=@Updated_Date  Where Emp_no =  @Emp_No And EffectiveTo Is NUll;
+                        //SET @jobCode = (SELECT RIGHT(CONCAT('000000',MAX(CODE)+ 1),6) AS CODE FROM `hr_employeejobdetails`);
+                        //                    INSERT INTO `hr_employeejobdetails` (`CODE`,`Emp_No`,`JobCode`,`EffectiveFrom`,ChangeType,`CreatedBy`,`Created_Date`,`UpdatedBy`,`Updated_Date`)
+                        //                    VALUES (@jobCode,@Emp_no,'" + tab1DropDowndesignation.SelectedValue.ToString() + "',@APPOINT_DATE, '" + tab1DropDowndesignation.SelectedValue.ToString() + "','" + StateHelper.userid + "',Now(), '" + StateHelper.userid + "',Now());");
+                        //                        }
                     }
 
                     //Location
@@ -977,50 +1072,50 @@ NULL,
                     }
 
                     //BusinessUnit
-//                    if (tab1DropDownBU.SelectedValue.ToString() != "0")
-//                    {
-//                        bool IsBURecordExist = Convert.ToInt32(DAL.ExecuteDataTable(con, CommandType.Text, "SELECT EXISTS(SELECT * FROM hr_empbunitdetails WHERE Emp_no = '" + _empNo + "')  AS IsExist ").Rows[0][0]) > 0 ? true : false;
-//                        if (!IsBURecordExist)
-//                        {
-//                            _updateQuery = string.Concat(_updateQuery, @"
-//INSERT INTO `hr_empbunitdetails`
-//VALUES
-//  (
-//NULL,
-//    @Emp_No,
-//    @BusinessUnitId,
-//    @FromDate,
-//    NULL,
-//    @Comments_EmpDetails,
-//    @CreatedBy,
-//    @Created_Date,
-//    NULL,
-//    NULL
-//  );");
-//                        }
+                    //                    if (tab1DropDownBU.SelectedValue.ToString() != "0")
+                    //                    {
+                    //                        bool IsBURecordExist = Convert.ToInt32(DAL.ExecuteDataTable(con, CommandType.Text, "SELECT EXISTS(SELECT * FROM hr_empbunitdetails WHERE Emp_no = '" + _empNo + "')  AS IsExist ").Rows[0][0]) > 0 ? true : false;
+                    //                        if (!IsBURecordExist)
+                    //                        {
+                    //                            _updateQuery = string.Concat(_updateQuery, @"
+                    //INSERT INTO `hr_empbunitdetails`
+                    //VALUES
+                    //  (
+                    //NULL,
+                    //    @Emp_No,
+                    //    @BusinessUnitId,
+                    //    @FromDate,
+                    //    NULL,
+                    //    @Comments_EmpDetails,
+                    //    @CreatedBy,
+                    //    @Created_Date,
+                    //    NULL,
+                    //    NULL
+                    //  );");
+                    //                        }
 
-//                        else if (IsBURecordExist && EmpBUIDInDB != Convert.ToInt32(tab1DropDownBU.SelectedValue))
-//                        {
-//                            _updateQuery = string.Concat(_updateQuery, @"
-//Update hr_empbunitdetails Set ToDate =Now(),UpdatedBy =@UpdatedBy,Updated_Date=@Updated_Date  Where Emp_no =  @Emp_No AND ToDate IS NULL;
-//INSERT INTO `hr_empbunitdetails`
-//VALUES
-//  (
-//NULL,
-//    @Emp_No,
-//    @BusinessUnitId,
-//    @FromDate,
-//    NULL,
-//    @Comments_EmpDetails,
-//    @CreatedBy,
-//    @Created_Date,
-//    NULL,
-//    NULL
-//  );");
-//                        }
+                    //                        else if (IsBURecordExist && EmpBUIDInDB != Convert.ToInt32(tab1DropDownBU.SelectedValue))
+                    //                        {
+                    //                            _updateQuery = string.Concat(_updateQuery, @"
+                    //Update hr_empbunitdetails Set ToDate =Now(),UpdatedBy =@UpdatedBy,Updated_Date=@Updated_Date  Where Emp_no =  @Emp_No AND ToDate IS NULL;
+                    //INSERT INTO `hr_empbunitdetails`
+                    //VALUES
+                    //  (
+                    //NULL,
+                    //    @Emp_No,
+                    //    @BusinessUnitId,
+                    //    @FromDate,
+                    //    NULL,
+                    //    @Comments_EmpDetails,
+                    //    @CreatedBy,
+                    //    @Created_Date,
+                    //    NULL,
+                    //    NULL
+                    //  );");
+                    //                        }
 
 
-//                    }
+                    //                    }
 
                     //Company
                     if (tab1DropDownpPCompany.SelectedValue.ToString() != "0")
@@ -1075,7 +1170,7 @@ NULL,
                         bool IsHierarchyExist = Convert.ToInt32(DAL.ExecuteDataTable(con, CommandType.Text, "SELECT EXISTS(SELECT * FROM definehierarchy WHERE Emp_no = '" + _empNo + "')  AS IsExist ").Rows[0][0]) > 0 ? true : false;
                         if (IsHierarchyExist)
                         {
-                            _updateQuery = string.Concat(_updateQuery, @"UPDATE definehierarchy Set email = @EMAIL_ADD, Cell = @CELL_CONTACT_1, ReportToEmpNo = @reportTo, ModifiedBy = @UpdatedBy,ModifiedDate = @Updated_Date Where Emp_no =@EMP_NO ;");
+                            _updateQuery = string.Concat(_updateQuery, @"UPDATE definehierarchy Set email = @EMAIL_ADD, Cell = @CELL_CONTACT_1, ReportToEmpNo = @reportTo, ModifiedBy = @UpdatedBy,ModifiedDate = @Updated_Date Where Emp_no =@Old_EMP_NO;");
                         }
                         else
                         {
@@ -1083,8 +1178,6 @@ NULL,
                         }
 
                     }
-
-
 
                     paramaters.Add(new MySqlParameter("@attandanceid", !string.IsNullOrEmpty(tab1txtAttendenceCode.Text.Trim()) ? (object)tab1txtAttendenceCode.Text.Trim() : DBNull.Value));
 
@@ -1583,6 +1676,13 @@ VALUES ");
                 var test = StateHelper.roleDesc;
                 if (!IsPostBack)
                 {
+                    if (Session["UploadSuccessMessage"] != null)
+                    {
+                        lblMessage.Text = Session["UploadSuccessMessage"].ToString();
+                        lblMessage.Visible = true;
+
+                        Session.Remove("UploadSuccessMessage");
+                    }
                     BindCombos();
                     if (StateHelper.QueryCondition != null)
                     {
@@ -1680,17 +1780,17 @@ VALUES ");
 
 
                     /* Payroll Date */
-                    if (Request[tab1TxtPayrollStartDate.UniqueID] != null && Request[tab1TxtPayrollStartDate.UniqueID].Length > 0)
-                    {
-                        tab1TxtPayrollStartDate.Text = Request[tab1TxtPayrollStartDate.UniqueID];
+                    //if (Request[tab1TxtPayrollStartDate.UniqueID] != null && Request[tab1TxtPayrollStartDate.UniqueID].Length > 0)
+                    //{
+                    //    tab1TxtPayrollStartDate.Text = Request[tab1TxtPayrollStartDate.UniqueID];
 
 
-                        if (!string.IsNullOrEmpty(tab1TxtPayrollStartDate.Text))
-                        {
+                    //    if (!string.IsNullOrEmpty(tab1TxtPayrollStartDate.Text))
+                    //    {
 
-                            tab1PayrollDate.SelectedDate = DateTime.Parse(Request[tab1TxtPayrollStartDate.UniqueID], new System.Globalization.CultureInfo("EN-GB"), System.Globalization.DateTimeStyles.AssumeLocal);
-                        }
-                    }
+                    //        tab1PayrollDate.SelectedDate = DateTime.Parse(Request[tab1TxtPayrollStartDate.UniqueID], new System.Globalization.CultureInfo("EN-GB"), System.Globalization.DateTimeStyles.AssumeLocal);
+                    //    }
+                    //}
 
 
 
@@ -1876,20 +1976,20 @@ VALUES ");
             tab1DDLjobMode.DataSource = employeeJobType;
             tab1DDLjobMode.DataBind();
 
-           
-                var divlist = LCS.GetDivision(con, Convert.ToInt32(tab1DropDownpPCompany.SelectedValue.Trim()), true);
-                tab1DropDownDivision.DataTextField = "Name";
-                tab1DropDownDivision.DataValueField = "Divisionid";
-                tab1DropDownDivision.DataSource = divlist.Copy();
-                tab1DropDownDivision.DataBind();
 
-                var BUlist = LCS.GetBussinessUnit(con, true);
-                tab1DropDownBU.DataTextField = "Name";
-                tab1DropDownBU.DataValueField = "BUID";
-                tab1DropDownBU.DataSource = BUlist.Copy();
-                tab1DropDownBU.DataBind();
+            var divlist = LCS.GetDivision(con, Convert.ToInt32(tab1DropDownpPCompany.SelectedValue.Trim()), true);
+            tab1DropDownDivision.DataTextField = "Name";
+            tab1DropDownDivision.DataValueField = "Divisionid";
+            tab1DropDownDivision.DataSource = divlist.Copy();
+            tab1DropDownDivision.DataBind();
 
-            
+            var BUlist = LCS.GetBussinessUnit(con, true);
+            tab1DropDownBU.DataTextField = "Name";
+            tab1DropDownBU.DataValueField = "BUID";
+            tab1DropDownBU.DataSource = BUlist.Copy();
+            tab1DropDownBU.DataBind();
+
+
 
 
         }
@@ -1912,6 +2012,8 @@ VALUES ");
             //    DataTable employeeCompanyData = new DataTable();
 
             _empNo = ViewState["empNo"].ToString();
+
+
             using (var con = DAL.GetConnection())
             {
                 ///#### Set Head Values
@@ -1976,7 +2078,9 @@ Emp_WalletNumber,
 JobTypeId,
 (SELECT `ReportToEmpNo` FROM `definehierarchy` WHERE Emp_no =p.EMP_NO ) AS ReportToEmpNo,
 (SELECT NAME FROM hr_employeepersonaldetail WHERE Emp_no =(SELECT `ReportToEmpNo` FROM `definehierarchy` WHERE Emp_no =p.EMP_NO ) ) AS ReportToEmpName,
-ThirdPartyID
+ThirdPartyID,
+IsExecutive,
+IsTemperory
 FROM
 hr_employeepersonaldetail p  
 WHERE p.EMP_NO=@EMP_NO";
@@ -2047,13 +2151,13 @@ WHERE p.EMP_NO=@EMP_NO";
 
                         tab1DropDownpPcountry.SelectedValue = (employeePersonalData.Rows[0]["P_COUNTRY_CODE"]).ToString();
                         EmpPCountryCodeInDB = Convert.ToInt32(tab1DropDownpPcountry.SelectedValue);
-                        tab1DropDownpPcountry_SelectedIndexChanged(null,EventArgs.Empty);
-                      
+                        tab1DropDownpPcountry_SelectedIndexChanged(null, EventArgs.Empty);
+
                     }
                     if (employeePersonalData.Rows[0]["CompanyID"] != DBNull.Value)
                     {
 
-                        tab1DropDownpPCompany.SelectedValue = employeePersonalData.Rows[0]["CompanyID"].ToString(); 
+                        tab1DropDownpPCompany.SelectedValue = employeePersonalData.Rows[0]["CompanyID"].ToString();
                         EmpPCompanyCodeInDB = Convert.ToInt32(tab1DropDownpPCompany.SelectedValue);
                         tab1DropDownpPCompany_SelectedIndexChanged(null, EventArgs.Empty);
                     }
@@ -2084,7 +2188,7 @@ WHERE p.EMP_NO=@EMP_NO";
                     if (employeePersonalData.Rows[0]["LocationId"] != DBNull.Value)
                     {
 
-                        tab1DropDownLocation.SelectedValue = employeePersonalData.Rows[0]["LocationId"].ToString();           
+                        tab1DropDownLocation.SelectedValue = employeePersonalData.Rows[0]["LocationId"].ToString();
                         tab1DropDownLocation_SelectedIndexChanged(null, EventArgs.Empty);
                         EmpPLocCodeInDB = Convert.ToInt32(tab1DropDownLocation.SelectedValue);
                     }
@@ -2095,7 +2199,7 @@ WHERE p.EMP_NO=@EMP_NO";
                         tab1DropDownDivision.SelectedValue = Convert.ToInt32(employeePersonalData.Rows[0]["DivisionId"]).ToString();
                         EmpDivIDInDB = Convert.ToInt32(tab1DropDownDivision.SelectedValue);
                     }
-                   
+
 
 
                     if (employeePersonalData.Rows[0]["P_PHONE"] != DBNull.Value)
@@ -2241,14 +2345,14 @@ WHERE p.EMP_NO=@EMP_NO";
                         lblkhandan.Text = employeePersonalData.Rows[0]["PASSPORT_NO"].ToString();
                     }
 
-                    if (employeePersonalData.Rows[0]["PAYROLL_START_DATE"] != DBNull.Value)
-                    {
-                        tab1PayrollDate.SelectedDate = Convert.ToDateTime(employeePersonalData.Rows[0]["PAYROLL_START_DATE"]);
-                    }
-                    else
-                    {
-                        tab1PayrollDate.SelectedDate = null;
-                    }
+                    //if (employeePersonalData.Rows[0]["PAYROLL_START_DATE"] != DBNull.Value)
+                    //{
+                    //    tab1PayrollDate.SelectedDate = Convert.ToDateTime(employeePersonalData.Rows[0]["PAYROLL_START_DATE"]);
+                    //}
+                    //else
+                    //{
+                    //    tab1PayrollDate.SelectedDate = null;
+                    //}
                     if (employeePersonalData.Rows[0]["EMPLOYEE_TYPE"] != DBNull.Value)
                     {
                         tab1DropDownEmployeeType.SelectedValue = employeePersonalData.Rows[0]["EMPLOYEE_TYPE"].ToString();
@@ -2294,10 +2398,25 @@ WHERE p.EMP_NO=@EMP_NO";
                     //    ManagerialStatus.SelectedValue = employeePersonalData.Rows[0]["ManagerialStatus"].ToString();
                     //}
 
-                    if (employeePersonalData.Rows[0]["IsConfirmed"] != DBNull.Value)
+                    //if (employeePersonalData.Rows[0]["IsConfirmed"] != DBNull.Value)
+                    //{
+                    //    ddlProbstatus.SelectedValue = (employeePersonalData.Rows[0]["IsConfirmed"]).ToString() == "1" ? "Y" : "N";
+
+                    //}
+                    if (employeePersonalData.Rows[0]["IsConfirmed"] != DBNull.Value &&
+    employeePersonalData.Rows[0]["IsTemperory"] != DBNull.Value)
                     {
-                        ddlProbstatus.SelectedValue = (employeePersonalData.Rows[0]["IsConfirmed"]).ToString() == "1" ? "Y" : "N";
+                        string isConfirmed = employeePersonalData.Rows[0]["IsConfirmed"].ToString();
+                        string isTemporary = employeePersonalData.Rows[0]["IsTemperory"].ToString();
+
+                        if (isConfirmed == "1")
+                            ddlProbstatus.SelectedValue = "Y";
+                        else if (isTemporary == "1")
+                            ddlProbstatus.SelectedValue = "T";
+                        else
+                            ddlProbstatus.SelectedValue = "N";
                     }
+
                     if (employeePersonalData.Rows[0]["ReportToEmpNo"] != DBNull.Value)
                     {
 
@@ -2308,6 +2427,19 @@ WHERE p.EMP_NO=@EMP_NO";
                     if (employeePersonalData.Rows[0]["JobTypeId"] != DBNull.Value)
                     {
                         tab1DDLjobMode.SelectedValue = employeePersonalData.Rows[0]["JobTypeId"].ToString();
+                    }
+                    if (employeePersonalData.Rows[0]["IsExecutive"] != DBNull.Value)
+                    {
+                        string IsExecutive = employeePersonalData.Rows[0]["IsExecutive"].ToString();
+
+                        if (IsExecutive == "1" || IsExecutive == "b'1'")
+                        {
+                            ddlPayrollType.SelectedValue = "b'1'";
+                        }
+                        else
+                        {
+                            ddlPayrollType.SelectedValue = "b'00000000'";
+                        }
                     }
 
 
@@ -2448,7 +2580,7 @@ ORDER BY d.Created_Date DESC LIMIT 1;
                                 EmpDesigIDInDB = tab1DropDowndesignation.SelectedValue.ToString().Trim();
                                 // tab1DropDowndesignation.Enabled = false;
                             }
-                           
+
 
                         }
 
@@ -2555,7 +2687,7 @@ ORDER BY d.Created_Date DESC LIMIT 1;
                     else
                     {
                         tab1BtnSave.Enabled = false;
-                        tab1BtnUpdate.Enabled = false;
+                        tab1BtnUpdate.Enabled = true;
                         tab1BtnDelete.Enabled = false;
                     }
 
@@ -2756,26 +2888,26 @@ ORDER BY d.Created_Date DESC LIMIT 1;
         //        throw new ArgumentException("Appoint Date should be smaller than Retirement Date.");
         //    }
         //}
-        if (!string.IsNullOrEmpty(tab1TxtPayrollStartDate.Text))
-        {
-            if (!string.IsNullOrEmpty(tab1txtLeftDate.Text))
-            {
-                if (tab1PayrollDate.SelectedDate >= tab1LeftDate.SelectedDate)
-                {
-                    tab1TxtPayrollStartDate.Focus();
-                    throw new ArgumentException("PayRoll Date should be smaller than Left Date.");
-                }
+        //if (!string.IsNullOrEmpty(tab1TxtPayrollStartDate.Text))
+        //{
+        //    if (!string.IsNullOrEmpty(tab1txtLeftDate.Text))
+        //    {
+        //        if (tab1PayrollDate.SelectedDate >= tab1LeftDate.SelectedDate)
+        //        {
+        //            tab1TxtPayrollStartDate.Focus();
+        //            throw new ArgumentException("PayRoll Date should be smaller than Left Date.");
+        //        }
 
-                //if (!string.IsNullOrEmpty(tab1TxtRetirementDate.Text))
-                //{
-                //    if (tab1PayrollDate.SelectedDate >= tab1RetirementDate.SelectedDate)
-                //    {
-                //        tab1TxtPayrollStartDate.Focus();
-                //        throw new ArgumentException("PayRoll Date should be smaller than Retirement Date.");
-                //    }
-                //}
-            }
-        }
+        //        //if (!string.IsNullOrEmpty(tab1TxtRetirementDate.Text))
+        //        //{
+        //        //    if (tab1PayrollDate.SelectedDate >= tab1RetirementDate.SelectedDate)
+        //        //    {
+        //        //        tab1TxtPayrollStartDate.Focus();
+        //        //        throw new ArgumentException("PayRoll Date should be smaller than Retirement Date.");
+        //        //    }
+        //        //}
+        //    }
+        //}
     }
     private void ValidatePageForTab1InsertProcedure(MySqlConnection _connection)
     {
@@ -2816,7 +2948,7 @@ ORDER BY d.Created_Date DESC LIMIT 1;
         //        throw new ArgumentException("Department and Posting City is not matched.");
         //    }
         //}
-       // _dataSetResults.Tables.Clear();
+        // _dataSetResults.Tables.Clear();
 
 
 
@@ -2977,7 +3109,7 @@ ORDER BY d.Created_Date DESC LIMIT 1;
         tab1TxtmarkOfId.Text = "";
         tab1TxtPassportNo.Text = "";
 
-        tab1PayrollDate.SelectedDate = null;
+        //tab1PayrollDate.SelectedDate = null;
         tab1DropDownEmployeeType.SelectedIndex = 0;
         tab1TxtComments.Text = "";
         tab1DropDownDepartment.SelectedIndex = 0;
@@ -4839,8 +4971,6 @@ WHERE Emp_no=@Emp_no and DocFlag='ME';DELETE FROM hr_employeemedical WHERE `Emp_
 
                     TabSupDocsImg.Src = string.Format("data:{0};base64,{1}", dt.Rows[0]["Type"].ToString().Trim(), Convert.ToBase64String(LCS.MakeThumbnailFromBytes((byte[])dt.Rows[0]["Doc"], ImageFormat.Jpeg, 100, 100)));
 
-
-
                 }
                 else
                 {
@@ -4905,9 +5035,6 @@ WHERE Emp_no=@Emp_no and DocFlag='ME';DELETE FROM hr_employeemedical WHERE `Emp_
 
             Response.Redirect(redirectPath, false);
             Context.ApplicationInstance.CompleteRequest();
-
-
-
 
         }
         catch (ArgumentException ex)
@@ -5067,7 +5194,7 @@ WHERE Emp_no=@Emp_no and DocFlag='ME';DELETE FROM hr_employeemedical WHERE `Emp_
                 {
                     emp_no = "";
                 }
-                citiesList = LCS.Getterminatedemployeesforreplacement(con, emp_no,tab1DropDownDepartment.SelectedValue.ToString().Trim(), true);
+                citiesList = LCS.Getterminatedemployeesforreplacement(con, emp_no, tab1DropDownDepartment.SelectedValue.ToString().Trim(), true);
                 DAL.RemoveEmptyRow(citiesList);
 
 
@@ -5096,7 +5223,7 @@ WHERE Emp_no=@Emp_no and DocFlag='ME';DELETE FROM hr_employeemedical WHERE `Emp_
                 tab1DropDownreplacement.DataTextField = "Name";
                 tab1DropDownreplacement.DataValueField = "Emp_No";
                 tab1DropDownreplacement.DataSource = citiesList;
-               //tab1DropDownreplacement.SelectedIndex = 0;
+                //tab1DropDownreplacement.SelectedIndex = 0;
 
                 tab1DropDownreplacement.DataBind();
 
@@ -5156,7 +5283,7 @@ WHERE Emp_no=@Emp_no and DocFlag='ME';DELETE FROM hr_employeemedical WHERE `Emp_
                     {
 
                         objModel.RowNumber = row;
-                        objModel.EmpNO = (values[0] == string.Empty) ? null : values[0].ToString().PadLeft(14,'0');
+                        objModel.EmpNO = (values[0] == string.Empty) ? null : values[0].ToString().PadLeft(14, '0');
                         objModel.Comments = (values[1] == string.Empty) ? null : values[1];
 
                         EmpHoldSalryList.Add(objModel);
@@ -5520,7 +5647,7 @@ WHERE Emp_no=@Emp_no and DocFlag='ME';DELETE FROM hr_employeemedical WHERE `Emp_
             DataTable vendorList = new DataTable();
             using (var con = DAL.GetConnection())
             {
-                if (Convert.ToInt32(tab1DropDownEmployeeType.SelectedValue) == 4  || Convert.ToInt32(tab1DropDownEmployeeType.SelectedValue)==2 )
+                if (Convert.ToInt32(tab1DropDownEmployeeType.SelectedValue) == 4 || Convert.ToInt32(tab1DropDownEmployeeType.SelectedValue) == 2)
                 {
                     vendorList = LCS.Get3rdParties(con, true);
 
@@ -5540,17 +5667,556 @@ WHERE Emp_no=@Emp_no and DocFlag='ME';DELETE FROM hr_employeemedical WHERE `Emp_
     {
 
     }
-}
+    protected void ddlPayrollType_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        if (ddlPayrollType.SelectedValue == "b'1'")
+        {
 
-class BulkHoldEmpSalries
-{
-    public int RowNumber { get; set; }
-    public string EmpNO { get; set; }
-    public string Comments { get; set; }
-}
-class BulkBindEmpWalletNo
-{
-    public int RowNumber { get; set; }
-    public string EmpNO { get; set; }
-    public string WalletNo { get; set; }
+            ViewState["IsExecutive"] = true;
+        }
+        else
+        {
+            ViewState["IsExecutive"] = false;
+        }
+        ddlPayrollType.DataBind();
+    }
+
+
+
+
+
+
+
+
+    protected void btnBulkUpload_Click(object sender, EventArgs e)
+    {
+        string glcode = "";
+        if (!bulkEmployeedetailFile.HasFile)
+        {
+            message("Please select an Excel file to upload.", true);
+            return;
+        }
+
+        try
+        {
+            using (var con = DAL.GetConnection())
+            {
+                ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+
+                using (var package = new ExcelPackage(bulkEmployeedetailFile.FileContent))
+                {
+                    if (package.Workbook.Worksheets.Count == 0)
+                        throw new Exception("The uploaded Excel file does not contain any worksheets.");
+
+                    ExcelWorksheet worksheet = package.Workbook.Worksheets.First();
+                    DataTable dt = new DataTable();
+
+                    for (int col = 1; col <= worksheet.Dimension.Columns; col++)
+                        dt.Columns.Add(worksheet.Cells[1, col].Text.Trim());
+
+                    for (int row = 2; row <= worksheet.Dimension.Rows; row++)
+                    {
+                        DataRow dataRow = dt.NewRow();
+                        for (int col = 1; col <= dt.Columns.Count; col++)
+                            dataRow[col - 1] = worksheet.Cells[row, col].Text.Trim();
+                        dt.Rows.Add(dataRow);
+                    }
+
+                    foreach (DataRow row in dt.Rows)
+                    {
+                        try
+                        {
+                            string empCode = row["EmpCode"].ToString().Trim();
+
+                            string IsPermanent = row["IsPermanent"].ToString().Trim().ToUpper();
+                            bool isTempBool = false;
+                            if (IsPermanent == "TEMPORARY")
+                            {
+                                isTempBool = true;
+                            }
+                            if (isTempBool == true)
+                            {
+                                empCode = empCode.PadLeft(14, '0');
+                            }
+
+                            if (isTempBool == false)
+                            {
+
+
+                                if (!string.IsNullOrEmpty(empCode) && empCode.Length < 14)
+                                    empCode = empCode.PadLeft(14, '0');
+                                else if (string.IsNullOrEmpty(empCode))
+                                    empCode = LCS.EmployeeDetailGetID("hr_employeepersonaldetail", "EMP_NO");
+                            }
+                            DateTime AppointedDate = DateTime.Parse(row["AppointDate"].ToString());
+                            DateTime? LeftDate = string.IsNullOrEmpty(row["LeftDate"].ToString()) ? (DateTime?)null : DateTime.Parse(row["LeftDate"].ToString());
+                            DateTime? BirthDate = string.IsNullOrEmpty(row["BirthDate"].ToString()) ? (DateTime?)null : DateTime.Parse(row["BirthDate"].ToString());
+
+                            string appointedDateStr = AppointedDate.ToString("yyyy-MM-dd");
+                            string leftDateStr = LeftDate?.ToString("yyyy-MM-dd") ?? null;
+                            string birthDateStr = BirthDate?.ToString("yyyy-MM-dd") ?? null;
+
+                            // DateTime AppointedDate = DateTime.Parse(row["AppointDate"].ToString());
+                            // DateTime? LeftDate = string.IsNullOrEmpty(row["LeftDate"].ToString()) ? (DateTime?)null : DateTime.Parse(row["LeftDate"].ToString());
+                            string EmpName = row["EmpName"].ToString().Trim();
+                            string FatherName = row["FatherOrHusbandName"].ToString().Trim();
+                            // DateTime BirthDate = DateTime.Parse(row["BirthDate"].ToString());
+                            string Gender = row["Gender"].ToString().Trim();
+                            string Relegion = row["Relegion"].ToString().Trim();
+                            string MaritalStatus = row["MaritalStatus"].ToString().Trim();
+                            string BloodGroup = row["BloodGroup"].ToString().Trim();
+                            string CurrentAddress = row["CurrentAddress"].ToString().Trim();
+                            string EmailAddress = row["PersonalEmailAddress"].ToString().Trim();
+                            string PostingCity = row["PostingCity"].ToString().Trim();
+                            string PermanentAddress1 = row["PermanentAddress1"].ToString().Trim();
+                            string PermanentAddress2 = row["PermanentAddress2"].ToString().Trim();
+                            string CellContact1 = row["CellContact1"].ToString().Trim();
+                            string EContactNo1 = row["EContactNo1"].ToString().Trim();
+                            string EContactNo2 = row["EContactNo2"].ToString().Trim();
+                            string Nationality = row["Nationality"].ToString().Trim();
+                            string CNICNo = row["CNICNo"].ToString().Trim();
+                            string MarkOfID = row["MarkOfID"].ToString().Trim();
+                            string KhandanNo = row["KhandanNo"].ToString().Trim();
+                            string NTNNo = row["NTNNo"].ToString().Trim();
+                            string EOBINo = row["EOBINo"].ToString().Trim();
+                            string ReplaceEmpCodeOrNew = row["ReplaceEmpCodeOrNew"].ToString().Trim();
+                            string Company = row["Company"].ToString().Trim();
+                            string BussinessUnit = row["BusinnessUnit"].ToString().Trim();
+                            string Zone = row["Zone"].ToString().Trim();
+                            string Location = row["Location"].ToString().Trim();
+                            string Division = row["Division"].ToString().Trim();
+                            string Department = row["Department"].ToString().Trim();
+                            string SubDepartment = row["SubDepartment"].ToString().Trim();
+                            string Designation = row["Designation"].ToString().Trim();
+                            string PayrollType = row["PayrollType"].ToString().Trim().ToUpper();
+                            byte Payroll = PayrollType == "EXECUTIVE" ? (byte)1 : (byte)0;
+
+                            string JobMode = row["JobMode"].ToString().Trim();
+                            string EmployementType = row["EmployementType"].ToString().Trim();
+                            string Vendor = row["Vendor"].ToString().Trim();
+                            //string IsPermanent = row["IsPermanent"].ToString().Trim().ToUpper();
+                            string LineMgrEmpCode = row["LineMgrEmpCode"].ToString().Trim();
+                            string GenerateSalary = row["GenerateSalary"].ToString().Trim();
+                            string Comments = row["Comments"].ToString().Trim();
+
+                            string msg = IsPermanent == "Not Approved" ? "N" : IsPermanent == "NOT Applicable" ? "NA" : "Y";
+                            byte isConfirmed = IsPermanent == "PERMENANT" ? (byte)1 : (byte)0;
+
+                            //bool isTempBool = false;
+                            //if (IsPermanent == "TEMPERORY")
+                            //{
+                            //    isTempBool = true;
+                            //}
+
+                            //string IstemperoryRaw = row["Temperory"].ToString().Trim().ToUpper();
+
+
+
+                            object ParentCodeObj = DAL.ExecuteScalar(con, CommandType.Text, "SELECT Pdid FROM hr_parentdepartment p WHERE p.PDName LIKE @ParentDepartment Limit 1", new MySqlParameter("@ParentDepartment", Department));
+                            object subdeptCodeObj = DAL.ExecuteScalar(con, CommandType.Text, "SELECT SDID FROM hr_subdepartment WHERE FullName= @SubDeptName AND ParentID=@ParentDepartment LIMIT 1",
+
+                                new MySqlParameter("@SubDeptName", SubDepartment),
+                                new MySqlParameter("@ParentDepartment", ParentCodeObj)
+                                );
+                            object divcodeobj = DAL.ExecuteScalar(con, CommandType.Text, "SELECT b.`BUID` FROM lcs_setup.`businessunit` b WHERE b.`Name` LIKE @Divisions LIMIT 1", new MySqlParameter("@Divisions", Division));
+                            object desicodeobj = DAL.ExecuteScalar(con, CommandType.Text, "SELECT j.`Code` FROM `hr_jobs` j WHERE j.`FullName` LIKE @Desigination LIMIT 1", new MySqlParameter("@Desigination", Designation));
+                            object jobscodeobj = DAL.ExecuteScalar(con, CommandType.Text, "SELECT hj.`ID` FROM `hr_jobtype` hj WHERE hj.`Name` LIKE @jobs LIMIT 1", new MySqlParameter("@jobs", JobMode));
+                            object cityobj = DAL.ExecuteScalar(con, CommandType.Text, "SELECT c.`Code` FROM `hr_city` c WHERE c.`FullName` LIKE @city limit 1", new MySqlParameter("@city", PostingCity));
+                            object Companyobj = DAL.ExecuteScalar(con, CommandType.Text, "SELECT l.`ID` FROM `lcs_company` l WHERE l.`name` LIKE @company LIMIT 1", new MySqlParameter("@company", Company));
+                            object Employeetypeobj = DAL.ExecuteScalar(con, CommandType.Text, "SELECT t.`Code` FROM `hr_employeetype` t WHERE t.`FullName` LIKE @EmployeeType LIMIT 1", new MySqlParameter("@EmployeeType", EmployementType));
+                            object locationObj = DAL.ExecuteScalar(con, CommandType.Text,
+    @"SELECT loc.LocationID
+FROM `lcs_Setup`.locations loc
+INNER JOIN `lcs_Setup`.citytest city ON loc.CityID = city.CityID AND city.IsActive = 1
+INNER JOIN `lcs_Setup`.zone zone ON zone.ZoneID = city.ZoneID AND zone.IsActive = 1
+INNER JOIN `lcs_Setup`.country coun ON city.CountryID = coun.CountryID AND coun.IsActive = 1
+INNER JOIN `lcs_setup`.`location_type` lt ON lt.ID = loc.LocationTypeID AND lt.IsDeleted = 0
+WHERE loc.LocationTypeID NOT IN (1, 2)
+AND loc.LocationName LIKE @LocationName
+LIMIT 1;", new MySqlParameter("@LocationName", Location));
+
+                            string _empDepartmentDetailCode = LCS.BulkUploadGetID("hr_employeedepartmentdetails", "code");
+                            string _empdesignationCode = LCS.BulkUploadGetID("hr_employeejobdetails", "code");
+                            string DepatmentCode = "";
+                            string DesiginationCode = "";
+                            string LocationCode = "";
+
+                            List<MySqlParameter> parameters = new List<MySqlParameter>
+                        {
+                            new MySqlParameter("@EMP_NO", empCode),
+                            new MySqlParameter("@APPOINT_DATE", appointedDateStr),
+                            new MySqlParameter("@LEFT_DATE", leftDateStr),
+                            new MySqlParameter("@NAME", EmpName),
+                            new MySqlParameter("@F_NAME", FatherName),
+                            new MySqlParameter("@MARITAL_STATUS", MaritalStatus),
+                            new MySqlParameter("@GENDER", Gender),
+                            new MySqlParameter("@P_ADDRESS_1", CurrentAddress),
+                            new MySqlParameter("@P_ADDRESS_2", PermanentAddress1),
+                            new MySqlParameter("@P_COUNTRY_CODE", "001"),
+                            new MySqlParameter("@P_CITY_CODE", cityobj),
+                            new MySqlParameter("@P_PHONE", DBNull.Value),
+                            new MySqlParameter("@T_ADDRESS_1", PermanentAddress1),
+                            new MySqlParameter("@T_ADDRESS_2", PermanentAddress2),
+                            new MySqlParameter("@T_CITY_CODE", DBNull.Value),
+                            new MySqlParameter("@T_COUNTRY_CODE", DBNull.Value),
+                            new MySqlParameter("@T_PHONE", DBNull.Value),
+                            new MySqlParameter("@CELL_CONTACT_1", CellContact1),
+                            new MySqlParameter("@CELL_CONTACT_2", DBNull.Value),
+                            new MySqlParameter("@EMERG_CONTACT_1", EContactNo1),
+                            new MySqlParameter("@EMERG_CONTACT_2", EContactNo2),
+                            new MySqlParameter("@RELIGION", Relegion),
+                            new MySqlParameter("@NATIONALITY", Nationality),
+                            new MySqlParameter("@NIC_NO", CNICNo),
+                            new MySqlParameter("@BLOOD_GRP", BloodGroup),
+                            new MySqlParameter("@NTN_NO", NTNNo),
+                            new MySqlParameter("@EOBI_NO", EOBINo),
+                            new MySqlParameter("@BIRTH_DATE", birthDateStr),
+                            new MySqlParameter("@EMAIL_ADD", EmailAddress),
+                            new MySqlParameter("@EMPLOYEE_TYPE", Employeetypeobj),
+                            new MySqlParameter("@Comments", Comments),
+                            new MySqlParameter("@CreatedBy", StateHelper.userid),
+                            new MySqlParameter("@Created_Date", DateTime.Now),
+                            new MySqlParameter("@UpdatedBy", StateHelper.userid),
+                            new MySqlParameter("@Updated_Date", DateTime.Now),
+                            new MySqlParameter("@glcode", glcode),
+                            new MySqlParameter("@dual_job_approve", "NA"),
+                            new MySqlParameter("@generate_salary", GenerateSalary),
+                            new MySqlParameter("@emp_replace", ReplaceEmpCodeOrNew),
+                            new MySqlParameter("@IsConfirmed", isConfirmed),
+                            new MySqlParameter("@jobMode", jobscodeobj),
+                            new MySqlParameter("@ThirdPartyID", DBNull.Value),
+                             new MySqlParameter("@Is_Executive", Payroll),
+                            new MySqlParameter("@Code", _empDepartmentDetailCode),
+                            new MySqlParameter("@DeptCode", subdeptCodeObj),
+                            new MySqlParameter("@FromDate", appointedDateStr),
+                            new MySqlParameter("@ToDate", DBNull.Value),
+                            new MySqlParameter("@Comments_EmpDetails", DBNull.Value),
+                            new MySqlParameter("@dCode", _empdesignationCode),
+                            new MySqlParameter("@JobCode", desicodeobj),
+                            new MySqlParameter("@Current_Flag", 1),
+                            new MySqlParameter("@locationID", locationObj),
+                            new MySqlParameter("@reportTo", LineMgrEmpCode),
+                            new MySqlParameter("@IsFiler", 0),
+                             new MySqlParameter("@EMP_STATUS","A"),
+                             new MySqlParameter("@Istemperory", isTempBool ? 1 : 0)
+                            // new MySqlParameter("@DesiginationCode",DesiginationCode),
+                             //new MySqlParameter("@LocationCode",LocationCode)
+                               
+                        };
+                            string old_EmployeeNumber = @"Select Emp_No from hr_employeepersonaldetail where Emp_No = @EmpNo limit 1";
+                            List<MySqlParameter> parame = new List<MySqlParameter> {
+
+     new MySqlParameter("@EmpNo",empCode)
+
+       };
+                            object Res = DAL.ExecuteScalar(con, CommandType.Text, old_EmployeeNumber, parame.ToArray());
+
+                            if (Res == null)
+                            {
+                                DAL.ExecuteNonQuery(con, CommandType.Text, @"
+insert INTO `hr_employeepersonaldetail` (`EMP_NO`, `APPOINT_DATE`, `LEFT_DATE`, `NAME`, `F_NAME`, `MARITAL_STATUS`, `GENDER`, `P_ADDRESS_1`, `P_ADDRESS_2`, `P_COUNTRY_CODE`, `P_CITY_CODE`, `P_PHONE`, `T_ADDRESS_1`, `T_ADDRESS_2`, `T_CITY_CODE`, `T_COUNTRY_CODE`, `T_PHONE`, `CELL_CONTACT_1`, `CELL_CONTACT_2`, `EMERG_CONTACT_1`, `EMERG_CONTACT_2`, `RELIGION`, `NATIONALITY`, `NIC_NO`, `BLOOD_GRP`, `NTN_NO`, `EOBI_NO`, `BIRTH_DATE`, `BIRTH_COUNTRY_CODE`, `BIRTH_CITY_CODE`, `EMP_STATUS`, `MOTHER_TONGUE`, `MARRIAGE_DATE`, `RETIREMENT_DATE`, `EMAIL_ADD`, `MARK_OF_ID`, `PASSPORT_NO`, `PAYROLL_START_DATE`, `EMPLOYEE_TYPE`, `Comments`, `CreatedBy`, `Created_Date`, `UpdatedBy`, `Updated_Date`, `photo`, `attandanceid`, `emp_glcode`, `dual_job_approve`, `generate_salary`, `emp_replace`, `Emp_WalletNumber`, `IsConfirmed`, `IsAllowWFH`, `JobTypeId`, `ThirdPartyID`, `IsExecutive`, `IsFiler`, `OtherExtraFixed`, `SalaryAdjustmentExtraFixed`, `TotalFixedGross`, `NewBasicSalary`, `FixGrossSalary`, `BasicSalary`, `IsTemperory`) 
+VALUES
+(
+  @EMP_NO, @APPOINT_DATE, @LEFT_DATE, @NAME, @F_NAME, @MARITAL_STATUS, @GENDER,
+  @P_ADDRESS_1, @P_ADDRESS_2, @P_COUNTRY_CODE, @P_CITY_CODE, @P_PHONE,
+  @T_ADDRESS_1, @T_ADDRESS_2, @T_CITY_CODE, @T_COUNTRY_CODE, @T_PHONE,
+  @CELL_CONTACT_1, @CELL_CONTACT_2, @EMERG_CONTACT_1, @EMERG_CONTACT_2,
+  @RELIGION, @NATIONALITY, @NIC_NO, @BLOOD_GRP, @NTN_NO, @EOBI_NO, @BIRTH_DATE,
+  NULL, NULL, @EMP_STATUS, NULL, NULL, NULL, @EMAIL_ADD, NULL, NULL,
+  NULL, @EMPLOYEE_TYPE, @Comments, @CreatedBy, @Created_Date,
+  @UpdatedBy, @Updated_Date, @photo, @attandanceid, @glcode, @dual_job_approve,
+  @generate_salary, @emp_replace, @Emp_WalletNumber, @IsConfirmed,
+  @IsAllowWFH, @jobMode, @ThirdPartyID, @Is_Executive,@IsFiler ,0.0,
+  0.0, 0.0, 0.0,
+  0.0, 0.0, @Istemperory
+);
+", parameters.ToArray());
+                            }
+                            else
+                            {
+
+                                DAL.ExecuteNonQuery(con, CommandType.Text, @"
+   UPDATE hr_employeepersonaldetail
+SET
+    Appoint_Date = @APPOINT_DATE,
+    Left_Date = @LEFT_DATE,
+    Name = @NAME,
+    F_Name = @F_NAME,
+    Marital_Status = @MARITAL_STATUS,
+    Gender = @GENDER,
+    P_Address_1 = @P_ADDRESS_1,
+    P_Address_2 = @P_ADDRESS_2,
+    P_Country_Code = @P_COUNTRY_CODE,
+    P_City_Code = @P_CITY_CODE,
+    P_Phone = @P_PHONE,
+    T_Address_1 = @T_ADDRESS_1,
+    T_Address_2 = @T_ADDRESS_2,
+    T_City_Code = @T_CITY_CODE,
+    T_Country_Code = @T_COUNTRY_CODE,
+    T_Phone = @T_PHONE,
+    Cell_Contact_1 = @CELL_CONTACT_1,
+    Cell_Contact_2 = @CELL_CONTACT_2,
+    Emerg_Contact_1 = @EMERG_CONTACT_1,
+    Emerg_Contact_2 = @EMERG_CONTACT_2,
+    Religion = @RELIGION,
+    Nationality = @NATIONALITY,
+    NIC_No = @NIC_NO,
+    Blood_Grp = @BLOOD_GRP,
+    NTN_No = @NTN_NO,
+    EOBI_No = @EOBI_NO,
+    Birth_Date = @BIRTH_DATE,
+    Birth_Country_Code = @BIRTH_COUNTRY_CODE,
+    Birth_City_Code = @BIRTH_CITY_CODE,
+    Emp_Status = @EMP_STATUS,
+    Mother_Tongue = @MOTHER_TONGUE,
+    Marriage_Date = @MARRIAGE_DATE,
+    Retirement_Date = @RETIREMENT_DATE,
+    Email_Add = @EMAIL_ADD,
+    Mark_Of_ID = @MARK_OF_ID,
+    Passport_No = @PASSPORT_NO,
+    Payroll_Start_Date = @PAYROLL_START_DATE,
+    Employee_Type = @EMPLOYEE_TYPE,
+    Comments = @Comments,
+    UpdatedBy = @UpdatedBy,
+    Updated_Date = @Updated_Date,
+    Photo = @photo,
+    AttandanceId = @attandanceid,
+    Emp_GlCode = @glcode,
+    Dual_Job_Approve = @dual_job_approve,
+    Generate_Salary = @generate_salary,
+    Emp_Replace = @emp_replace,
+    Emp_WalletNumber = @Emp_WalletNumber,
+    IsConfirmed = @IsConfirmed,
+    IsAllowWFH = @IsAllowWFH,
+    JobTypeId = @jobMode,
+    ThirdPartyID = @ThirdPartyID,
+    IsExecutive = @Is_Executive,
+    IsFiler = @IsFiler,
+    OtherExtraFixed = 0.0,
+    SalaryAdjustmentExtraFixed = 0.0,
+    TotalFixedGross = 0.0,
+    NewBasicSalary = 0.0,
+    FixGrossSalary = 0.0,
+    BasicSalary = 0.0,
+    IsTemperory = @Istemperory
+WHERE
+    Emp_No = @EMP_NO
+
+  ", parameters.ToArray());
+
+                            }
+
+                            string Checking_old_EmployeeNumber = @"Select Emp_No from hr_employeedepartmentdetails where Emp_No = @EmpNo limit 1";
+                            List<MySqlParameter> param = new List<MySqlParameter> {
+
+     new MySqlParameter("@EmpNo",empCode)
+
+       };
+                            object Result1 = DAL.ExecuteScalar(con, CommandType.Text, Checking_old_EmployeeNumber, param.ToArray());
+                            if (Result1 == null)
+                            {
+
+                                DAL.ExecuteNonQuery(con, CommandType.Text, @"
+INSERT INTO hr_employeedepartmentdetails
+(
+  Code, Emp_No, DeptCode, FromDate, ToDate,
+  Comments, CreatedBy, Created_Date, UpdatedBy, Updated_Date
+)
+VALUES
+(
+  @Code, @EMP_NO, @DeptCode, @FromDate, @ToDate,
+  @Comments_EmpDetails, @CreatedBy, @Created_Date, @UpdatedBy, @Updated_Date
+);
+", parameters.ToArray());
+                            }
+                            else
+                            {
+
+                                string FetchingCodeOFDepatment = @"Select Code from hr_employeedepartmentdetails Where Emp_No = @EmpNo order by 1 desc limit 1";
+                                List<MySqlParameter> UpdateParam = new List<MySqlParameter> {
+                                 new MySqlParameter("@EmpNo",empCode),
+
+                                };
+                                DataTable dta = DAL.ExecuteDataTable(con, CommandType.Text, FetchingCodeOFDepatment, UpdateParam.ToArray());
+
+                                if (dta.Rows.Count > 0)
+                                {
+                                    DepatmentCode = dta.Rows[0]["Code"].ToString();
+                                }
+                                parameters.Add(new MySqlParameter("@DepartmentCode", DepatmentCode));
+
+                                DAL.ExecuteNonQuery(con, CommandType.Text, @"
+                          Update hr_employeedepartmentdetails
+                             Set
+                             DeptCode=@DeptCode,
+                             UpdatedBy=@UpdatedBy,
+                             Updated_Date=@Updated_Date
+                              Where Code=@DepartmentCode;
+
+                                   ", parameters.ToArray());
+
+
+                            }
+
+
+                            string Checking_old_EmployeeNumber1 = @"Select Emp_No from hr_employeejobdetails where Emp_No = @EmpNo limit 1";
+                            List<MySqlParameter> paramS = new List<MySqlParameter> {
+
+     new MySqlParameter("@EmpNo",empCode)
+
+       };
+                            object Result2 = DAL.ExecuteScalar(con, CommandType.Text, Checking_old_EmployeeNumber1, paramS.ToArray());
+                            if (Result2 == null)
+                            {
+
+
+                                DAL.ExecuteNonQuery(con, CommandType.Text, @"
+REPLACE INTO `hr_employeejobdetails` (`Code`, `Emp_No`, `JobCode`, `EffectiveFrom`, `EffectiveTo`, `ChangeType`, `Current_Flag`, `Comments`, `CreatedBy`, `Created_Date`, `UpdatedBy`, `Updated_Date`) VALUES
+
+(
+
+  @dCode, @EMP_NO, @JobCode, @FromDate, @ToDate,
+  @JobCode, @Current_Flag, @Comments_EmpDetails, @CreatedBy, @Created_Date, @UpdatedBy, @Updated_Date
+);
+", parameters.ToArray());
+                            }
+                            else
+                            {
+                                string FetchingCodeOFDesigination = @"Select Code from  hr_employeejobdetails Where Emp_No = @EmpNo order by 1 desc limit 1";
+                                List<MySqlParameter> UpdateParam = new List<MySqlParameter> {
+                                 new MySqlParameter("@EmpNo",empCode),
+
+                                };
+                                DataTable dta = DAL.ExecuteDataTable(con, CommandType.Text, FetchingCodeOFDesigination, UpdateParam.ToArray());
+
+                                if (dta.Rows.Count > 0)
+                                {
+                                    DesiginationCode = dta.Rows[0]["Code"].ToString();
+                                }
+                                parameters.Add(new MySqlParameter("@DesiginationCode", DesiginationCode));
+
+                                DAL.ExecuteNonQuery(con, CommandType.Text, @"
+                          Update  hr_employeejobdetails
+                             Set 
+                             JobCode=@JobCode,
+                             ChangeType= @JobCode,
+                             Comments=@Comments_EmpDetails,
+                             UpdatedBy=@UpdatedBy,
+                             Updated_Date=@Updated_Date
+                             Where Code=@DesiginationCode;
+
+                                   ", parameters.ToArray());
+
+
+
+                            }
+
+                            string Checking_old_EmployeeNumber2 = @"Select Emp_No from hr_employeelocationdetails where Emp_No = @EmpNo limit 1";
+                            List<MySqlParameter> paramser = new List<MySqlParameter> {
+
+     new MySqlParameter("@EmpNo",empCode)
+
+       };
+                            object Result3 = DAL.ExecuteScalar(con, CommandType.Text, Checking_old_EmployeeNumber2, paramser.ToArray());
+
+                            if (Result3 == null)
+                            {
+
+                                DAL.ExecuteNonQuery(con, CommandType.Text, @"
+
+Insert INTO `hr_employeelocationdetails` (`Code`, `Emp_No`, `LocationId`, `FromDate`, 
+`ToDate`, `Comments`,
+`CreatedBy`, `Created_Date`, `UpdatedBy`, `Updated_Date`) VALUES
+(
+  NULL, @EMP_NO, @locationID, @FromDate, NULL,
+  @Comments_EmpDetails, @CreatedBy, @Created_Date, NULL, NULL
+);
+", parameters.ToArray());
+                            }
+                            else
+                            {
+                                string FetchinLocationCode = @"Select Code from  hr_employeelocationdetails Where Emp_No = @EmpNo order by 1 desc limit 1";
+                                List<MySqlParameter> UpdateParam = new List<MySqlParameter> {
+                                 new MySqlParameter("@EmpNo",empCode),
+
+                                };
+                                DataTable dta = DAL.ExecuteDataTable(con, CommandType.Text, FetchinLocationCode, UpdateParam.ToArray());
+
+                                if (dta.Rows.Count > 0)
+                                {
+                                    LocationCode = dta.Rows[0]["Code"].ToString();
+                                }
+                                parameters.Add(new MySqlParameter("@LocationCode", LocationCode));
+
+                                DAL.ExecuteNonQuery(con, CommandType.Text, @"
+                          Update  hr_employeelocationdetails
+                             Set 
+                             
+                             LocationId=@locationID,
+                             UpdatedBy=@UpdatedBy,
+                             Updated_Date=@Updated_Date
+                             Where Code=@LocationCode;
+
+                                   ", parameters.ToArray());
+
+                            }
+
+
+
+
+
+
+                            DAL.ExecuteNonQuery(con, CommandType.Text, @"
+Replace INTO definehierarchy
+(
+  Emp_no, email, Cell, ReportToEmpNo, CreatedBy, CreatedDate
+)
+VALUES
+(
+  @EMP_NO, @EMAIL_ADD, @CELL_CONTACT_1, @reportTo, @CreatedBy, @Created_Date
+);
+", parameters.ToArray());
+                        }
+
+
+
+
+
+
+                        catch (Exception ex)
+                        {
+                            ErrorLogger.LogError(ex);
+                            message("Bulk upload failed: " + ex.Message, true);
+                        }
+                    }
+                }
+
+                Session["UploadSuccessMessage"] = "Bulk upload completed successfully.";
+                Response.Redirect(Request.RawUrl);
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorLogger.LogError(ex);
+            message("Bulk upload failed: " + ex.Message, true);
+        }
+    }
+
+
+
+
+
+
+    class BulkHoldEmpSalries
+    {
+        public int RowNumber { get; set; }
+        public string EmpNO { get; set; }
+        public string Comments { get; set; }
+    }
+    class BulkBindEmpWalletNo
+    {
+        public int RowNumber { get; set; }
+        public string EmpNO { get; set; }
+        public string WalletNo { get; set; }
+    }
 }

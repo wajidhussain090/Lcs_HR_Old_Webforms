@@ -21,7 +21,7 @@ public partial class salary_vouchers : Page
     {
         Label title = (Label)Master.FindControl("_pageTitle");
         title.Text = "Salary Vouchers Generation";
-        DataRow dr = LCS.checkrights("003", "003", "007");page_id = "003003007";
+        DataRow dr = LCS.checkrights("003", "003", "007"); page_id = "003003007";
         if (dr != null)
         {
             StateHelper.Insert = dr[0].ToString();
@@ -77,6 +77,7 @@ public partial class salary_vouchers : Page
     protected void Page_Load(object sender, EventArgs e)
     {
 
+
         if (Session["userid"] != null && LCS.checkappsession(Session["userid"].ToString()))
         {
             pnlmessage.Visible = false;
@@ -86,17 +87,22 @@ public partial class salary_vouchers : Page
                 {
                     if (StateHelper.QueryCondition != null)
                     {
+                        getZone();
                         LCS.BindYearDropDown(ddlYear);
                         LCS.BindMonthDropDown(ddlMonth, StateHelper.workingdate.Month);
-                        //Editmode.Value = "1";
+                        bindCombo(dropDownCity);
+                        dropDownCity.SelectedValue = "ALL"; // optional: set default
+                                                            // dropDownCity_SelectedIndexChanged1(null, null);
+                                                            //Editmode.Value = "1";
                     }
                     else
                     {
                         LCS.BindYearDropDown(ddlYear);
                         LCS.BindMonthDropDown(ddlMonth, StateHelper.workingdate.Month);
-                        bindCombo(ddlcity);
+                        bindCombo(dropDownCity);
+                        getZone();
                         //   Editmode.Value = "0";
-                        reset();
+
                     }
                 }
                 buttonscheck();
@@ -104,7 +110,7 @@ public partial class salary_vouchers : Page
             }
             catch (ArgumentException ex)
             {
-                
+
                 message(ex.Message, true);
             }
             catch (MySqlException ex)
@@ -122,7 +128,7 @@ public partial class salary_vouchers : Page
         {
             string redirectPath = LCS.GetRedirectUrl("~/login.aspx", Request);
             Session.Abandon();
-            Response.Redirect(redirectPath,true);
+            Response.Redirect(redirectPath, true);
             Context.ApplicationInstance.CompleteRequest();
         }
 
@@ -130,15 +136,17 @@ public partial class salary_vouchers : Page
 
     }
 
-    protected void reset()
-    {
-
-    }
+    //protected void reset(object sender, EventArgs e)
+    //{
+    //    Session["doReset"] = "1"; // set flag
+    //Response.Redirect(Request.RawUrl); 
+    //}
     protected void btnreset_Click(object sender, EventArgs e)
     {
-        StateHelper.QueryCondition = null;
-        Response.Redirect(Request.RawUrl, false);
-        Context.ApplicationInstance.CompleteRequest();
+        //StateHelper.QueryCondition = null;
+        //Response.Redirect(Request.RawUrl, false);
+        //Context.ApplicationInstance.CompleteRequest();
+        Response.Redirect(Request.RawUrl);
     }
     private void InsertCompleteData(DataTable dtonline, DataSet mainDataSet)
     {
@@ -164,7 +172,7 @@ public partial class salary_vouchers : Page
         _mainDataRow["VOUCHER_DATE"] = workingDataLocal;
         _mainDataRow["CHEQUE_NO"] = DBNull.Value;
         _mainDataRow["CHEQUE_DATE"] = DBNull.Value;
-        _mainDataRow["PARTICULARS"] = "Salaries Voucher of " + ddlMonth.SelectedValue + " " + ddlYear.SelectedValue + ", " + ddlcity.SelectedItem.Text;
+        _mainDataRow["PARTICULARS"] = "Salaries Voucher of " + ddlMonth.SelectedValue + " " + ddlYear.SelectedValue + ", " + dropDownCity.SelectedItem.Text;
         _mainDataRow["CASH"] = "C";
         _mainDataRow["HOLD"] = "N";
         _mainDataRow["LOC_CODE"] = city;
@@ -396,214 +404,271 @@ public partial class salary_vouchers : Page
         }
 
     }
+    //protected void btnsave_Click(object sender, EventArgs e)
+    //{
+    //    MySqlTransaction _transaction = null;
+
+    //    string qry = "";
+    //    string headFile = "";
+    //    string detailFile = "";
+    //    string leg_headFile = "";
+    //    string leg_detailFile = "";
+    //    try
+    //    {
+    //        DataTable dt = new DataTable();
+
+    //        using (var con = DAL.GetConnection())
+    //        {
+    //            qry = @"SELECT he.EMP_NO,he.NAME FROM hr_employeepersonaldetail he WHERE he.P_CITY_CODE='" + dropDownCity.SelectedValue + "' AND (he.emp_glcode IS NULL OR LENGTH(he.emp_glcode)=0)";
+    //            dt = DAL.ExecuteDataTable(con, CommandType.Text, qry);
+    //            if (dt != null && dt.Rows.Count > 0)
+    //            {
+    //                throw new ArgumentException(dt.Rows[0][0].ToString() + " - " + dt.Rows[0][1].ToString() + "has not GLCode");
+    //            }
+
+
+    //            qry = @"SELECT hsh.Emp_No,he.NAME,hsh.NetPay,hsh.CashPayment,IFNULL(he1.Current_Flag,'C') recby,he.emp_glcode FROM hr_salaryprocessed_hdr hsh INNER JOIN hr_employeepersonaldetail he ON hsh.Emp_No = he.EMP_NO
+    //                      INNER JOIN hr_employeesalarydetails he1 ON hsh.EMP_NO = he1.Emp_No  
+    //                     WHERE hsh.Year=@year AND hsh.Month=@month AND he.P_CITY_CODE=@city AND he.emp_glcode IS NOT NULL";
+    //            List<MySqlParameter> _params = new List<MySqlParameter>() { 
+    //                new MySqlParameter("@month",ddlMonth.SelectedValue),
+    //                new MySqlParameter("@city",dropDownCity.SelectedValue),
+    //                new MySqlParameter("@year",ddlYear.SelectedValue)};
+    //            dt = DAL.ExecuteDataTable(con, CommandType.Text, qry, _params.ToArray());
+
+    //            if (dt != null)
+    //            {
+    //                if (dt.Rows.Count <= 0)
+    //                {
+    //                    throw new ArgumentException("No Data Found");
+    //                }
+    //            }
+    //            // _params.Clear();
+    //            qry = "SELECT bank_glcode FROM hr_salarybanks WHERE city_id=@city limit 1";
+    //            // _params.Add(new MySqlParameter("@city", ddlcity.SelectedValue));
+    //            DataTable dt2 = DAL.ExecuteDataTable(con, CommandType.Text, qry, _params.ToArray());
+
+    //            if (dt2 != null)
+    //            {
+    //                if (dt2.Rows.Count <= 0)
+    //                {
+    //                    throw new ArgumentException("Bank GL CODE not found for selected City");
+    //                }
+    //                else
+    //                {
+    //                    bankglcode = dt2.Rows[0][0].ToString();
+    //                }
+    //            }
+
+    //        }
+
+
+    //        // Start Insert Data
+    //        using (var con = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["Financial"].ConnectionString))
+    //        {
+    //            var result = DAL.ExecuteScalar(con, CommandType.Text, "SELECT VoucherID FROM gl_voucher_type where Description like 'pay%'");
+    //            if (result != null)
+    //            {
+    //                vouchertype = result.ToString();
+    //            }
+    //            else
+    //            {
+    //                throw new ArgumentException("Voucher type not found");
+    //            }
+
+    //            result = DAL.ExecuteScalar(con, CommandType.Text, "SELECT gl.LOC_CODE FROM gl_location gl WHERE gl.DESCR LIKE '%" + dropDownCity.SelectedItem.Text + "%' LIMIT 1");
+    //            if (result != null)
+    //            {
+    //                city = result.ToString();
+    //            }
+    //            else
+    //            {
+    //                throw new ArgumentException("City not found in GL system");
+    //            }
+    //            var year = StateHelper.workingdate.Year;
+    //            var month = StateHelper.workingdate.Month.ToString("00");
+    //            _voucherID = LCS.GetID("gl_voucher", "VOUCHER_NO", "left(Voucher_no,6) = '" + year + month + "' ", con).Substring(6, 6);
+    //            _voucherID = year + month + _voucherID;
+
+    //            DataSet mainDataSet = LCS.GetDataTableSchema(con, "gl_voucher", "gl_voucher_det", "gl_ledger", "gl_ledger_det");
+
+    //            InsertCompleteData(dt, mainDataSet);
+    //            copytoledger(mainDataSet);
+    //            //stopWatch.Stop();
+    //            //var elapsedSeconds = stopWatch.ElapsedMilliseconds / 1000;
+    //            //messeg += "Total Seconds for DataTable Creation : " + elapsedSeconds + " Seconds";
+    //            //stopWatch.Restart();
+    //            _transaction = con.BeginTransaction();
+
+    //            qry = @"DELETE d FROM gl_voucher_det d INNER JOIN gl_voucher v ON d.voucher_no = v.voucher_no AND d.voucher_type=v.voucher_type WHERE v.LOC_CODE='" + city + "' AND v.support = '" + ddlMonth.SelectedValue + ddlYear.SelectedValue + "' AND v.VOUCHER_TYPE='" + vouchertype + "' AND TAX='MSV';DELETE FROM gl_voucher where LOC_CODE='" + city + "' AND voucher_type='" + vouchertype + "' AND support='" + ddlMonth.SelectedValue + ddlYear.SelectedValue + "' AND TAX='MSV';";
+    //            qry = qry + @"DELETE d FROM gl_ledger_det d INNER JOIN gl_ledger v ON d.voucher_no = v.voucher_no AND d.voucher_type=v.voucher_type WHERE v.LOC_CODE='" + city + "' AND v.support = '" + ddlMonth.SelectedValue + ddlYear.SelectedValue + "' AND v.VOUCHER_TYPE='" + vouchertype + "' AND TAX='MSV';DELETE FROM gl_ledger where LOC_CODE='" + city + "' AND voucher_type='" + vouchertype + "' AND support='" + ddlMonth.SelectedValue + ddlYear.SelectedValue + "' AND TAX='MSV'";
+    //            var rslt = DAL.ExecuteNonQuery(con, CommandType.Text, qry);
+
+
+
+    //            headFile = mainDataSet.Tables["gl_voucher"].ConvertDtToCsv();
+    //            detailFile = mainDataSet.Tables["gl_voucher_det"].ConvertDtToCsv();
+
+
+    //            MySqlBulkLoader bcp1 = new MySqlBulkLoader(con);
+
+    //            bcp1.TableName = "gl_voucher";
+    //            bcp1.FieldTerminator = "\t";
+    //            bcp1.LineTerminator = "\n";
+    //            bcp1.FileName = headFile;
+    //            bcp1.NumberOfLinesToSkip = 0;
+    //            bcp1.Load();
+
+    //            //elapsedSeconds = stopWatch.ElapsedMilliseconds / 1000;
+    //            //messeg += "\nTotal Seconds for Inserting (" + (mainDataSet.Tables["gl_voucher"].Rows.Count + mainDataSet.Tables["gl_voucher_det"].Rows.Count) + "): " + elapsedSeconds + " Seconds";
+    //            //message(messeg, false);
+
+    //            bcp1.TableName = "gl_voucher_det";
+    //            bcp1.FieldTerminator = "\t";
+    //            bcp1.LineTerminator = "\n";
+    //            bcp1.FileName = detailFile;
+    //            bcp1.NumberOfLinesToSkip = 0;
+    //            bcp1.Load();
+
+    //            leg_headFile = mainDataSet.Tables["gl_ledger"].ConvertDtToCsv();
+    //            leg_detailFile = mainDataSet.Tables["gl_ledger_det"].ConvertDtToCsv();
+
+    //            bcp1.TableName = "gl_ledger";
+    //            bcp1.FieldTerminator = "\t";
+    //            bcp1.LineTerminator = "\n";
+    //            bcp1.FileName = leg_headFile;
+    //            bcp1.NumberOfLinesToSkip = 0;
+    //            bcp1.Load();
+
+    //            bcp1.TableName = "gl_ledger_det";
+    //            bcp1.FieldTerminator = "\t";
+    //            bcp1.LineTerminator = "\n";
+    //            bcp1.FileName = leg_detailFile;
+    //            bcp1.NumberOfLinesToSkip = 0;
+    //            bcp1.Load();
+    //            _transaction.Commit();
+
+    //            message(mainDataSet.Tables[0].Rows.Count + " Vouchers Generated Successfully", false);
+    //        }
+    //    }
+    //    catch (ArgumentException ex)
+    //    {
+    //        try
+    //        {
+
+    //            if(_transaction != null)
+    //                if(_transaction.Connection != null)
+    //                    if(_transaction.Connection.State == ConnectionState.Open)
+    //            _transaction.Rollback();
+
+    //        }
+    //        catch (Exception exx)
+    //        {
+
+    //            ErrorLogger.LogError(exx);
+    //            message("Error in Inserting Data.", true);
+    //        }
+
+    //        message(ex.Message, true);
+    //    }
+    //    catch (Exception ex)
+    //    {
+    //        try
+    //        {
+
+    //            if(_transaction != null)
+    //                if(_transaction.Connection != null)
+    //                    if(_transaction.Connection.State == ConnectionState.Open)
+    //            _transaction.Rollback();
+
+    //        }
+    //        catch (Exception exx)
+    //        {
+
+    //            ErrorLogger.LogError(exx);
+    //            message("Error in Inserting Data.", true);
+    //        }
+
+    //        ErrorLogger.LogError(ex);
+    //        message("Error in Inserting Data.", true);
+    //    }
+
+    //    finally
+    //    {
+
+    //        try
+    //        {
+    //            File.Delete(headFile);
+    //            File.Delete(detailFile);
+    //            File.Delete(leg_headFile);
+    //            File.Delete(leg_detailFile);
+    //        }
+    //        catch (Exception ex)
+    //        {
+    //            ErrorLogger.LogError(ex);
+    //            //DoNoThing
+    //        }
+
+    //    }
+
+    //}
+
+
     protected void btnsave_Click(object sender, EventArgs e)
     {
-        MySqlTransaction _transaction = null;
-
-        string qry = "";
-        string headFile = "";
-        string detailFile = "";
-        string leg_headFile = "";
-        string leg_detailFile = "";
         try
         {
-            DataTable dt = new DataTable();
+            var selectedEmpNos = cblemps.Items.Cast<ListItem>()
+                                    .Where(li => li.Selected)
+                                    .Select(li => li.Value)
+                                    .ToList();
+
+            if (selectedEmpNos == null || selectedEmpNos.Count == 0)
+            {
+                message("Please select at least one employee.", true);
+                return;
+            }
 
             using (var con = DAL.GetConnection())
             {
-                qry = @"SELECT he.EMP_NO,he.NAME FROM hr_employeepersonaldetail he WHERE he.P_CITY_CODE='" + ddlcity.SelectedValue + "' AND (he.emp_glcode IS NULL OR LENGTH(he.emp_glcode)=0)";
-                dt = DAL.ExecuteDataTable(con, CommandType.Text, qry);
-                if (dt != null && dt.Rows.Count > 0)
+
+                foreach (var empNo in selectedEmpNos)
                 {
-                    throw new ArgumentException(dt.Rows[0][0].ToString() + " - " + dt.Rows[0][1].ToString() + "has not GLCode");
-                }
+                    // 🔍 Now run your SELECT query
+                    string month = ddlMonth.SelectedValue;
+                    string year = ddlYear.SelectedValue;
 
+                    string selectQuery = $@"
+        Update from 
+        FROM finance_vouchersubsidary 
+        WHERE vouchernumber LIKE 'JV%' 
+          AND narration LIKE '%for {month} {year}%' 
+          AND payeeid = {empNo}
+          AND isdeleted = 0";
+                    Console.WriteLine(selectQuery);
 
-                qry = @"SELECT hsh.Emp_No,he.NAME,hsh.NetPay,hsh.CashPayment,IFNULL(he1.Current_Flag,'C') recby,he.emp_glcode FROM hr_salaryprocessed_hdr hsh INNER JOIN hr_employeepersonaldetail he ON hsh.Emp_No = he.EMP_NO
-                          INNER JOIN hr_employeesalarydetails he1 ON hsh.EMP_NO = he1.Emp_No  
-                         WHERE hsh.Year=@year AND hsh.Month=@month AND he.P_CITY_CODE=@city AND he.emp_glcode IS NOT NULL";
-                List<MySqlParameter> _params = new List<MySqlParameter>() { 
-                    new MySqlParameter("@month",ddlMonth.SelectedValue),
-                    new MySqlParameter("@city",ddlcity.SelectedValue),
-                    new MySqlParameter("@year",ddlYear.SelectedValue)};
-                dt = DAL.ExecuteDataTable(con, CommandType.Text, qry, _params.ToArray());
-
-                if (dt != null)
-                {
-                    if (dt.Rows.Count <= 0)
+                    using (var cmd = new MySqlCommand("lcs_finance.CreateNewJV_Test", con))
                     {
-                        throw new ArgumentException("No Data Found");
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.Parameters.AddWithValue("@empno", Convert.ToInt32(empNo));
+                        cmd.ExecuteNonQuery();
                     }
                 }
-                // _params.Clear();
-                qry = "SELECT bank_glcode FROM hr_salarybanks WHERE city_id=@city limit 1";
-                // _params.Add(new MySqlParameter("@city", ddlcity.SelectedValue));
-                DataTable dt2 = DAL.ExecuteDataTable(con, CommandType.Text, qry, _params.ToArray());
-
-                if (dt2 != null)
-                {
-                    if (dt2.Rows.Count <= 0)
-                    {
-                        throw new ArgumentException("Bank GL CODE not found for selected City");
-                    }
-                    else
-                    {
-                        bankglcode = dt2.Rows[0][0].ToString();
-                    }
-                }
-
             }
 
-
-            // Start Insert Data
-            using (var con = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["Financial"].ConnectionString))
-            {
-                var result = DAL.ExecuteScalar(con, CommandType.Text, "SELECT VoucherID FROM gl_voucher_type where Description like 'pay%'");
-                if (result != null)
-                {
-                    vouchertype = result.ToString();
-                }
-                else
-                {
-                    throw new ArgumentException("Voucher type not found");
-                }
-
-                result = DAL.ExecuteScalar(con, CommandType.Text, "SELECT gl.LOC_CODE FROM gl_location gl WHERE gl.DESCR LIKE '%" + ddlcity.SelectedItem.Text + "%' LIMIT 1");
-                if (result != null)
-                {
-                    city = result.ToString();
-                }
-                else
-                {
-                    throw new ArgumentException("City not found in GL system");
-                }
-                var year = StateHelper.workingdate.Year;
-                var month = StateHelper.workingdate.Month.ToString("00");
-                _voucherID = LCS.GetID("gl_voucher", "VOUCHER_NO", "left(Voucher_no,6) = '" + year + month + "' ", con).Substring(6, 6);
-                _voucherID = year + month + _voucherID;
-
-                DataSet mainDataSet = LCS.GetDataTableSchema(con, "gl_voucher", "gl_voucher_det", "gl_ledger", "gl_ledger_det");
-
-                InsertCompleteData(dt, mainDataSet);
-                copytoledger(mainDataSet);
-                //stopWatch.Stop();
-                //var elapsedSeconds = stopWatch.ElapsedMilliseconds / 1000;
-                //messeg += "Total Seconds for DataTable Creation : " + elapsedSeconds + " Seconds";
-                //stopWatch.Restart();
-                _transaction = con.BeginTransaction();
-
-                qry = @"DELETE d FROM gl_voucher_det d INNER JOIN gl_voucher v ON d.voucher_no = v.voucher_no AND d.voucher_type=v.voucher_type WHERE v.LOC_CODE='" + city + "' AND v.support = '" + ddlMonth.SelectedValue + ddlYear.SelectedValue + "' AND v.VOUCHER_TYPE='" + vouchertype + "' AND TAX='MSV';DELETE FROM gl_voucher where LOC_CODE='" + city + "' AND voucher_type='" + vouchertype + "' AND support='" + ddlMonth.SelectedValue + ddlYear.SelectedValue + "' AND TAX='MSV';";
-                qry = qry + @"DELETE d FROM gl_ledger_det d INNER JOIN gl_ledger v ON d.voucher_no = v.voucher_no AND d.voucher_type=v.voucher_type WHERE v.LOC_CODE='" + city + "' AND v.support = '" + ddlMonth.SelectedValue + ddlYear.SelectedValue + "' AND v.VOUCHER_TYPE='" + vouchertype + "' AND TAX='MSV';DELETE FROM gl_ledger where LOC_CODE='" + city + "' AND voucher_type='" + vouchertype + "' AND support='" + ddlMonth.SelectedValue + ddlYear.SelectedValue + "' AND TAX='MSV'";
-                var rslt = DAL.ExecuteNonQuery(con, CommandType.Text, qry);
-
-
-
-                headFile = mainDataSet.Tables["gl_voucher"].ConvertDtToCsv();
-                detailFile = mainDataSet.Tables["gl_voucher_det"].ConvertDtToCsv();
-
-
-                MySqlBulkLoader bcp1 = new MySqlBulkLoader(con);
-
-                bcp1.TableName = "gl_voucher";
-                bcp1.FieldTerminator = "\t";
-                bcp1.LineTerminator = "\n";
-                bcp1.FileName = headFile;
-                bcp1.NumberOfLinesToSkip = 0;
-                bcp1.Load();
-
-                //elapsedSeconds = stopWatch.ElapsedMilliseconds / 1000;
-                //messeg += "\nTotal Seconds for Inserting (" + (mainDataSet.Tables["gl_voucher"].Rows.Count + mainDataSet.Tables["gl_voucher_det"].Rows.Count) + "): " + elapsedSeconds + " Seconds";
-                //message(messeg, false);
-
-                bcp1.TableName = "gl_voucher_det";
-                bcp1.FieldTerminator = "\t";
-                bcp1.LineTerminator = "\n";
-                bcp1.FileName = detailFile;
-                bcp1.NumberOfLinesToSkip = 0;
-                bcp1.Load();
-
-                leg_headFile = mainDataSet.Tables["gl_ledger"].ConvertDtToCsv();
-                leg_detailFile = mainDataSet.Tables["gl_ledger_det"].ConvertDtToCsv();
-
-                bcp1.TableName = "gl_ledger";
-                bcp1.FieldTerminator = "\t";
-                bcp1.LineTerminator = "\n";
-                bcp1.FileName = leg_headFile;
-                bcp1.NumberOfLinesToSkip = 0;
-                bcp1.Load();
-
-                bcp1.TableName = "gl_ledger_det";
-                bcp1.FieldTerminator = "\t";
-                bcp1.LineTerminator = "\n";
-                bcp1.FileName = leg_detailFile;
-                bcp1.NumberOfLinesToSkip = 0;
-                bcp1.Load();
-                _transaction.Commit();
-
-                message(mainDataSet.Tables[0].Rows.Count + " Vouchers Generated Successfully", false);
-            }
-        }
-        catch (ArgumentException ex)
-        {
-            try
-            {
-
-                if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                _transaction.Rollback();
-
-            }
-            catch (Exception exx)
-            {
-
-                ErrorLogger.LogError(exx);
-                message("Error in Inserting Data.", true);
-            }
-            
-            message(ex.Message, true);
+            message("Journal Vouchers created successfully for selected employees.", false);
         }
         catch (Exception ex)
         {
-            try
-            {
-
-                if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                _transaction.Rollback();
-
-            }
-            catch (Exception exx)
-            {
-
-                ErrorLogger.LogError(exx);
-                message("Error in Inserting Data.", true);
-            }
-
             ErrorLogger.LogError(ex);
-            message("Error in Inserting Data.", true);
+            message($"An error occurred while creating Journal Vouchers.", true);
         }
-
-        finally
-        {
-
-            try
-            {
-                File.Delete(headFile);
-                File.Delete(detailFile);
-                File.Delete(leg_headFile);
-                File.Delete(leg_detailFile);
-            }
-            catch (Exception ex)
-            {
-                ErrorLogger.LogError(ex);
-                //DoNoThing
-            }
-
-        }
-
     }
+
+
+
+
+
     protected void ddlYear_SelectedIndexChanged(object sender, EventArgs e)
     {
         if (int.Parse(ddlYear.SelectedValue.Trim()) < StateHelper.workingdate.Year)
@@ -615,11 +680,407 @@ public partial class salary_vouchers : Page
             LCS.BindMonthDropDown(ddlMonth, StateHelper.workingdate.Month);
         }
     }
+
+    protected void ddlZone_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        getCity();
+    }
+    //protected void getCity()
+    //{
+    //    using (var con = DAL.GetConnection())
+    //    {
+    //        DataTable dt = DAL.ExecuteDataTable(con, CommandType.Text, string.Format(@"SELECT Code, FullName  FROM hr_city c
+    //                    INNER JOIN `lcs_user_location` ul ON ul.`city_code`=c.`Code`
+    //                   where `RZoneCode`  =  {0} AND ul.`userid` = '{1}' ;", ddlZone.SelectedValue, StateHelper.userid));
+    //        DataRow row = dt.NewRow();
+    //        row[1] = "Please Select";
+    //        row[0] = "0";
+    //        dt.Rows.InsertAt(row, 0);
+    //        dropDownCity.DataTextField = "FullName";
+    //        dropDownCity.DataValueField = "Code";
+    //        dropDownCity.DataSource = dt;
+    //        dropDownCity.DataBind();
+    //    }
+    //}
+
+
+    protected void getCity()
+    {
+        using (var con = DAL.GetConnection())
+        {
+            DataTable dt = DAL.ExecuteDataTable(con, CommandType.Text, string.Format(@"
+            SELECT Code, FullName  
+            FROM hr_city c
+            INNER JOIN lcs_user_location ul ON ul.city_code = c.Code
+            WHERE RZoneCode = {0} AND ul.userid = '{1}';", ddlZone.SelectedValue, StateHelper.userid));
+
+            // Add "All City"
+            DataRow allRow = dt.NewRow();
+            allRow["Code"] = "ALL";
+            allRow["FullName"] = "All City";
+            dt.Rows.InsertAt(allRow, 0);
+
+            // Add "Please Select"
+            DataRow row = dt.NewRow();
+            row["Code"] = "0";
+            row["FullName"] = "Please Select";
+            dt.Rows.InsertAt(row, 0);
+
+            dropDownCity.DataTextField = "FullName";
+            dropDownCity.DataValueField = "Code";
+            dropDownCity.DataSource = dt;
+            dropDownCity.DataBind();
+        }
+    }
+
+
+
+    protected void getZone()
+    {
+        using (var con = DAL.GetConnection())
+        {
+            DataTable dt = DAL.ExecuteDataTable(con, CommandType.Text, string.Format(@"SELECT CODE, FullName  FROM `hr_regionalzones` WHERE CODE IN (SELECT `RZoneCode` FROM `hr_city` WHERE CODE IN  ({0}))", StateHelper.usercities));
+            DataRow row = dt.NewRow();
+            row[1] = "Please Select";
+            row[0] = "00";
+            dt.Rows.InsertAt(row, 0);
+            ddlZone.DataTextField = "FullName";
+            ddlZone.DataValueField = "CODE";
+            ddlZone.DataSource = dt;
+            ddlZone.DataBind();
+        }
+    }
+
+
+    protected void dropDownCity_SelectedIndexChanged1(object sender, EventArgs e)
+    {
+        string selectedCity = dropDownCity.SelectedValue;
+
+        ddlSubDepartments.Items.Clear();
+
+
+        if (selectedCity == "ALL")
+        {
+            // Only add "All Department"
+            ddlSubDepartments.Items.Add(new ListItem("All Department", "ALL"));
+            ddlSubDepartments.SelectedValue = "ALL";
+            ddlSubDepartments.DataBind();
+
+            ddlSubDepartments_SelectedIndexChanged(ddlSubDepartments, EventArgs.Empty); // Proper call
+            return;
+        }
+
+        try
+        {
+            // Now load departments for selected city
+            string query = $@"SELECT DISTINCT sd.SDID, sd.FullName 
+                          FROM hr_subdepartment sd
+                          INNER JOIN hr_employeedepartmentdetails ed ON ed.DeptCode = sd.SDID
+                          INNER JOIN hr_employeepersonaldetail epd ON epd.EMP_NO = ed.Emp_No
+                          WHERE epd.P_CITY_CODE = '{selectedCity}' 
+                                AND epd.left_date IS NULL 
+                                AND ed.ToDate IS NULL";
+
+            DataTable dt = DAL.ExecuteDataTable(DAL.GetConnection(), CommandType.Text, query);
+
+            if (dt != null && dt.Rows.Count > 0)
+            {
+                // Add "All Department" at the top
+                ddlSubDepartments.Items.Add(new ListItem("All Department", "ALL"));
+
+                foreach (DataRow dr in dt.Rows)
+                {
+                    ddlSubDepartments.Items.Add(new ListItem(dr["FullName"].ToString(), dr["SDID"].ToString()));
+                }
+                ddlSubDepartments_SelectedIndexChanged(ddlSubDepartments, EventArgs.Empty);
+            }
+            else
+            {
+                // No departments found
+                ddlSubDepartments.Items.Add(new ListItem("-- No Departments Found --", "0"));
+            }
+        }
+        catch (Exception ex)
+        {
+            // Optional: log or show error
+            ddlSubDepartments.Items.Add(new ListItem("-- Error Loading Departments --", "0"));
+        }
+    }
+    //comment by Anas
+    //protected void ddlSubDepartments_SelectedIndexChanged(object sender, EventArgs e)
+    //{
+    //    string _query = string.Empty;
+    //    string Zonecode = ddlZone.SelectedValue;
+    //    string cityCode = dropDownCity.SelectedValue;
+    //    string subDeptCode = ddlSubDepartments.SelectedValue;
+    //    string isExecutive = StateHelper.user_role == "023" ? "1" : "0";
+
+    //    if (cityCode == "ALL" && subDeptCode == "ALL")
+    //    {
+    //        // All cities and all departments
+    //        _query = $@"
+    //SELECT 
+    //    empDetail.EMP_NO, 
+    //    CONCAT(empDetail.NAME, '-', empDetail.EMP_NO) AS DisplayName
+    //FROM hr_employeepersonaldetail empDetail
+    //INNER JOIN hr_employeedepartmentdetails empDept ON empDept.Emp_No = empDetail.EMP_NO
+    //INNER JOIN hr_city city ON city.code = empDetail.P_CITY_CODE  
+    //WHERE empDetail.left_date IS NULL
+    //  AND empDept.ToDate IS NULL
+    //  AND empDetail.IsExecutive = {isExecutive}
+    //  AND city.RZoneCode = '{Zonecode}'
+    //  AND empDept.DeptCode IN (
+    //      SELECT DISTINCT sd.SDID
+    //      FROM hr_subdepartment sd
+    //      INNER JOIN hr_employeedepartmentdetails ed ON ed.DeptCode = sd.SDID
+    //      INNER JOIN hr_employeepersonaldetail epd ON epd.EMP_NO = ed.Emp_No
+    //      WHERE epd.left_date IS NULL
+    //        AND ed.ToDate IS NULL
+    //  )
+    //ORDER BY empDetail.EMP_NO";
+    //    }
+
+
+    //    else if (cityCode == "0")
+    //    {
+
+    //        _query = $@"
+    //        SELECT empDetail.EMP_NO, CONCAT(empDetail.NAME,'-',empDetail.EMP_NO)
+    //        FROM hr_employeepersonaldetail empDetail
+    //        INNER JOIN hr_employeedepartmentdetails empDept ON empDept.Emp_No = empDetail.emp_no
+    //        WHERE empDept.DeptCode = {subDeptCode}
+    //          AND empDetail.left_date IS NULL 
+    //          AND empDept.ToDate IS NULL 
+    //          AND empDetail.IsExecutive = {isExecutive}
+    //        ORDER BY empDetail.EMP_NO";
+    //    }
+    //    else if (subDeptCode == "0")
+    //    {
+
+    //        _query = $@"
+    //        SELECT empDetail.EMP_NO, CONCAT(empDetail.NAME,'-',empDetail.EMP_NO)
+    //        FROM hr_employeepersonaldetail empDetail
+    //        INNER JOIN hr_employeedepartmentdetails empDept ON empDept.Emp_No = empDetail.emp_no
+    //        WHERE empDetail.P_CITY_CODE = '{cityCode}'
+    //          AND empDetail.left_date IS NULL 
+    //          AND empDept.ToDate IS NULL 
+    //          AND empDetail.IsExecutive = {isExecutive}
+    //        ORDER BY empDetail.EMP_NO";
+    //    }
+    //    else
+    //    {
+    //        // Specific city and specific department
+    //        _query = $@"
+    //        SELECT empDetail.EMP_NO, CONCAT(empDetail.NAME,'-',empDetail.EMP_NO)
+    //        FROM hr_employeepersonaldetail empDetail
+    //        INNER JOIN hr_employeedepartmentdetails empDept ON empDept.Emp_No = empDetail.emp_no
+    //        WHERE empDept.DeptCode = {subDeptCode}
+    //          AND empDetail.P_CITY_CODE = '{cityCode}'
+    //          AND empDetail.left_date IS NULL 
+    //          AND empDept.ToDate IS NULL 
+    //          AND empDetail.IsExecutive = {isExecutive}
+    //        ORDER BY empDetail.EMP_NO";
+    //    }
+
+    //    cblemps.Items.Clear();
+    //    DataTable dt = DAL.ExecuteDataTable(DAL.GetConnection(), CommandType.Text, _query);
+    //    if (dt != null && dt.Rows.Count > 0)
+    //    {
+    //        foreach (DataRow dr in dt.Rows)
+    //        {
+    //            cblemps.Items.Add(new ListItem(dr[1].ToString(), dr[0].ToString()));
+    //        }
+    //        cblemps.DataBind();
+    //        rowEmp.Visible = true;
+    //    }
+    //    else
+    //    {
+    //        rowEmp.Visible = false;
+    //    }
+    //}
+
+
+
+
+    protected void ddlSubDepartments_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        try
+        {
+
+            string _query = string.Empty;
+            string Zonecode = ddlZone.SelectedValue;
+            string cityCode = dropDownCity.SelectedValue;
+            string subDeptCode = ddlSubDepartments.SelectedValue;
+            string isExecutive = StateHelper.user_role == "023" ? "1" : "0";
+
+            // Build query based on selected filters
+            if (cityCode == "ALL" && subDeptCode == "ALL")
+            {
+                _query = $@"
+                SELECT empDetail.EMP_NO, CONCAT(empDetail.NAME, '-', empDetail.EMP_NO) AS DisplayName
+                FROM hr_employeepersonaldetail empDetail
+                INNER JOIN hr_employeedepartmentdetails empDept ON empDept.Emp_No = empDetail.EMP_NO
+                INNER JOIN hr_city city ON city.code = empDetail.P_CITY_CODE  
+                WHERE empDetail.left_date IS NULL
+                  AND empDept.ToDate IS NULL
+                -- AND empDetail.IsExecutive = {isExecutive}
+                  AND city.RZoneCode = '{Zonecode}'
+                  AND empDept.DeptCode IN (
+                      SELECT DISTINCT sd.SDID
+                      FROM hr_subdepartment sd
+                      INNER JOIN hr_employeedepartmentdetails ed ON ed.DeptCode = sd.SDID
+                      INNER JOIN hr_employeepersonaldetail epd ON epd.EMP_NO = ed.Emp_No
+                      WHERE epd.left_date IS NULL
+                        AND ed.ToDate IS NULL
+                  )
+                ORDER BY empDetail.EMP_NO";
+            }
+            else if (cityCode == "0")
+            {
+                _query = $@"
+                SELECT empDetail.EMP_NO, CONCAT(empDetail.NAME, '-', empDetail.EMP_NO) AS DisplayName
+                FROM hr_employeepersonaldetail empDetail
+                INNER JOIN hr_employeedepartmentdetails empDept ON empDept.Emp_No = empDetail.EMP_NO
+                WHERE empDept.DeptCode = {subDeptCode}
+                  AND empDetail.left_date IS NULL 
+                  AND empDept.ToDate IS NULL 
+                 --  AND empDetail.IsExecutive = {isExecutive}
+                ORDER BY empDetail.EMP_NO";
+            }
+            else if (subDeptCode == "0")
+            {
+                _query = $@"
+                SELECT empDetail.EMP_NO, CONCAT(empDetail.NAME, '-', empDetail.EMP_NO) AS DisplayName
+                FROM hr_employeepersonaldetail empDetail
+                INNER JOIN hr_employeedepartmentdetails empDept ON empDept.Emp_No = empDetail.EMP_NO
+                WHERE empDetail.P_CITY_CODE = '{cityCode}'
+                  AND empDetail.left_date IS NULL 
+                  AND empDept.ToDate IS NULL 
+                -- AND empDetail.IsExecutive = {isExecutive}
+                ORDER BY empDetail.EMP_NO";
+            }
+            else if (subDeptCode != "ALL")
+            {
+                _query = $@"
+                SELECT empDetail.EMP_NO, CONCAT(empDetail.NAME, '-', empDetail.EMP_NO) AS DisplayName
+                FROM hr_employeepersonaldetail empDetail
+                INNER JOIN hr_employeedepartmentdetails empDept ON empDept.Emp_No = empDetail.EMP_NO
+                 WHERE empDept.DeptCode = {subDeptCode}
+                  AND empDetail.P_CITY_CODE = '{cityCode}'
+                  AND empDetail.left_date IS NULL 
+                  AND empDept.ToDate IS NULL 
+                  -- AND empDetail.IsExecutive = {isExecutive}
+                ORDER BY empDetail.EMP_NO";
+            }
+            else
+            {
+
+
+                _query = $@"
+                SELECT empDetail.EMP_NO, CONCAT(empDetail.NAME, '-', empDetail.EMP_NO) AS DisplayName
+                FROM hr_employeepersonaldetail empDetail
+                INNER JOIN hr_employeedepartmentdetails empDept ON empDept.Emp_No = empDetail.EMP_NO
+                -- WHERE empDept.DeptCode = {subDeptCode}
+                  where empDetail.P_CITY_CODE = '{cityCode}'
+                  AND empDetail.left_date IS NULL 
+                  AND empDept.ToDate IS NULL 
+                  -- AND empDetail.IsExecutive = {isExecutive}
+                ORDER BY empDetail.EMP_NO";
+            }
+
+            // Clear old items
+            cblemps.Items.Clear();
+
+            // Execute query
+            DataTable dt = DAL.ExecuteDataTable(DAL.GetConnection(), CommandType.Text, _query);
+
+            if (dt != null && dt.Rows.Count > 0)
+            {
+                foreach (DataRow dr in dt.Rows)
+                {
+                    cblemps.Items.Add(new ListItem(dr["DisplayName"].ToString(), dr["EMP_NO"].ToString()));
+                }
+
+                rowEmp.Visible = true;
+
+
+                chkHeaderAll.Text = "Select All Employees (" + dt.Rows.Count + ")";
+            }
+            else
+            {
+                rowEmp.Visible = false;
+                chkHeaderAll.Text = "Select All Employees (0)";
+            }
+        }
+        catch (Exception ex)
+        {
+            message(ex.Message, true);
+        }
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+    //protected void ddlSubDepartments_SelectedIndexChanged(object sender, EventArgs e)
+    //{
+    //    string selectedDept = ddlSubDepartments.SelectedValue;
+    //    string selectedCity = dropDownCity.SelectedValue;
+
+    //    string roleFilter = StateHelper.user_role == "023" ? "1" : "0";
+
+    //    string _query = @"
+    //    SELECT empDetail.EMP_NO, CONCAT(empDetail.NAME, '-', empDetail.EMP_NO) 
+    //    FROM hr_employeepersonaldetail empDetail
+    //    INNER JOIN hr_employeedepartmentdetails empDept ON empDept.Emp_No = empDetail.emp_no
+    //    WHERE empDetail.left_date IS NULL 
+    //        AND empDept.ToDate IS NULL
+    //        AND empDetail.IsExecutive = " + roleFilter;
+
+    //    // Handle All Department
+    //    if (selectedDept != "ALL" && selectedDept != "0")
+    //    {
+    //        _query += $" AND empDept.DeptCode = {selectedDept}";
+    //    }
+
+    //    // Handle All City
+    //    if (selectedCity != "ALL" && selectedCity != "0")
+    //    {
+    //        _query += $" AND empDetail.P_CITY_CODE = '{selectedCity}'";
+    //    }
+
+    //    _query += " ORDER BY empDetail.EMP_NO";
+
+    //    cblemps.Items.Clear();
+    //    DataTable dt = DAL.ExecuteDataTable(DAL.GetConnection(), CommandType.Text, _query);
+    //    if (dt != null && dt.Rows.Count > 0)
+    //    {
+    //        foreach (DataRow dr in dt.Rows)
+    //        {
+    //            cblemps.Items.Add(new ListItem(dr[1].ToString(), dr[0].ToString()));
+    //        }
+    //        cblemps.DataBind();
+    //        rowEmp.Visible = true;
+    //    }
+    //    else
+    //    {
+    //        rowEmp.Visible = false;
+    //    }
+    //}
+
     public void bindCombo(DropDownList ddl)
     {
         ddl.Items.Clear();
         DataTable dt = null;
-        if (ddl.ID == ddlcity.ID)
+        if (ddl.ID == dropDownCity.ID)
         {
             //dt = DAL.ExecuteDataTable(DAL.GetConnection(), CommandType.Text, "SELECT CODE, FullName FROM hr_city  ");
             dt = LCS.GetCities(DAL.GetConnection(), "001", StateHelper.userid, true);
@@ -644,6 +1105,10 @@ public partial class salary_vouchers : Page
         ddl.DataValueField = dt.Columns[0].ToString();
         ddl.DataBind();
     }
+
+
+
+
 
 
 }

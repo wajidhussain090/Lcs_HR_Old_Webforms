@@ -19,7 +19,7 @@ public partial class Allowance : Page
         Label title = (Label)Master.FindControl("_pageTitle");
         title.Text = "Extras Report";
         DataRow dr = LCS.checkrights("004", "001", "026"); page_id = "004001014";
-        if(dr != null)
+        if (dr != null)
         {
             StateHelper.Insert = dr[0].ToString();
             StateHelper.Update = dr[1].ToString();
@@ -34,10 +34,10 @@ public partial class Allowance : Page
     #region Common Function
 
 
-    protected void message(string msg,bool error)
+    protected void message(string msg, bool error)
     {
         string color = "";
-        if(error)
+        if (error)
         {
             color = "error";
             pnlmessage.InnerHtml = "<div class='" + color + "'><div class='message-box-wrap'><strong>Error! </strong>" + msg + "</div></div>";
@@ -54,7 +54,7 @@ public partial class Allowance : Page
         btnUpload.Enabled = false;
         //btnupdate.Enabled = false;
         //btndelete.Enabled = false;
-        if(ModeUpdate.Value == "0")
+        if (ModeUpdate.Value == "0")
         {
             btnUpload.Enabled = true;
         }
@@ -68,12 +68,12 @@ public partial class Allowance : Page
     #endregion
     protected void Page_Load(object sender, EventArgs e)
     {
-        if(Session["userid"] != null)
+        if (Session["userid"] != null)
         {
             pnlmessage.Visible = false;
             try
             {
-                if(!IsPostBack)
+                if (!IsPostBack)
                 {
 
                     GetData();
@@ -81,17 +81,17 @@ public partial class Allowance : Page
                 }
 
             }
-            catch(ArgumentException ex)
+            catch (ArgumentException ex)
             {
 
                 message(ex.Message, true);
             }
-            catch(MySqlException ex)
+            catch (MySqlException ex)
             {
                 ErrorLogger.LogError(ex);
                 message("Database Error", true);
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 ErrorLogger.LogError(ex);
                 message("Unknown Error", true);
@@ -101,7 +101,7 @@ public partial class Allowance : Page
         {
             string redirectPath = LCS.GetRedirectUrl("~/login.aspx", Request);
             Session.Abandon();
-            Response.Redirect(redirectPath,true);
+            Response.Redirect(redirectPath, true);
             Context.ApplicationInstance.CompleteRequest();
         }
 
@@ -201,9 +201,9 @@ public partial class Allowance : Page
             string sqlQuery = "";
 
             var tempyear = int.Parse(ddlYear.SelectedValue);
-            var tempmonth = int.Parse(ddlMonth.SelectedValue)-1;
+            var tempmonth = int.Parse(ddlMonth.SelectedValue) - 1;
 
-            if(int.Parse(ddlMonth.SelectedValue)-1==0)
+            if (int.Parse(ddlMonth.SelectedValue) - 1 == 0)
             {
                 tempmonth = 12;
                 tempyear = int.Parse(ddlYear.SelectedValue) - 1;
@@ -211,157 +211,216 @@ public partial class Allowance : Page
 
 
             DateTime Sdate = new DateTime(tempyear, tempmonth, 26);
-            DateTime Edate = new DateTime(int.Parse(ddlYear.SelectedValue), int.Parse(ddlMonth.SelectedValue) , 25);
+            DateTime Edate = new DateTime(int.Parse(ddlYear.SelectedValue), int.Parse(ddlMonth.SelectedValue), 25);
 
 
-            int days =Convert.ToInt32((Edate.Date - Sdate.Date).TotalDays)+1;
-            
+            int days = Convert.ToInt32((Edate.Date - Sdate.Date).TotalDays) + 1;
+
             using (var con = DAL.GetConnection())
             {
+
                 if (Extra.Checked)
                 {
-                     sqlQuery = @"SELECT * FROM ( SELECT
-rz.`FullName` AS Zone,
-City.`FullName` AS CityName,
-e.Emp_No,
-emp.name Emp_Name,
-bu.Name AS Division,
-pd.`PDName` AS Department,
-Dept.`FullName` AS Sub_DeptName,
-e.Month,
-e.Year,
-et.Extratype,
-e.value AS 'Value/Amount',
-e.Amount,
-e.ExtraDaysFuelAmount,
-e.ExtraAmountValue,
-e.Comments
-FROM
-hr_employeeextras e
-INNER JOIN hr_employeepersonaldetail emp ON e.emp_no = emp.emp_no 
-INNER JOIN lcs_user_location lul ON lul.city_code= emp.P_CITY_CODE  
-INNER JOIN hr_employeedepartmentdetails deptDet  ON deptDet.emp_no = emp.emp_no  AND deptDet.`ToDate` IS  NULL
-INNER JOIN `hr_subdepartment` Dept ON deptDet.DeptCode = Dept.`SDID`
-INNER JOIN hr_parentdepartment pd ON pd.`PDID`=dept.`ParentID`
-INNER JOIN lcs_setup.businessunit bu ON bu.BUID = pd.BUID
-INNER JOIN hr_city City ON emp.`P_CITY_CODE` = City.Code 
-INNER JOIN `hr_extratype` et ON et.`ETId` = e.`Extra_type`
-INNER JOIN `hr_regionalzones` rz ON rz.`Code` = City.`RZoneCode`
-WHERE lul.userid= '" + StateHelper.userid + "'  AND e.`Year` = " + ddlYear.SelectedValue + " AND e.`Month` = " + ddlMonth.SelectedValue + "";
+                    string unionQuery = @"
+    SELECT 
+        e.Code,
+        rz.`FullName` AS Zone,
+        City.`FullName` AS CityName,
+        e.Emp_No,
+        emp.name AS Emp_Name,
+        bu.Name AS Division,
+        pd.`PDName` AS Department,
+        Dept.`FullName` AS Sub_DeptName,
+        j.FullName AS Desigination,
+        e.Month,
+        e.Year,
+        ROUND(emp.TotalFixedGross, 0) AS TotalFixGross,
+        ROUND(emp.NewBasicSalary, 0) AS NewBasicSalary,
+        et.Extratype,
+        e.value AS `Value/Amount`,
+        e.Amount,
+        e.ExtraDaysFuelAmount,
+        e.ExtraAmountValue,
+        CASE 
+            WHEN e.Extra_type = 1 THEN e.Amount + IFNULL(e.ExtraDaysFuelAmount, 0)
+            WHEN e.Extra_type IN (2, 3) THEN e.Amount
+            ELSE e.value
+        END AS Payable_Amount,
+        e.Comments
+    FROM hr_employeeextras e
+    INNER JOIN hr_employeepersonaldetail emp ON e.emp_no = emp.emp_no
+    INNER JOIN lcs_user_location lul ON lul.city_code = emp.P_CITY_CODE
+    INNER JOIN (
+        SELECT * FROM hr_employeedepartmentdetails dept1
+        WHERE NOT EXISTS (
+            SELECT 1 FROM hr_employeedepartmentdetails dept2
+            WHERE dept2.emp_no = dept1.emp_no
+              AND (dept2.ToDate > dept1.ToDate OR (dept2.ToDate IS NOT NULL AND dept1.ToDate IS NULL))
+        )
+    ) deptDet ON deptDet.emp_no = emp.emp_no
+    INNER JOIN hr_subdepartment Dept ON deptDet.DeptCode = Dept.SDID
+    INNER JOIN hr_parentdepartment pd ON pd.PDID = Dept.ParentID
+    INNER JOIN lcs_setup.businessunit bu ON bu.BUID = pd.BUID
+    INNER JOIN hr_city City ON emp.P_CITY_CODE = City.Code
+    INNER JOIN hr_extratype et ON et.ETId = e.Extra_type
+    INNER JOIN hr_regionalzones rz ON rz.Code = City.RZoneCode
+    INNER JOIN (
+        SELECT * FROM hr_employeejobdetails ej1
+        WHERE NOT EXISTS (
+            SELECT 1 FROM hr_employeejobdetails ej2
+            WHERE ej2.Emp_No = ej1.Emp_No AND ej2.EffectiveFrom > ej1.EffectiveFrom
+        )
+    ) empj ON empj.Emp_No = emp.emp_no
+    INNER JOIN hr_jobs j ON j.Code = empj.JobCode
+    WHERE lul.userid = '" + StateHelper.userid + @"' AND e.Year = " + ddlYear.SelectedValue + @" AND e.Month = " + ddlMonth.SelectedValue;
 
                     if (!string.IsNullOrEmpty(ddlZone.SelectedValue) && ddlZone.SelectedValue != "00")
-                    {
-
-                        sqlQuery += " AND rz.`Code`  = '" + ddlZone.SelectedValue + "' ";
-                    }
+                        unionQuery += " AND rz.Code = '" + ddlZone.SelectedValue + "'";
 
                     if (!string.IsNullOrEmpty(ddlCity.SelectedValue))
-                    {
-
-                        sqlQuery += " AND emp.`P_CITY_CODE` = '" + ddlCity.SelectedValue + "' ";
-                    }
+                        unionQuery += " AND emp.P_CITY_CODE = '" + ddlCity.SelectedValue + "'";
                     else
-                    {
-                        sqlQuery += " AND emp.`P_CITY_CODE` in ( SELECT city_code FROM `lcs_user_location` WHERE Userid = '" + StateHelper.userid + "' ) ";
-                    }
+                        unionQuery += " AND emp.P_CITY_CODE IN (SELECT city_code FROM lcs_user_location WHERE Userid = '" + StateHelper.userid + "')";
 
                     if (!string.IsNullOrEmpty(ddlDivision.SelectedValue) && ddlDivision.SelectedValue != "0")
-                    {
-                        sqlQuery += " AND pd.`BUID`= " + ddlDivision.SelectedValue + " ";
-                    }
+                        unionQuery += " AND pd.BUID = " + ddlDivision.SelectedValue;
 
                     if (!string.IsNullOrEmpty(ddlPDept.SelectedValue) && ddlPDept.SelectedValue != "0")
-                    {
-                        sqlQuery += " AND pd.`PDID`=" + ddlPDept.SelectedValue + " ";
-                    }
+                        unionQuery += " AND pd.PDID = " + ddlPDept.SelectedValue;
 
                     if (!string.IsNullOrEmpty(ddlDepartments.SelectedValue) && ddlDepartments.SelectedValue != "0")
-                    {
-                        sqlQuery += " AND Dept.`SDID`='" + ddlDepartments.SelectedValue + "' ";
-                    }
+                        unionQuery += " AND Dept.SDID = '" + ddlDepartments.SelectedValue + "'";
 
                     if (ddlExtraType.SelectedValue != "0")
-                    {
-                        sqlQuery += " AND e.`Extra_type` = '" + ddlExtraType.SelectedValue + "' ";
-                    }
+                        unionQuery += " AND e.Extra_type = '" + ddlExtraType.SelectedValue + "'";
 
+                    unionQuery += @" 
+    UNION 
+    SELECT 
+        ed.Code,
+        rz.FullName AS Zone,
+        City.FullName AS CityName,
+        ed.emp_no,
+        emp.name AS Emp_Name,
+        bu.Name AS Division,
+        pd.PDName AS Department,
+        Dept.FullName AS Sub_DeptName,
+        j.FullName AS Desigination,
+        " + ddlMonth.SelectedValue + @" AS Month,
+        " + ddlYear.SelectedValue + @" AS Year,
+        ROUND(emp.TotalFixedGross, 0) AS TotalFixGross,
+        ROUND(emp.NewBasicSalary, 0) AS NewBasicSalary,
+        et.Extratype,
+        ed.Amount AS `Value/Amount`,
+        ed.Amount,
+        0,
+        0,
+        CASE 
+            WHEN et.Extratype = 1 THEN ed.Amount
+            WHEN et.Extratype IN (2, 3) THEN ed.Amount
+            ELSE ed.Amount
+        END AS Payable_Amount,
+        ed.comments
+    FROM hr_employee_extras_fixed ed
+    INNER JOIN hr_employeepersonaldetail emp ON ed.emp_no = emp.emp_no
+    INNER JOIN lcs_user_location lul ON lul.city_code = emp.P_CITY_CODE
+    INNER JOIN (
+        SELECT * FROM hr_employeedepartmentdetails dept1
+        WHERE NOT EXISTS (
+            SELECT 1 FROM hr_employeedepartmentdetails dept2
+            WHERE dept2.emp_no = dept1.emp_no
+              AND (dept2.ToDate > dept1.ToDate OR (dept2.ToDate IS NOT NULL AND dept1.ToDate IS NULL))
+        )
+    ) deptDet ON deptDet.emp_no = emp.emp_no
+    INNER JOIN hr_subdepartment Dept ON deptDet.DeptCode = Dept.SDID
+    INNER JOIN hr_parentdepartment pd ON pd.PDID = Dept.ParentID
+    INNER JOIN lcs_setup.businessunit bu ON bu.BUID = pd.BUID
+    INNER JOIN hr_city City ON emp.P_CITY_CODE = City.Code
+    INNER JOIN hr_extratype et ON et.ETId = ed.Extra_TypeID
+    INNER JOIN (
+        SELECT * FROM hr_employeejobdetails ej1
+        WHERE NOT EXISTS (
+            SELECT 1 FROM hr_employeejobdetails ej2
+            WHERE ej2.Emp_No = ej1.Emp_No AND ej2.EffectiveFrom > ej1.EffectiveFrom
+        )
+    ) empj ON empj.Emp_No = emp.emp_no
+    INNER JOIN hr_jobs j ON j.Code = empj.JobCode
+    INNER JOIN hr_regionalzones rz ON rz.Code = City.RZoneCode
+    WHERE ed.ToDate IS NULL AND lul.userid = '" + StateHelper.userid + "'";
 
-
-
-                    sqlQuery += $@" UNION All SELECT
-rz.`FullName` AS Zone,
-City.`FullName` AS CityName,
-ed.emp_no,
-emp.name emp_Name,
-bu.Name AS Division,
-pd.`PDName` AS Department,
-Dept.`FullName` AS Sub_DeptName,
-{  ddlMonth.SelectedValue } AS MONTH,
-{  ddlYear.SelectedValue } AS YEAR,
-et.Extratype AS Extra_type,
-ed.`Amount`,
-0,
-0,
-0,
-ed.comments
-FROM
-`hr_employee_extras_fixed` ed
-INNER JOIN hr_employeepersonaldetail emp ON ed.emp_no = emp.emp_no
-INNER JOIN lcs_user_location lul ON lul.city_code = emp.P_CITY_CODE
-INNER JOIN hr_employeedepartmentdetails deptDet  ON deptDet.emp_no = emp.emp_no   AND deptDet.`ToDate` IS NULL
-INNER JOIN `hr_subdepartment` Dept ON deptDet.DeptCode = Dept.`SDID`
-INNER JOIN hr_parentdepartment pd ON pd.`PDID`=dept.`ParentID`
-INNER JOIN lcs_setup.businessunit bu ON bu.BUID = pd.BUID
-INNER JOIN hr_city City ON emp.`P_CITY_CODE` = City.Code
-INNER JOIN `hr_extratype` et ON et.`ETId` = ed.Extra_TypeID
-INNER JOIN `hr_regionalzones` rz ON rz.`Code` = City.`RZoneCode` WHERE  ed.`ToDate` IS NULL AND lul.userid='" + StateHelper.userid + "'";
                     if (!string.IsNullOrEmpty(ddlZone.SelectedValue) && ddlZone.SelectedValue != "00")
-                    {
-
-                        sqlQuery += " AND rz.`Code`  = '" + ddlZone.SelectedValue + "' ";
-                    }
+                        unionQuery += " AND rz.Code = '" + ddlZone.SelectedValue + "'";
 
                     if (!string.IsNullOrEmpty(ddlCity.SelectedValue))
-                    {
-
-                        sqlQuery += " AND emp.`P_CITY_CODE` = '" + ddlCity.SelectedValue + "' ";
-                    }
+                        unionQuery += " AND emp.P_CITY_CODE = '" + ddlCity.SelectedValue + "'";
                     else
-                    {
-                        sqlQuery += " AND emp.`P_CITY_CODE` in ( SELECT city_code FROM `lcs_user_location` WHERE Userid = '" + StateHelper.userid + "' ) ";
-                    }
+                        unionQuery += " AND emp.P_CITY_CODE IN (SELECT city_code FROM lcs_user_location WHERE Userid = '" + StateHelper.userid + "')";
 
                     if (!string.IsNullOrEmpty(ddlDivision.SelectedValue) && ddlDivision.SelectedValue != "0")
-                    {
-                        sqlQuery += " AND pd.`BUID`= " + ddlDivision.SelectedValue + " ";
-                    }
+                        unionQuery += " AND pd.BUID = " + ddlDivision.SelectedValue;
 
                     if (!string.IsNullOrEmpty(ddlPDept.SelectedValue) && ddlPDept.SelectedValue != "0")
-                    {
-                        sqlQuery += " AND pd.`PDID`=" + ddlPDept.SelectedValue + " ";
-                    }
+                        unionQuery += " AND pd.PDID = " + ddlPDept.SelectedValue;
 
                     if (!string.IsNullOrEmpty(ddlDepartments.SelectedValue) && ddlDepartments.SelectedValue != "0")
-                    {
-                        sqlQuery += " AND Dept.`SDID`='" + ddlDepartments.SelectedValue + "'";
-                    }
+                        unionQuery += " AND Dept.SDID = '" + ddlDepartments.SelectedValue + "'";
 
                     if (ddlExtraType.SelectedValue != "0")
-                    {
-                        sqlQuery += " AND ed.`Extra_typeID` = '" + ddlExtraType.SelectedValue + "' ";
-                    }
+                        unionQuery += " AND ed.Extra_typeID = '" + ddlExtraType.SelectedValue + "'";
 
 
-
-                    sqlQuery += "";
-
-                    sqlQuery += " ) AS xb ORDER BY xb.`emp_no` ASC;";
-
+                    //                sqlQuery = @"
+                    //SELECT *
+                    //FROM (
+                    //    SELECT *,
+                    //           ROW_NUMBER() OVER (PARTITION BY Code ORDER BY Year DESC, Month DESC) AS rn
+                    //    FROM (
+                    //        " + unionQuery + @"
+                    //    ) AS RawData
+                    //) AS FinalData
+                    //WHERE rn = 1
+                    //ORDER BY Emp_No ASC;";
+                    //            }
+                    sqlQuery = @"
+    SELECT 
+        Code,
+        Zone,
+        CityName,
+        Emp_No,
+        Emp_Name,
+        Division,
+        Department,
+        Sub_DeptName,
+        Desigination,
+        Month,
+        Year,
+        TotalFixGross,
+        NewBasicSalary,
+        Extratype,
+        `Value/Amount`,
+        Amount,
+        ExtraDaysFuelAmount,
+        ExtraAmountValue,
+        Payable_Amount,
+        Comments
+    FROM (
+        SELECT *,
+               ROW_NUMBER() OVER (PARTITION BY Code ORDER BY Year DESC, Month DESC) AS rn
+        FROM (
+            " + unionQuery + @"
+        ) AS RawData
+    ) AS FinalData
+    WHERE rn = 1
+    ORDER BY Emp_No ASC;";
                 }
+
+
+
+
                 else
                 {
                     sqlQuery = $@"
-                            SELECT  z.FullName AS Zone,
+ SELECT  z.FullName AS Zone,
 c.FullName AS cityName,
 p.EMP_NO,
 p.NAME AS Employee_Name,
@@ -436,14 +495,14 @@ WHERE a.Month={ddlMonth.SelectedValue} AND a.Year={ddlYear.SelectedValue}
                         sqlQuery += " AND sd.`SDID`='" + ddlDepartments.SelectedValue + "'";
                     }
 
-                        
+
                 }
 
                 var resultSet = DAL.ExecuteDataTable(con, CommandType.Text, sqlQuery);
 
                 if (ddlExport.SelectedValue != "1")
                 {
-                   
+
                     ReportsClass rptClass = new ReportsClass(
                             resultSet,
                             @"Rpts\Allowance.rpt",
@@ -472,10 +531,10 @@ WHERE a.Month={ddlMonth.SelectedValue} AND a.Year={ddlYear.SelectedValue}
                     {
                         criteria += string.Format("Department : {0}", ddlDepartments.SelectedItem.Text.Trim().ToDQuote()).ToNewLine();
                     }
-                
+
 
                     rptClass.Criteria = criteria;
-                    rptClass.PrintReport(); 
+                    rptClass.PrintReport();
                 }
                 else
                 {
@@ -487,12 +546,12 @@ WHERE a.Month={ddlMonth.SelectedValue} AND a.Year={ddlYear.SelectedValue}
                     float headingSize = 14f;
 
                     string _mainSheetHeading = Extra.Checked ? "Extras Report" : "Extra Hours And Day Report";
-                     
+
 
                     if (string.IsNullOrEmpty(ddlCity.SelectedValue))//All Cities
                     {
-                        
-                        
+
+
                         exExport = new ExcelExport(
                                                         true,
                                                         _mainSheetHeading,
@@ -508,7 +567,7 @@ WHERE a.Month={ddlMonth.SelectedValue} AND a.Year={ddlYear.SelectedValue}
                     }
                     else //Specific City
                     {
-                        if(string.IsNullOrEmpty(ddlDepartments.SelectedValue) && ddlDepartments.SelectedValue !="0")// All Departs
+                        if (string.IsNullOrEmpty(ddlDepartments.SelectedValue) && ddlDepartments.SelectedValue != "0")// All Departs
                         {
                             exExport = new ExcelExport(
                                 true,
@@ -540,7 +599,7 @@ WHERE a.Month={ddlMonth.SelectedValue} AND a.Year={ddlYear.SelectedValue}
                         }
                     }
 
-                    exExport.ExportToHttpResponse(resultSet,Response,Context, "Extras Report");
+                    exExport.ExportToHttpResponse(resultSet, Response, Context, "Extras Report");
 
                 }
 
@@ -549,19 +608,19 @@ WHERE a.Month={ddlMonth.SelectedValue} AND a.Year={ddlYear.SelectedValue}
 
 
         }
-        catch(ArgumentException ex)
+        catch (ArgumentException ex)
         {
 
 
             message(ex.Message, true);
         }
-        catch(MySqlException ex)
+        catch (MySqlException ex)
         {
             ErrorLogger.LogError(ex);
             message("Database Error", true);
 
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             ErrorLogger.LogError(ex);
             message("Unknown Error", true);
@@ -626,10 +685,10 @@ INNER JOIN `lcs_user_location` ul ON ul.`city_code`=c.`Code`
         List<CascadingDropDownNameValue> _departmentsList = new List<CascadingDropDownNameValue>();
         string sqlQuery = @"SELECT d.Code,d.FullName DeptName FROM hr_department d INNER JOIN hr_city c ON d.city_id = c.Code where d.city_id in (" + StateHelper.usercities + ") and d.city_id=@cityID ORDER BY d.FullName ";
         var cityCode = CascadingDropDown.ParseKnownCategoryValuesString(knownCategoryValues);
-        using(var con = DAL.GetConnection())
+        using (var con = DAL.GetConnection())
         {
             var reader = DAL.ExecuteReader(con, CommandType.Text, sqlQuery, new MySqlParameter("@cityID", cityCode["city"]));
-            while(reader.Read())
+            while (reader.Read())
             {
                 _departmentsList.Add(new CascadingDropDownNameValue(reader["DeptName"].ToString(), reader["Code"].ToString()));
 

@@ -144,50 +144,71 @@
 
             $('#ContentPlaceHolder1_txtSalaryAmount').change(function () {
                 debugger;
-               
+
                 var amt = $(this).val();
-                if (amt != "" && amt != "0")
-                {
-                   
+                if (amt != "" && amt != "0") {
+
                     amt = parseInt(amt);
                     $("#ContentPlaceHolder1_txtIncrementAmount").val(amt);
-                    if (amt >= 40000)
-                    {
-                        var otherAllo = $("#txtOtherAllownces").val() == "" ? 0 : parseFloat($("#txtOtherAllownces").val());
-                        var fuel = $("#txtFuel").val() == "" ? 0 : parseFloat($("#txtFuel").val());
-                        amt = amt - (otherAllo + fuel);
+                    if (amt >= 40000) {
+                        // var otherAllo = $("#txtOtherAllownces").val() == "" ? 0 : parseFloat($("#txtOtherAllownces").val());
+                        // var fuel = $("#txtFuel").val() == "" ? 0 : parseFloat($("#txtFuel").val());
+                        //  amt = amt - (otherAllo + fuel);
                         var basicSalary = Math.round((amt * 65) / 100);
                         var allowncesAmt = Math.round(amt - basicSalary);
                         var houseRent = Math.round((basicSalary * 30) / 100);
                         var medical = Math.round((basicSalary * 10) / 100);
                         var utility = Math.round(allowncesAmt - (houseRent + medical));
-                       // var entertainment = Math.round((allowncesAmt * 5) / 100);
-                       // var conveyance = Math.round((allowncesAmt * 5) / 100);
-                       // var cola = Math.round((allowncesAmt - (houseRent + medical + utility + entertainment + conveyance)));
-                       
+                        // var entertainment = Math.round((allowncesAmt * 5) / 100);
+                        // var conveyance = Math.round((allowncesAmt * 5) / 100);
+                        // var cola = Math.round((allowncesAmt - (houseRent + medical + utility + entertainment + conveyance)));
+
 
                         $("#txtFixBasicSalary").val('');
                         $("#txtbasicsalary").val(basicSalary);
                         $("#txtHouseRent").val(houseRent);
                         $("#txtMedical").val(medical);
                         $("#txtUtility").val(utility);
-                      //  $("#txtEntertainment").val(entertainment);
-                      //  $("#txtConveyance").val(conveyance);
-                      //  $("#txtCOLA").val(cola);
-                        $("#txtGrossSalary").val(basicSalary + allowncesAmt + otherAllo + fuel);
+                        //  $("#txtEntertainment").val(entertainment);
+                        //  $("#txtConveyance").val(conveyance);
+                        //  $("#txtCOLA").val(cola);
+                        //  $("#txtGrossSalary").val(basicSalary + allowncesAmt + otherAllo + fuel);
+                    }
+                    else if (amt < 40000) {
+                        // var otherAllo = $("#txtOtherAllownces").val() == "" ? 0 : parseFloat($("#txtOtherAllownces").val());
+                        // var fuel = $("#txtFuel").val() == "" ? 0 : parseFloat($("#txtFuel").val());
+                        //  amt = amt - (otherAllo + fuel);
+                        var basicSalary = Math.round((amt * 80) / 100);
+                        var allowncesAmt = Math.round(amt - basicSalary);
+                        var houseRent = Math.round((basicSalary * 13.93) / 100);
+                        var medical = Math.round((basicSalary * 2.59) / 100);
+                        var utility = Math.round(allowncesAmt - (houseRent + medical));
+                        // var entertainment = Math.round((allowncesAmt * 5) / 100);
+                        // var conveyance = Math.round((allowncesAmt * 5) / 100);
+                        // var cola = Math.round((allowncesAmt - (houseRent + medical + utility + entertainment + conveyance)));
+
+
+                        $("#txtFixBasicSalary").val('');
+                        $("#txtbasicsalary").val(basicSalary);
+                        $("#txtHouseRent").val(houseRent);
+                        $("#txtMedical").val(medical);
+                        $("#txtUtility").val(utility);
+                        //  $("#txtEntertainment").val(entertainment);
+                        //  $("#txtConveyance").val(conveyance);
+                        //  $("#txtCOLA").val(cola);
+                        //  $("#txtGrossSalary").val(basicSalary + allowncesAmt + otherAllo + fuel);
                     }
 
-                    else
-                    {
+                    else {
                         $("#txtFixBasicSalary").val(amt);
-                       
+
                         $(this).val('');
                         $("#txtFixBasicSalary").trigger('change');
 
 
                     }
-                   
-                    
+
+
                 }
 
             });
@@ -197,17 +218,24 @@
 
                 debugger;
                 var amt = $(this).val();
-                if (amt != "" && amt != "0")
-                {
+                if (amt != "" && amt != "0") {
                     amt = parseInt(amt);
-                   
+
                     if (amt >= 40000) {
                         $(this).val('')
                         $("#ContentPlaceHolder1_txtSalaryAmount").val(amt);
                         $("#ContentPlaceHolder1_txtIncrementAmount").val(amt);
                         $("#ContentPlaceHolder1_txtSalaryAmount").trigger('change')
                     }
+
+                    else if (amt < 40000) {
+                        $(this).val('')
+                        $("#ContentPlaceHolder1_txtSalaryAmount").val(amt);
+                        $("#ContentPlaceHolder1_txtIncrementAmount").val(amt);
+                        $("#ContentPlaceHolder1_txtSalaryAmount").trigger('change')
+                    }
                     else {
+                        debugger;
                         $('#ContentPlaceHolder1_txtSalaryAmount').val('')
                         $('#ContentPlaceHolder1_txtIncrementAmount').val('')
                         $("#txtbasicsalary").val('');
@@ -219,12 +247,12 @@
                         $("#txtCOLA").val('');
                         var otherAllo = $("#txtOtherAllownces").val() == "" ? 0 : parseFloat($("#txtOtherAllownces").val());
                         var fuel = $("#txtFuel").val() == "" ? 0 : parseFloat($("#txtFuel").val());
-                        $("#txtGrossSalary").val(amt  + otherAllo + fuel);
+                        // $("#txtGrossSalary").val(amt  + otherAllo + fuel);
                     }
                 }
 
 
-               
+
 
             });
 
@@ -233,7 +261,6 @@
     </script>
 
 </asp:Content>
-
 <asp:Content ID="content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
 
     <asp:UpdatePanel ID="UpdatePanel1" runat="server">
@@ -427,7 +454,7 @@
                                             </tr>
                                             <tr>
                                                 <td class="fCaption">
-                                                    <span id="spanSalaryAmount" class="heading_black_thin">Fix Gross Salary</span>
+                                                    <span id="spanSalaryAmount" class="heading_black_thin">Fixed Gross Salary</span>
                                                 </td>
                                                 <td>
                                                     <asp:TextBox ID="txtSalaryAmount" runat="server" Width="190px" MaxLength="45" CssClass="req"></asp:TextBox>
@@ -438,7 +465,7 @@
 
                                             <tr>
                                                 <td class="fCaption">
-                                                    <span id="spanFromDate" class="heading_black_thin">Probation Ends</span>
+                                                    <span id="spanFromDate" class="heading_black_thin">Appointment Date</span>
                                                 </td>
                                                 <td>
                                                     <asp:TextBox ID="txtEffectiveFrom" Width="100px" runat="server" ReadOnly="true" CssClass="req" AutoPostBack="false" />
@@ -526,6 +553,16 @@
                                                 
                                             </tr>
 
+                                            <tr>
+                                                <td class="fCaption">
+                                                    <span class="heading_black_thin">Total Fixed Allowences</span>
+                                                </td>
+                                                <td>
+                                                     <asp:TextBox ClientIDMode="Static" ID="txttotalfixedallownce" runat="server" Text="0" CssClass="req" Width="150px" Enabled="false" ></asp:TextBox>
+                                                </td>
+                                                
+                                            </tr>
+
                                           <tr>
                                                 <td class="fCaption">
                                                     <span class="heading_black_thin">House Rent</span>
@@ -580,15 +617,7 @@
                                                 </td>
                                                 
                                             </tr> --%>
-                                             <tr>
-                                                <td class="fCaption">
-                                                    <span class="heading_black_thin">Fuel</span>
-                                                </td>
-                                                <td>
-                                                     <asp:TextBox ClientIDMode="Static" ID="txtFuel" runat="server"   Width="150px" Enabled="false" ></asp:TextBox>
-                                                </td>
-                                                
-                                            </tr>
+                                           
                                              <tr>
                                                 <td class="fCaption">
                                                     <span class="heading_black_thin">Other Allownces</span>
@@ -599,15 +628,210 @@
                                                 
                                             </tr>
 
+                                            
+                                             
                                              <tr>
                                                 <td class="fCaption">
-                                                    <span  class="heading_black_thin">Gross Salary</span>
+                                                    <span  class="heading_black_thin" >Salary Adjustment Fixed</span>
+                                                </td>
+                                                 <td>
+                                                     <asp:TextBox ClientIDMode="Static" ID="txtsalaryadj" runat="server" Text="0" CssClass="req" Width="150px" Enabled="false" ></asp:TextBox>
+                                                </td>
+                                                <%-- <caption>
+                                                     &nbsp;&nbsp;&nbsp;&nbsp;
+                                                     <tr>
+                                                         <td>
+                                                             <asp:TextBox ID="txtsalaryadj" runat="server" ClientIDMode="Static" CssClass="req" Enabled="false" Text="0" Width="150px"></asp:TextBox>
+                                                         </td>
+                                                     </tr>
+                                                 </caption>--%>
+                                                
+                                            </tr>
+
+                                            
+                                            
+
+                                            <tr>
+                                                <td class="fCaption">
+                                                    <span  class="heading_black_thin">Total Fixed Gross</span>
+                                                </td>
+                                                <td>
+                                                     <asp:TextBox ClientIDMode="Static" ID="txttotalgross" runat="server" Text="0" CssClass="req" Width="150px" Enabled="false" ></asp:TextBox>
+                                                </td>
+                                                
+                                            </tr>
+                                             <tr>
+                                                <td class="fCaption">
+                                                    <span  class="heading_black_thin">New Basic Salary</span>
+                                                </td>
+                                                <td>
+                                                     <asp:TextBox ClientIDMode="Static" ID="txtnewbasicsalary" runat="server" Text="0" CssClass="req" Width="150px" Enabled="false" ></asp:TextBox>
+                                                </td>
+                                                
+                                            </tr>
+                                             <tr>
+                                                <td class="fCaption">
+                                                    <span class="heading_black_thin">Fuel Amount</span>
+                                                </td>
+                                                <td>
+                                                     <asp:TextBox ClientIDMode="Static" ID="txtFuel" runat="server"   Width="150px" Enabled="false" ></asp:TextBox>
+                                                </td>
+                                                
+                                            </tr>
+                                            <tr>
+                                                <td class="fCaption">
+                                                    <span  class="heading_black_thin">Other Extras Fixed</span>
+                                                </td>
+                                                <td>
+                                                     <asp:TextBox ClientIDMode="Static" ID="txtotherfixed" runat="server" Text="0" CssClass="req" Width="150px" Enabled="false" ></asp:TextBox>
+                                                </td>
+                                                
+                                            </tr>
+                                             <tr>
+                                                <td class="fCaption">
+                                                    <span  class="heading_black_thin">Total Gross Salary</span>
                                                 </td>
                                                 <td>
                                                      <asp:TextBox ClientIDMode="Static" ID="txtGrossSalary" runat="server" Text="0" CssClass="req" Width="150px" Enabled="false" ></asp:TextBox>
                                                 </td>
                                                 
                                             </tr>
+
+                                              <tr>
+                                                <td class="fCaption">
+                                                    <span  class="heading_black_thin">Health Insurance Deduction</span>
+                                                </td>
+                                                <td>
+                                                     <asp:TextBox ClientIDMode="Static" ID="txtmedicalded" runat="server" Text="0" CssClass="req" Width="150px" Enabled="false" ></asp:TextBox>
+                                                </td>
+                                                
+                                            </tr>
+
+                                             <tr>
+                                                <td class="fCaption">
+                                                    <span  class="heading_black_thin">Claim Deduction</span>
+                                                </td>
+                                                <td>
+                                                     <asp:TextBox ClientIDMode="Static" ID="txtclaimded" runat="server" Text="0" CssClass="req" Width="150px" Enabled="false" ></asp:TextBox>
+                                                </td>
+                                                
+                                            </tr>
+
+                                             <tr>
+                                                <td class="fCaption">
+                                                    <span  class="heading_black_thin">EOBI Deduction</span>
+                                                </td>
+                                                <td>
+                                                     <asp:TextBox ClientIDMode="Static" ID="txteobided" runat="server" Text="0" CssClass="req" Width="150px" Enabled="false" ></asp:TextBox>
+                                                </td>
+                                                
+                                            </tr>
+
+                                             <tr>
+                                                <td class="fCaption">
+                                                    <span  class="heading_black_thin">SESSI Deduction</span>
+                                                </td>
+                                                <td>
+                                                     <asp:TextBox ClientIDMode="Static" ID="txtsessided" runat="server" Text="0" CssClass="req" Width="150px" Enabled="false" ></asp:TextBox>
+                                                </td>
+                                                
+                                            </tr>
+
+                                             <tr>
+                                                <td class="fCaption">
+                                                    <span  class="heading_black_thin">Internet Deduction</span>
+                                                </td>
+                                                <td>
+                                                     <asp:TextBox ClientIDMode="Static" ID="txtinternet" runat="server" Text="0" CssClass="req" Width="150px" Enabled="false" ></asp:TextBox>
+                                                </td>
+                                                
+                                            </tr>
+                                        <tr>
+    <td class="fCaption">
+        <span class="heading_black_thin">Upload Emp_No Excel File</span>
+    </td>
+    <td>
+        <asp:UpdatePanel ID="UpdatePanel2" runat="server">
+            <ContentTemplate>
+                <asp:FileUpload ID="FileUpload1" runat="server" />
+                <br />
+                <asp:Button ID="btnUpload" runat="server" Text="Upload" OnClick="btnUpload_Click" />
+            </ContentTemplate>
+            
+            <Triggers>
+                <asp:PostBackTrigger ControlID="btnUpload" />
+            </Triggers>
+        </asp:UpdatePanel>
+    </td>
+</tr>
+
+
+                                        <%--  <tr>
+            <td class="fCaption">
+                <span class="heading_black_thin">Upload Emp_No For Update Salary Breakups </span>
+            </td>
+            <td>
+                <asp:UpdatePanel ID="UpdatePanel3" runat="server">
+                    <ContentTemplate>
+                        <asp:FileUpload ID="SalaryBreakups" runat="server" />
+                
+                        <%--<asp:Button ID="btnupdatesalarybreakups" runat="server" Text="Update Salary Breakups" OnClick="btnupdatesalarybreakups_Click" />--%>
+<%--                    </ContentTemplate>
+ <Triggers>
+                <asp:PostBackTrigger ControlID="BtnUpdateBreakup" />
+            </Triggers>
+                </asp:UpdatePanel>
+            </td>
+        </tr>--%>--%>
+
+
+                                            <tr>
+    <td class="fCaption">
+        <span class="heading_black_thin">Upload Emp_No For Update Salary Breakups</span>
+    </td>
+    <td>
+        <asp:UpdatePanel ID="UpdatePanel3" runat="server">
+            <ContentTemplate>
+                <asp:Panel ID="pnlUploader" runat="server" Visible="false">
+                    <asp:FileUpload ID="SalaryBreakups" runat="server" />
+                    <%--<asp:Button ID="btnupdatesalarybreakups" runat="server" Text="Update Salary Breakups" OnClick="btnupdatesalarybreakups_Click" />--%>
+                </asp:Panel>
+            </ContentTemplate>
+            <Triggers>
+                <asp:PostBackTrigger ControlID="BtnUpdateBreakup" />
+            </Triggers>
+        </asp:UpdatePanel>
+    </td>
+</tr>
+
+
+                                            <tr>
+    <td class="fCaption">
+        <span class="heading_black_thin">Upload Emp_No For Bulk Insertion </span>
+    </td>
+    <td>
+        <asp:UpdatePanel ID="UpdatePanel4" runat="server">
+            <ContentTemplate>
+                <asp:Panel ID="Panel1" runat="server" Visible="true">
+                    <asp:FileUpload ID="BulkInerstion" runat="server" />
+                    <%--<asp:Button ID="btnupdatesalarybreakups" runat="server" Text="Update Salary Breakups" OnClick="btnupdatesalarybreakups_Click" />--%>
+                </asp:Panel>
+            </ContentTemplate>
+            <Triggers>
+                <asp:PostBackTrigger ControlID="btnUploadinsertion" />
+            </Triggers>
+        </asp:UpdatePanel>
+        <asp:Label ID="lblMessages" runat="server" ForeColor="Green" Visible="false" />
+    </td>
+</tr>
+
+
+
+                                             <tr>
+        <td colspan="2">
+            <asp:Label ID="lblMessage" runat="server" ForeColor="Red" />
+        </td>
+                                                 </tr>
 
                                         </tbody>
                                     </table>
@@ -620,6 +844,9 @@
                                     <asp:Button ID="btnupdate" runat="server" Text="Update" OnClick="btnupdate_Click" Enabled="false" ValidationGroup="vg" />
                                     <asp:Button ID="btndelete" runat="server" Text="Delete" OnClick="btndelete_Click" OnClientClick="return confirm('Do you want to delete?')" Enabled="true" />
                                     <asp:Button ID="btnreset" runat="server" Text="Reset" Enabled="true" OnClick="btnreset_Click" />
+                                    <asp:Button ID="btncalculate" runat="server" Text="Calculate" Enabled="false" OnClick="btncalculate_Click" />
+                                    <asp:Button ID="BtnUpdateBreakup" runat="server" Text="Update Salary Break " Enabled="true" OnClick="btnupdatesalarybreakups_Click" />
+                                      <asp:Button ID="btnUploadinsertion" runat="server" Text="Bulk Upload Employee Salary Detail" OnClick="btnBulkUpload_Click" />
                                 </div>
 
 

@@ -9,7 +9,7 @@ using System.Globalization;
 using System.Web.Services;
 using AjaxControlToolkit;
 
-public partial class AdvanceSalaryVouchers: System.Web.UI.Page
+public partial class AdvanceSalaryVouchers : System.Web.UI.Page
 {
     string page_id = "";
     protected void Page_PreInit(object sender, EventArgs e)
@@ -18,7 +18,7 @@ public partial class AdvanceSalaryVouchers: System.Web.UI.Page
 
         title.Text = "Employee Advance Salary Voucher Report";
         DataRow dr = LCS.checkrights("004", "002", "002"); page_id = "004002002";
-        if(dr != null)
+        if (dr != null)
         {
             StateHelper.Insert = dr[0].ToString();
             StateHelper.Update = dr[1].ToString();
@@ -35,7 +35,7 @@ public partial class AdvanceSalaryVouchers: System.Web.UI.Page
     protected void message(string msg, bool error)
     {
         string color = "";
-        if(error)
+        if (error)
         {
             color = "error";
             pnlmessage.InnerHtml = "<div class='" + color + "'><div class='message-box-wrap'><strong>Error! </strong>" + msg + "</div></div>";
@@ -53,13 +53,13 @@ public partial class AdvanceSalaryVouchers: System.Web.UI.Page
     protected void Page_Load(object sender, EventArgs e)
     {
 
-        if(Session["userid"] != null)
+        if (Session["userid"] != null)
         {
             pnlmessage.Visible = false;
             try
             {
 
-                if(!IsPostBack)
+                if (!IsPostBack)
                 {
                     getdata();
                     ViewState["GridDataTable"] = null;
@@ -67,18 +67,18 @@ public partial class AdvanceSalaryVouchers: System.Web.UI.Page
 
 
                 }
-                
+
             }
-            catch(ArgumentException ex)
+            catch (ArgumentException ex)
             {
                 message(ex.Message, true);
             }
-            catch(MySqlException ex)
+            catch (MySqlException ex)
             {
                 ErrorLogger.LogError(ex);
                 message("Database Error", true);
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 ErrorLogger.LogError(ex);
                 message("Unknown Error", true);
@@ -99,12 +99,12 @@ public partial class AdvanceSalaryVouchers: System.Web.UI.Page
     {
         try
         {
-            if(Session[page_id] != null)
+            if (Session[page_id] != null)
             {
                 DataTable _dataTable = (DataTable)Session[page_id];
-                if(_dataTable != null)
+                if (_dataTable != null)
                 {
-                    if(_dataTable.Rows.Count > 0)
+                    if (_dataTable.Rows.Count > 0)
                     {
                         dg1.PageIndex = e.NewPageIndex;
                         dg1.DataSource = _dataTable;
@@ -113,7 +113,7 @@ public partial class AdvanceSalaryVouchers: System.Web.UI.Page
                 }
             }
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             ErrorLogger.LogError(ex);
             message("Unknown Error.", true);
@@ -142,34 +142,327 @@ public partial class AdvanceSalaryVouchers: System.Web.UI.Page
         Response.Redirect(Request.RawUrl, false);
         Context.ApplicationInstance.CompleteRequest();
     }
-    protected void btnView_Click(object sender, EventArgs e)
+    //    protected void btnView_Click(object sender, EventArgs e)
+    //    {
+    //        try
+    //        {
+    //            StringBuilder sqlQuery = new StringBuilder();
+    //            sqlQuery.Append(@"
+    //SELECT DISTINCT 
+    //has.Code,
+    //has.emp_no,
+    //he.Name,
+    //has.Year,
+    //has.Month,
+    //has.Amount ,
+    //DATE_FORMAT(has.lPrintDate,'%d/%m/%Y %H:%i:%s' )lPrintDate
+    //FROM hr_advance_salary has
+    //INNER JOIN hr_employeepersonaldetail he ON has.emp_no = he.emp_no
+    //INNER JOIN hr_employeedepartmentdetails dep ON has.emp_no = dep.Emp_No AND dep.`ToDate` IS NULL
+    //INNER JOIN hr_subdepartment hd ON dep.DeptCode = hd.`SDID`
+    //INNER JOIN hr_parentdepartment pd ON pd.`PDID`= hd.`ParentID` where has.Status='A' AND he.`IsExecutive` = @exec ");
+
+    //            List<MySqlParameter> _parameters = new List<MySqlParameter>();
+
+
+    //            _parameters.Add(new MySqlParameter("@exec", StateHelper.user_role == "023" ? "1" : "0"));
+    //            if (cbEmpID.Checked)
+    //            {
+    //                sqlQuery.Append(" and he.EMP_NO=@emp_no");
+    //                _parameters.Add(new MySqlParameter("@emp_no", txtEmployeeCode.Text.Trim()));
+    //                ddlDepartments.Enabled = false;
+    //                ddlPDept.Enabled = false;
+    //                txtEmployeeDescription.Enabled = true;
+    //            }
+    //            else
+    //            {
+    //                ddlPDept.Enabled = true;
+    //                ddlDepartments.Enabled = true;
+    //                txtEmployeeDescription.Enabled = false;
+
+
+
+
+    //                if(!string.IsNullOrEmpty(ddlCity.SelectedValue) && ddlCity.SelectedValue !="00")
+    //                {
+    //                    sqlQuery.Append(" and he.`P_CITY_CODE`=@city");
+    //                    _parameters.Add(new MySqlParameter("@city", ddlCity.SelectedValue.Trim()));
+    //                }
+    //                else
+    //                {
+    //                    sqlQuery.Append(string.Format(" and he.`P_CITY_CODE` in ({0})", StateHelper.usercities));                    
+    //                }
+    //                if (!string.IsNullOrEmpty(ddlLocation.SelectedValue) && ddlLocation.SelectedValue != "0")
+    //                {
+    //                    sqlQuery.Append(@"
+    //    AND EXISTS (
+    //        SELECT 1 
+    //        FROM lcs_setup.`opsfacilityhub` HubL
+    //        INNER JOIN lcs_setup.`locations` Loc ON loc.`LocationID` = HubL.`ErpLocationId`
+    //        WHERE loc.`IsDeleted` = 0 
+    //        AND loc.`CityID` = he.`P_CITY_CODE`
+    //        AND loc.`LocationID` = @location
+    //    )");
+    //                    _parameters.Add(new MySqlParameter("@location", ddlLocation.SelectedValue.Trim()));
+    //                }
+
+
+    //                if (!string.IsNullOrEmpty(ddlPDept.SelectedValue) && ddlPDept.SelectedValue !="0")
+    //                {
+    //                    sqlQuery.Append(" AND hd.`ParentID`=@pdid ");
+    //                    _parameters.Add(new MySqlParameter("@pdid", ddlPDept.SelectedValue.Trim()));
+    //                }
+    //                if(!string.IsNullOrEmpty(ddlDepartments.SelectedValue) && ddlDepartments.SelectedValue !="0")
+    //                {
+    //                    sqlQuery.Append(" AND hd.SDID=@sdept ");
+    //                    _parameters.Add(new MySqlParameter("@sdept", ddlDepartments.SelectedValue.Trim()));
+    //                }
+
+
+
+    //                if(cbJoiningDate.Checked)
+    //                {
+    //                    sqlQuery.Append(" and has.Year=@year and has.Month=@month");
+    //                    _parameters.Add(new MySqlParameter("@year", ddlYear.SelectedValue));
+    //                    _parameters.Add(new MySqlParameter("@month", ddlMonth.SelectedValue));
+    //                }
+    //            }
+
+    //            sqlQuery.Append(" order by has.code desc");
+
+    //            DataTable _dt = DAL.ExecuteDataTable(DAL.GetConnection(), CommandType.Text, sqlQuery.ToString(), _parameters.ToArray());
+
+    //            if(_dt != null)
+    //            {
+    //                if(_dt.Rows.Count == 0)
+    //                {
+    //                    dg1.DataSource = _dt;
+    //                    dg1.DataBind();
+    //                    throw new ArgumentException("No Records Found.");
+
+    //                }
+
+    //            }
+    //            else
+    //            {
+    //                throw new ArgumentException("No Records Found.");
+    //            }
+    //            dg1.DataSource = _dt;
+    //            dg1.DataBind();
+
+
+    //            Session[page_id] = _dt;
+
+    //        }
+    //        catch(ArgumentException ex)
+    //        {
+    //            message(ex.Message, true);
+    //        }
+    //        catch(Exception ex)
+    //        {
+    //            ErrorLogger.LogError(ex);
+    //            message("Error Occurred", true);
+    //        }
+
+
+    //    }
+
+    //    protected void btnView_Click(object sender, EventArgs e)
+    //    {
+    //        try
+    //        {
+    //            StringBuilder sqlQuery = new StringBuilder();
+    //            sqlQuery.Append(@"
+    //SELECT DISTINCT 
+    //    has.Code,
+    //    has.emp_no,
+    //    he.Name,
+    //    has.Year,
+    //    has.Month,
+    //    has.Amount,
+    //    DATE_FORMAT(has.lPrintDate, '%d/%m/%Y %H:%i:%s') AS lPrintDate
+    //FROM hr_advance_salary has
+    //INNER JOIN hr_employeepersonaldetail he ON has.emp_no = he.emp_no
+    //INNER JOIN hr_employeedepartmentdetails dep ON has.emp_no = dep.Emp_No AND dep.`ToDate` IS NULL
+    //INNER JOIN hr_subdepartment hd ON dep.DeptCode = hd.`SDID`
+    //INNER JOIN hr_parentdepartment pd ON pd.`PDID`= hd.`ParentID`
+    //LEFT JOIN lcs_hr.`hr_employeelocationdetails` EmpLoc ON EmpLoc.`Emp_No` = has.`emp_no`
+    //LEFT JOIN lcs_setup.`locations` Loc ON Loc.`LocationID` = EmpLoc.`LocationID`
+    //LEFT JOIN lcs_setup.`opsfacilityhub` HubL ON Loc.`LocationID` = HubL.`ErpLocationId`
+    //WHERE has.Status = 'A' 
+    //AND he.`IsExecutive` = @exec");
+
+    //            List<MySqlParameter> _parameters = new List<MySqlParameter>();
+    //            _parameters.Add(new MySqlParameter("@exec", StateHelper.user_role == "023" ? "1" : "0"));
+
+
+    //            Console.WriteLine("User Role: " + StateHelper.user_role);
+    //            Console.WriteLine("Is Executive: " + (StateHelper.user_role == "023" ? "1" : "0"));
+
+    //            if (cbEmpID.Checked)
+    //            {
+    //                sqlQuery.Append(" AND he.EMP_NO = @emp_no");
+    //                _parameters.Add(new MySqlParameter("@emp_no", txtEmployeeCode.Text.Trim()));
+
+    //                ddlDepartments.Enabled = false;
+    //                ddlPDept.Enabled = false;
+    //                txtEmployeeDescription.Enabled = true;
+    //            }
+    //            else
+    //            {
+    //                ddlPDept.Enabled = true;
+    //                ddlDepartments.Enabled = true;
+    //                txtEmployeeDescription.Enabled = false;
+
+
+    //                if (!string.IsNullOrEmpty(ddlCity.SelectedValue) && ddlCity.SelectedValue != "00")
+    //                {
+    //                    sqlQuery.Append(" AND he.`P_CITY_CODE` = @city");
+    //                    _parameters.Add(new MySqlParameter("@city", ddlCity.SelectedValue.Trim()));
+    //                }
+    //                else
+    //                {
+    //                    sqlQuery.Append(string.Format(" AND he.`P_CITY_CODE` IN ({0})", StateHelper.usercities));
+    //                }
+
+
+    //                if (!string.IsNullOrEmpty(ddlLocation.SelectedValue) && ddlLocation.SelectedValue != "0")
+    //                {
+    //                    sqlQuery.Append(" AND Loc.`LocationID` = @location");
+    //                    _parameters.Add(new MySqlParameter("@location", ddlLocation.SelectedValue.Trim()));
+
+
+    //                    Console.WriteLine("Location Filter Applied: " + ddlLocation.SelectedValue.Trim());
+    //                }
+
+
+    //                if (!string.IsNullOrEmpty(ddlPDept.SelectedValue) && ddlPDept.SelectedValue != "0")
+    //                {
+    //                    sqlQuery.Append(" AND hd.`ParentID` = @pdid");
+    //                    _parameters.Add(new MySqlParameter("@pdid", ddlPDept.SelectedValue.Trim()));
+
+
+    //                    Console.WriteLine("Parent Dept Filter Applied: " + ddlPDept.SelectedValue.Trim());
+    //                }
+
+
+    //                if (!string.IsNullOrEmpty(ddlDepartments.SelectedValue) && ddlDepartments.SelectedValue != "0")
+    //                {
+    //                    sqlQuery.Append(" AND hd.SDID = @sdept");
+    //                    _parameters.Add(new MySqlParameter("@sdept", ddlDepartments.SelectedValue.Trim()));
+
+
+    //                    Console.WriteLine("Sub Dept Filter Applied: " + ddlDepartments.SelectedValue.Trim());
+    //                }
+
+
+    //                if (cbJoiningDate.Checked)
+    //                {
+    //                    sqlQuery.Append(" AND has.Year = @year AND has.Month = @month");
+    //                    _parameters.Add(new MySqlParameter("@year", ddlYear.SelectedValue));
+    //                    _parameters.Add(new MySqlParameter("@month", ddlMonth.SelectedValue));
+
+
+    //                    Console.WriteLine("Year: " + ddlYear.SelectedValue + ", Month: " + ddlMonth.SelectedValue);
+    //                }
+    //            }
+
+    //            sqlQuery.Append(" ORDER BY has.code DESC");
+
+
+    //            DataTable _dt = DAL.ExecuteDataTable(DAL.GetConnection(), CommandType.Text, sqlQuery.ToString(), _parameters.ToArray());
+
+    //            if (_dt != null)
+    //            {
+    //                if (_dt.Rows.Count == 0)
+    //                {
+    //                    dg1.DataSource = _dt;
+    //                    dg1.DataBind();
+    //                    throw new ArgumentException("No Records Found.");
+    //                }
+    //            }
+    //            else
+    //            {
+    //                throw new ArgumentException("No Records Found.");
+    //            }
+
+
+    //            dg1.DataSource = _dt;
+    //            dg1.DataBind();
+
+
+    //            Session[page_id] = _dt;
+    //        }
+    //        catch (ArgumentException ex)
+    //        {
+    //            message(ex.Message, true);
+    //        }
+    //        catch (Exception ex)
+    //        {
+    //            ErrorLogger.LogError(ex);
+    //            message("Error Occurred", true);
+    //        }
+    //    }
+
+
+
+    protected void temp_CheckedChange(object sender, EventArgs e)
+    {
+        if (temp.Checked)
+        {
+
+            btnView.Enabled = false;
+            BtnTempView.Enabled = true;
+        }
+        else
+        {
+
+            btnView.Enabled = true;
+            BtnTempView.Enabled = false;
+        }
+    }
+
+
+    protected void btn_temp_View_Click(object sender, EventArgs e)
     {
         try
         {
             StringBuilder sqlQuery = new StringBuilder();
             sqlQuery.Append(@"
 SELECT DISTINCT 
-has.Code,
-has.emp_no,
-he.Name,
-has.Year,
-has.Month,
-has.Amount ,
-DATE_FORMAT(has.lPrintDate,'%d/%m/%Y %H:%i:%s' )lPrintDate
+    has.Code,
+    has.emp_no,
+    he.Name,
+    hd.FullName AS `Department Name`,
+    hc.FullName AS `City Name`,
+    HubL.LocationName AS `Location Name`,
+    has.Year,
+    has.Month,
+    has.Amount,
+    DATE_FORMAT(has.lPrintDate, '%d/%m/%Y %H:%i:%s') AS lPrintDate
 FROM hr_advance_salary has
 INNER JOIN hr_employeepersonaldetail he ON has.emp_no = he.emp_no
 INNER JOIN hr_employeedepartmentdetails dep ON has.emp_no = dep.Emp_No AND dep.`ToDate` IS NULL
 INNER JOIN hr_subdepartment hd ON dep.DeptCode = hd.`SDID`
-INNER JOIN hr_parentdepartment pd ON pd.`PDID`= hd.`ParentID` where has.Status='A' AND he.`IsExecutive` = @exec ");
+INNER JOIN hr_parentdepartment pd ON pd.`PDID`= hd.`ParentID`
+LEFT JOIN lcs_hr.`hr_employeelocationdetails` EmpLoc ON EmpLoc.`Emp_No` = has.`emp_no` AND EmpLoc.ToDate IS NULL
+LEFT JOIN lcs_setup.`locations` Loc ON Loc.`LocationID` = EmpLoc.`LocationID`
+LEFT JOIN lcs_setup.`opsfacilityhub` HubL ON Loc.`LocationID` = HubL.`ErpLocationId`
+LEFT JOIN hr_city hc ON Loc.CityID = hc.station_id
+WHERE has.Status = 'A' 
+AND he.`IsExecutive` = @exec and he.Istemperory=1");
 
             List<MySqlParameter> _parameters = new List<MySqlParameter>();
-
-
             _parameters.Add(new MySqlParameter("@exec", StateHelper.user_role == "023" ? "1" : "0"));
+
+            Console.WriteLine("User Role: " + StateHelper.user_role);
+            Console.WriteLine("Is Executive: " + (StateHelper.user_role == "023" ? "1" : "0"));
+
             if (cbEmpID.Checked)
             {
-                sqlQuery.Append(" and he.EMP_NO=@emp_no");
+                sqlQuery.Append(" AND he.EMP_NO = @emp_no");
                 _parameters.Add(new MySqlParameter("@emp_no", txtEmployeeCode.Text.Trim()));
+
                 ddlDepartments.Enabled = false;
                 ddlPDept.Enabled = false;
                 txtEmployeeDescription.Enabled = true;
@@ -180,70 +473,78 @@ INNER JOIN hr_parentdepartment pd ON pd.`PDID`= hd.`ParentID` where has.Status='
                 ddlDepartments.Enabled = true;
                 txtEmployeeDescription.Enabled = false;
 
-
-
-
-                if(!string.IsNullOrEmpty(ddlCity.SelectedValue) && ddlCity.SelectedValue !="00")
+                if (!string.IsNullOrEmpty(ddlCity.SelectedValue) && ddlCity.SelectedValue != "00")
                 {
-                    sqlQuery.Append(" and he.`P_CITY_CODE`=@city");
+                    sqlQuery.Append(" AND he.`P_CITY_CODE` = @city");
                     _parameters.Add(new MySqlParameter("@city", ddlCity.SelectedValue.Trim()));
                 }
                 else
                 {
-                    sqlQuery.Append(string.Format(" and he.`P_CITY_CODE` in ({0})", StateHelper.usercities));                    
+                    sqlQuery.Append(string.Format(" AND he.`P_CITY_CODE` IN ({0})", StateHelper.usercities));
                 }
-                if(!string.IsNullOrEmpty(ddlPDept.SelectedValue) && ddlPDept.SelectedValue !="0")
+
+                if (!string.IsNullOrEmpty(ddlLocation.SelectedValue) && ddlLocation.SelectedValue != "0")
                 {
-                    sqlQuery.Append(" AND hd.`ParentID`=@pdid ");
+                    sqlQuery.Append(" AND Loc.`LocationID` = @location");
+                    _parameters.Add(new MySqlParameter("@location", ddlLocation.SelectedValue.Trim()));
+
+                    Console.WriteLine("Location Filter Applied: " + ddlLocation.SelectedValue.Trim());
+                }
+
+                if (!string.IsNullOrEmpty(ddlPDept.SelectedValue) && ddlPDept.SelectedValue != "0")
+                {
+                    sqlQuery.Append(" AND hd.`ParentID` = @pdid");
                     _parameters.Add(new MySqlParameter("@pdid", ddlPDept.SelectedValue.Trim()));
+
+                    Console.WriteLine("Parent Dept Filter Applied: " + ddlPDept.SelectedValue.Trim());
                 }
-                if(!string.IsNullOrEmpty(ddlDepartments.SelectedValue) && ddlDepartments.SelectedValue !="0")
+
+                if (!string.IsNullOrEmpty(ddlDepartments.SelectedValue) && ddlDepartments.SelectedValue != "0")
                 {
-                    sqlQuery.Append(" AND hd.SDID=@sdept ");
+                    sqlQuery.Append(" AND hd.SDID = @sdept");
                     _parameters.Add(new MySqlParameter("@sdept", ddlDepartments.SelectedValue.Trim()));
+
+                    Console.WriteLine("Sub Dept Filter Applied: " + ddlDepartments.SelectedValue.Trim());
                 }
-            
 
-
-                if(cbJoiningDate.Checked)
+                if (cbJoiningDate.Checked)
                 {
-                    sqlQuery.Append(" and has.Year=@year and has.Month=@month");
+                    sqlQuery.Append(" AND has.Year = @year AND has.Month = @month");
                     _parameters.Add(new MySqlParameter("@year", ddlYear.SelectedValue));
                     _parameters.Add(new MySqlParameter("@month", ddlMonth.SelectedValue));
+
+                    Console.WriteLine("Year: " + ddlYear.SelectedValue + ", Month: " + ddlMonth.SelectedValue);
                 }
             }
 
-            sqlQuery.Append(" order by has.code desc");
+            sqlQuery.Append(" ORDER BY has.code DESC");
 
             DataTable _dt = DAL.ExecuteDataTable(DAL.GetConnection(), CommandType.Text, sqlQuery.ToString(), _parameters.ToArray());
 
-            if(_dt != null)
+            if (_dt != null)
             {
-                if(_dt.Rows.Count == 0)
+                if (_dt.Rows.Count == 0)
                 {
                     dg1.DataSource = _dt;
                     dg1.DataBind();
                     throw new ArgumentException("No Records Found.");
-
                 }
-
             }
             else
             {
                 throw new ArgumentException("No Records Found.");
             }
+
             dg1.DataSource = _dt;
             dg1.DataBind();
 
-            
             Session[page_id] = _dt;
-
         }
-        catch(ArgumentException ex)
+        catch (ArgumentException ex)
         {
             message(ex.Message, true);
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             ErrorLogger.LogError(ex);
             message("Error Occurred", true);
@@ -251,6 +552,134 @@ INNER JOIN hr_parentdepartment pd ON pd.`PDID`= hd.`ParentID` where has.Status='
 
 
     }
+    protected void btnView_Click(object sender, EventArgs e)
+    {
+        try
+        {
+            StringBuilder sqlQuery = new StringBuilder();
+            sqlQuery.Append(@"
+SELECT DISTINCT 
+    has.Code,
+    has.emp_no,
+    he.Name,
+    hd.FullName AS `Department Name`,
+    hc.FullName AS `City Name`,
+    HubL.LocationName AS `Location Name`,
+    has.Year,
+    has.Month,
+    has.Amount,
+    DATE_FORMAT(has.lPrintDate, '%d/%m/%Y %H:%i:%s') AS lPrintDate
+FROM hr_advance_salary has
+INNER JOIN hr_employeepersonaldetail he ON has.emp_no = he.emp_no
+INNER JOIN hr_employeedepartmentdetails dep ON has.emp_no = dep.Emp_No AND dep.`ToDate` IS NULL
+INNER JOIN hr_subdepartment hd ON dep.DeptCode = hd.`SDID`
+INNER JOIN hr_parentdepartment pd ON pd.`PDID`= hd.`ParentID`
+LEFT JOIN lcs_hr.`hr_employeelocationdetails` EmpLoc ON EmpLoc.`Emp_No` = has.`emp_no` AND EmpLoc.ToDate IS NULL
+LEFT JOIN lcs_setup.`locations` Loc ON Loc.`LocationID` = EmpLoc.`LocationID`
+LEFT JOIN lcs_setup.`opsfacilityhub` HubL ON Loc.`LocationID` = HubL.`ErpLocationId`
+LEFT JOIN hr_city hc ON Loc.CityID = hc.station_id
+WHERE has.Status = 'A' 
+AND he.`IsExecutive` = @exec and he.Istemperory=0");
+
+            List<MySqlParameter> _parameters = new List<MySqlParameter>();
+            _parameters.Add(new MySqlParameter("@exec", StateHelper.user_role == "023" ? "1" : "0"));
+
+            Console.WriteLine("User Role: " + StateHelper.user_role);
+            Console.WriteLine("Is Executive: " + (StateHelper.user_role == "023" ? "1" : "0"));
+
+            if (cbEmpID.Checked)
+            {
+                sqlQuery.Append(" AND he.EMP_NO = @emp_no");
+                _parameters.Add(new MySqlParameter("@emp_no", txtEmployeeCode.Text.Trim()));
+
+                ddlDepartments.Enabled = false;
+                ddlPDept.Enabled = false;
+                txtEmployeeDescription.Enabled = true;
+            }
+            else
+            {
+                ddlPDept.Enabled = true;
+                ddlDepartments.Enabled = true;
+                txtEmployeeDescription.Enabled = false;
+
+                if (!string.IsNullOrEmpty(ddlCity.SelectedValue) && ddlCity.SelectedValue != "00")
+                {
+                    sqlQuery.Append(" AND he.`P_CITY_CODE` = @city");
+                    _parameters.Add(new MySqlParameter("@city", ddlCity.SelectedValue.Trim()));
+                }
+                else
+                {
+                    sqlQuery.Append(string.Format(" AND he.`P_CITY_CODE` IN ({0})", StateHelper.usercities));
+                }
+
+                if (!string.IsNullOrEmpty(ddlLocation.SelectedValue) && ddlLocation.SelectedValue != "0")
+                {
+                    sqlQuery.Append(" AND Loc.`LocationID` = @location");
+                    _parameters.Add(new MySqlParameter("@location", ddlLocation.SelectedValue.Trim()));
+
+                    Console.WriteLine("Location Filter Applied: " + ddlLocation.SelectedValue.Trim());
+                }
+
+                if (!string.IsNullOrEmpty(ddlPDept.SelectedValue) && ddlPDept.SelectedValue != "0")
+                {
+                    sqlQuery.Append(" AND hd.`ParentID` = @pdid");
+                    _parameters.Add(new MySqlParameter("@pdid", ddlPDept.SelectedValue.Trim()));
+
+                    Console.WriteLine("Parent Dept Filter Applied: " + ddlPDept.SelectedValue.Trim());
+                }
+
+                if (!string.IsNullOrEmpty(ddlDepartments.SelectedValue) && ddlDepartments.SelectedValue != "0")
+                {
+                    sqlQuery.Append(" AND hd.SDID = @sdept");
+                    _parameters.Add(new MySqlParameter("@sdept", ddlDepartments.SelectedValue.Trim()));
+
+                    Console.WriteLine("Sub Dept Filter Applied: " + ddlDepartments.SelectedValue.Trim());
+                }
+
+                if (cbJoiningDate.Checked)
+                {
+                    sqlQuery.Append(" AND has.Year = @year AND has.Month = @month");
+                    _parameters.Add(new MySqlParameter("@year", ddlYear.SelectedValue));
+                    _parameters.Add(new MySqlParameter("@month", ddlMonth.SelectedValue));
+
+                    Console.WriteLine("Year: " + ddlYear.SelectedValue + ", Month: " + ddlMonth.SelectedValue);
+                }
+            }
+
+            sqlQuery.Append(" ORDER BY has.code DESC");
+
+            DataTable _dt = DAL.ExecuteDataTable(DAL.GetConnection(), CommandType.Text, sqlQuery.ToString(), _parameters.ToArray());
+
+            if (_dt != null)
+            {
+                if (_dt.Rows.Count == 0)
+                {
+                    dg1.DataSource = _dt;
+                    dg1.DataBind();
+                    throw new ArgumentException("No Records Found.");
+                }
+            }
+            else
+            {
+                throw new ArgumentException("No Records Found.");
+            }
+
+            dg1.DataSource = _dt;
+            dg1.DataBind();
+
+            Session[page_id] = _dt;
+        }
+        catch (ArgumentException ex)
+        {
+            message(ex.Message, true);
+        }
+        catch (Exception ex)
+        {
+            ErrorLogger.LogError(ex);
+            message("Error Occurred", true);
+        }
+    }
+
 
     protected void chkheader_CheckedChanged(object sender, EventArgs e)
     {
@@ -260,14 +689,14 @@ INNER JOIN hr_parentdepartment pd ON pd.`PDID`= hd.`ParentID` where has.Status='
             bool res = chkhead.Checked;
 
             CheckBox cb = new CheckBox();
-            foreach(GridViewRow gr in dg1.Rows)
+            foreach (GridViewRow gr in dg1.Rows)
             {
                 cb = (CheckBox)gr.FindControl("checkEmp_N");
                 cb.Checked = res;
             }
 
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             ErrorLogger.LogError(ex);
             message("Unknown Error.", true);
@@ -279,17 +708,17 @@ INNER JOIN hr_parentdepartment pd ON pd.`PDID`= hd.`ParentID` where has.Status='
         ddl.Items.Clear();
         DataTable dt = null;
 
-        if(ddl.ID == ddlDepartments.ID)
-        {          
+        if (ddl.ID == ddlDepartments.ID)
+        {
             dt = LCS.GetDepartments(DAL.GetConnection(), true, "<-------All------->");
         }
-        
-        if(dt == null)
+
+        if (dt == null)
         {
             dt = new DataTable();
             dt.Columns.Add("col1");
             dt.Columns.Add("col2");
-        }     
+        }
 
         ddl.DataSource = dt;
         ddl.DataTextField = dt.Columns[1].ToString();
@@ -368,10 +797,10 @@ INNER JOIN lcs_user_location lul ON he.P_CITY_CODE=lul.city_code  where lul.user
 dep.ToDate IS NULL  ");
 
             List<MySqlParameter> _parameters = new List<MySqlParameter>();
-            _parameters.Add(new MySqlParameter("@Year",ddlYear.SelectedValue));
-            _parameters.Add(new MySqlParameter("@Month",ddlMonth.SelectedValue));
+            _parameters.Add(new MySqlParameter("@Year", ddlYear.SelectedValue));
+            _parameters.Add(new MySqlParameter("@Month", ddlMonth.SelectedValue));
 
-            if(cbJoiningDate.Checked)
+            if (cbJoiningDate.Checked)
             {
                 sqlQuery.Append(" AND advSal.Year=@Year AND advSal.Month=@Month");
             }
@@ -395,15 +824,15 @@ dep.ToDate IS NULL  ");
             sqlQuery.Append(" ORDER BY advSal.code asc ");
 
             DataSet _fetchedData = null;
-            using(var con = DAL.GetConnection())
+            using (var con = DAL.GetConnection())
             {
-                _fetchedData = DAL.ExecuteDataset(con,CommandType.Text,sqlQuery.ToString(),_parameters.ToArray());
+                _fetchedData = DAL.ExecuteDataset(con, CommandType.Text, sqlQuery.ToString(), _parameters.ToArray());
 
-                BulkUpdateTable(con,jointEmpIds);
+                BulkUpdateTable(con, jointEmpIds);
             }
 
 
-            if(_fetchedData.Tables[0].Rows.Count > 0)
+            if (_fetchedData.Tables[0].Rows.Count > 0)
             {
                 IsDataSourceEmpty.Value = "0";
             }
@@ -451,7 +880,7 @@ dep.ToDate IS NULL  ");
                         criteria += string.Format("Department : {0}", "All").ToNewLine();
                     }
 
-                    criteria += string.Format("Month : {0} To {1}",ddlYear.SelectedValue,ddlMonth.SelectedValue).ToNewLine();
+                    criteria += string.Format("Month : {0} To {1}", ddlYear.SelectedValue, ddlMonth.SelectedValue).ToNewLine();
                 }
 
 
@@ -463,44 +892,44 @@ dep.ToDate IS NULL  ");
             }
             else
             {
-                LCS.ExportToExcel(_fetchedData.Tables[0].Copy(),Response,"AdvanceSalary",Context,"FullName","Department : ",100,12,string.Format("Advance Salary For month {0},{1}",ddlMonth.SelectedItem.Text.Trim(),ddlYear.SelectedItem.Text.Trim()));
+                LCS.ExportToExcel(_fetchedData.Tables[0].Copy(), Response, "AdvanceSalary", Context, "FullName", "Department : ", 100, 12, string.Format("Advance Salary For month {0},{1}", ddlMonth.SelectedItem.Text.Trim(), ddlYear.SelectedItem.Text.Trim()));
             }
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             ErrorLogger.LogError(ex);
-            message("Error Occurred ",true);
+            message("Error Occurred ", true);
         }
 
     }
 
-    private void BulkUpdateTable(MySqlConnection con,string selectedAdvs)
+    private void BulkUpdateTable(MySqlConnection con, string selectedAdvs)
     {
         var dt = new DataTable();
 
-        using(var cmd = con.CreateCommand())
+        using (var cmd = con.CreateCommand())
         {
             string sqlQuery = string.Format(@"SELECT advSal.Code,advSal.lPrintDate FROM hr_advance_salary advSal
-WHERE advSal.Code IN ({0})",selectedAdvs);
+WHERE advSal.Code IN ({0})", selectedAdvs);
             cmd.Connection = con;
             cmd.CommandText = sqlQuery;
 
-            using(var adapter = new MySqlDataAdapter(cmd))
+            using (var adapter = new MySqlDataAdapter(cmd))
             {
-                using(new MySqlCommandBuilder(adapter))
+                using (new MySqlCommandBuilder(adapter))
                 {
                     adapter.Fill(dt);
-                    foreach(DataRow _row in dt.Rows)
+                    foreach (DataRow _row in dt.Rows)
                     {
                         _row["lPrintDate"] = DateTime.Now;
                     }
-                    var updatedRows = adapter.Update(dt.Select(null,null,DataViewRowState.ModifiedCurrent));
+                    var updatedRows = adapter.Update(dt.Select(null, null, DataViewRowState.ModifiedCurrent));
 
                 }
             }
         }
     }
-    protected void btnReset_Click(object sender,EventArgs e)
+    protected void btnReset_Click(object sender, EventArgs e)
     {
         Response.Redirect(Request.RawUrl, false);
         Context.ApplicationInstance.CompleteRequest();
@@ -555,7 +984,7 @@ WHERE advSal.Code IN ({0})",selectedAdvs);
         //        if(!string.IsNullOrEmpty(hireDate.Text))
         //        {
         //            hireDate.Text = DateTime.Parse(hireDate.Text.Trim()).ToString("dd/MM/yyyy");
-                    
+
         //        }
 
         //    }
@@ -583,7 +1012,7 @@ WHERE advSal.Code IN ({0})",selectedAdvs);
     {
         var monthsLists = CultureInfo.CurrentCulture.DateTimeFormat.MonthGenitiveNames
             .Take(StateHelper.workingdate.Month)
-            .Select((month,index) => new
+            .Select((month, index) => new
             {
                 month,
                 index = index + 1
@@ -632,6 +1061,31 @@ WHERE advSal.Code IN ({0})",selectedAdvs);
 
 
         return _departmentsList.ToArray();
+
+    }
+    [System.Web.Services.WebMethod]
+    [System.Web.Script.Services.ScriptMethod]
+    public static CascadingDropDownNameValue[] GetLocations(string knownCategoryValues, string category)
+    {
+
+        List<CascadingDropDownNameValue> _LocationList = new List<CascadingDropDownNameValue>();
+        string sqlQuery = @"
+SELECT loc.`LocationID`,loc.`LocationName` FROM lcs_setup.`opsfacilityhub` HubL
+INNER JOIN lcs_setup.`locations` Loc ON loc.`LocationID` = HubL.`ErpLocationId`
+WHERE loc.`IsDeleted` = 0 AND loc.`CityID` = (SELECT ct.`station_id` FROM lcs_hr.`hr_city` ct WHERE ct.`Code` = @cityID );";
+        var cityCode = CascadingDropDown.ParseKnownCategoryValuesString(knownCategoryValues);
+        using (var con = DAL.GetConnection())
+        {
+            var reader = DAL.ExecuteReader(con, CommandType.Text, sqlQuery, new MySqlParameter("@cityID", cityCode["city"]));
+            while (reader.Read())
+            {
+                _LocationList.Add(new CascadingDropDownNameValue(reader["LocationName"].ToString(), reader["LocationID"].ToString()));
+
+            }
+        }
+
+
+        return _LocationList.ToArray();
 
     }
 

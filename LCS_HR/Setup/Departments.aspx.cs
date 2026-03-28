@@ -14,7 +14,7 @@ public partial class Departments : Page
     string page_id = "";
     protected void Page_PreInit(object sender, EventArgs e)
     {
-        if (new List<string> { "126", "159", "135", "125", "147", "163", "166" }.Contains(StateHelper.userid))
+        if (new List<string> { "126", "159", "135", "125", "147", "163", "166","171" }.Contains(StateHelper.userid))
         {
             Label title = (Label)Master.FindControl("_pageTitle");
             title.Text = "Departments";
@@ -745,9 +745,10 @@ public partial class Departments : Page
         //{
         using (var con = DAL.GetConnection())
         {
-            var divlist = LCS.GetDivision(con, Convert.ToInt32("1"), true);
+           
+            var divlist = LCS.GetBussinessUnit(con, true);
             tab1DropDownDivision.DataTextField = "Name";
-            tab1DropDownDivision.DataValueField = "Divisionid";
+            tab1DropDownDivision.DataValueField = "BUID";
             tab1DropDownDivision.DataSource = divlist.Copy();
             tab1DropDownDivision.DataBind();
         }
@@ -765,9 +766,9 @@ public partial class Departments : Page
 
     protected void BindBusinessUnit(MySqlConnection con)
     {
-        var divlist = LCS.GetDivision(con, Convert.ToInt32("1"), true);
+        var divlist = LCS.GetBussinessUnit(con, true);
         tab1DropDownDivision.DataTextField = "Name";
-        tab1DropDownDivision.DataValueField = "Divisionid";
+        tab1DropDownDivision.DataValueField = "BUID";
         tab1DropDownDivision.DataSource = divlist.Copy();
         tab1DropDownDivision.DataBind();
     }

@@ -7,8 +7,7 @@ using System.Web.UI.WebControls;
 using MySql.Data.MySqlClient;
 using System.Text;
 using System.Globalization;
-
-
+using OfficeOpenXml;
 
 public partial class EmployeeLeaveRequest : Page
 {
@@ -17,7 +16,7 @@ public partial class EmployeeLeaveRequest : Page
     {
         Label title = (Label)Master.FindControl("_pageTitle");
         title.Text = "Employee Leave  Request";
-        DataRow dr = LCS.checkrights("003", "005", "001");page_id = "003005001";
+        DataRow dr = LCS.checkrights("003", "005", "001"); page_id = "003005001";
         if (dr != null)
         {
             StateHelper.Insert = dr[0].ToString();
@@ -141,6 +140,13 @@ public partial class EmployeeLeaveRequest : Page
             {
                 if (!IsPostBack)
                 {
+                    if (Session["UploadSuccessMessage"] != null)
+                    {
+                        lblMessage.Text = Session["UploadSuccessMessage"].ToString();
+                        lblMessage.Visible = true;
+
+                        Session.Remove("UploadSuccessMessage");
+                    }
                     Session[page_id] = null;
                     getdata();
                     SetColumns();
@@ -174,7 +180,7 @@ public partial class EmployeeLeaveRequest : Page
             }
             catch (ArgumentException ex)
             {
-               message(ex.Message, true);
+                message(ex.Message, true);
             }
             catch (MySqlException ex)
             {
@@ -192,7 +198,7 @@ public partial class EmployeeLeaveRequest : Page
         {
             string redirectPath = LCS.GetRedirectUrl("~/login.aspx", Request);
             Session.Abandon();
-            Response.Redirect(redirectPath,true);
+            Response.Redirect(redirectPath, true);
             Context.ApplicationInstance.CompleteRequest();
         }
 
@@ -296,7 +302,7 @@ FROM
     inner join hr_leavestructure lvS on elr.LeaveCode=lvS.Code
  left join hr_attendancerules atr on elr.RuleCode=atr.RuleCode
 where elr.ELReq_No=@ELReq_No
-", new MySqlParameter("@ELReq_No",_leaveRequestCode.Text.Trim()));
+", new MySqlParameter("@ELReq_No", _leaveRequestCode.Text.Trim()));
                 if (dt != null)
                 {
                     if (dt.Rows.Count > 0)
@@ -329,15 +335,15 @@ where elr.ELReq_No=@ELReq_No
     }
     protected void btnreset_Click(object sender, EventArgs e)
     {
-        Response.Redirect(Request.RawUrl,false);
-Context.ApplicationInstance.CompleteRequest();
+        Response.Redirect(Request.RawUrl, false);
+        Context.ApplicationInstance.CompleteRequest();
     }
 
     private void ValidateInuptsForInsertion(MySqlConnection con, bool IsUpdate)
     {
 
         var employeeGenderAndMartial_Status = DAL.ExecuteDataTable(con, CommandType.Text, $@"SELECT p.`EMP_NO`,p.`MARITAL_STATUS`,p.`GENDER` FROM `hr_employeepersonaldetail` p WHERE p.`EMP_NO`='{txtEmployeeCode.Text.Trim()}';");
-        if(employeeGenderAndMartial_Status.Rows.Count>0)
+        if (employeeGenderAndMartial_Status.Rows.Count > 0)
         {
             if (employeeGenderAndMartial_Status.Rows[0][1].ToString() == "M")
             {
@@ -735,8 +741,8 @@ GROUP BY elr.Emp_No, elr.LeaveCode ) AS ab ON ab.LeaveCode = ls.Code WHERE ls.Co
                 }*/
 
                 if (totalremaining < 0)
-                   throw new ArgumentException("Qouta Exceed .");
-                
+                    throw new ArgumentException("Qouta Exceed .");
+
             }
 
 
@@ -866,7 +872,7 @@ GROUP BY elr.Emp_No, elr.LeaveCode ) AS ab ON ab.LeaveCode = ls.Code WHERE ls.Co
             {
                 _transaction = con.BeginTransaction();
                 /* Validation checking */
-                ValidateInuptsForInsertion(con,false);
+                ValidateInuptsForInsertion(con, false);
 
 
 
@@ -929,10 +935,10 @@ GROUP BY elr.Emp_No, elr.LeaveCode ) AS ab ON ab.LeaveCode = ls.Code WHERE ls.Co
 
             try
             {
-                if(_transaction!=null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-_transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -944,10 +950,10 @@ _transaction.Rollback();
         {
             try
             {
-                if(_transaction!=null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-_transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -961,10 +967,10 @@ _transaction.Rollback();
         {
             try
             {
-                if(_transaction!=null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-_transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -979,7 +985,7 @@ _transaction.Rollback();
     private void ValidateInputsForUpdate(MySqlConnection con)
     {
 
-        ValidateInuptsForInsertion(con,true);
+        ValidateInuptsForInsertion(con, true);
         ValidateInputsForDeletion(con);
     }
     private void ValidateInputsForDeletion(MySqlConnection con)
@@ -1036,7 +1042,7 @@ WHERE ELReq_No = @ELReq_No
 ;
 ";
                 List<MySqlParameter> paramaters = new List<MySqlParameter>
-                        {                         
+                        {
                         new MySqlParameter("@ELReq_No",txtCode.Text.Trim()),
                         new MySqlParameter("@Emp_No",txtEmployeeCode.Text.Trim()),
                         new MySqlParameter("@LeaveCode",txtLeaveCode.Text.Trim()),
@@ -1044,7 +1050,7 @@ WHERE ELReq_No = @ELReq_No
                         new MySqlParameter("@RequestDate",_requestDate.SelectedDate.Value),
                         new MySqlParameter("@LeaveFromDate",_FromDate.SelectedDate.Value),
                         new MySqlParameter("@LeaveToDate",_ToDate.SelectedDate.Value),
-                        new MySqlParameter("@Reason",txtReason.Text.Trim()),                                                
+                        new MySqlParameter("@Reason",txtReason.Text.Trim()),
                           new MySqlParameter("@updatedby",StateHelper.userid),
                           new MySqlParameter("@Updated_Date",DateTime.Now)
                         };
@@ -1067,10 +1073,10 @@ WHERE ELReq_No = @ELReq_No
 
                 try
                 {
-                    if(_transaction!=null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-_transaction.Rollback();
+                    if (_transaction != null)
+                        if (_transaction.Connection != null)
+                            if (_transaction.Connection.State == ConnectionState.Open)
+                                _transaction.Rollback();
                 }
                 catch (Exception exx)
                 {
@@ -1082,10 +1088,10 @@ _transaction.Rollback();
             {
                 try
                 {
-                    if(_transaction!=null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-_transaction.Rollback();
+                    if (_transaction != null)
+                        if (_transaction.Connection != null)
+                            if (_transaction.Connection.State == ConnectionState.Open)
+                                _transaction.Rollback();
                 }
                 catch (Exception exx)
                 {
@@ -1099,10 +1105,10 @@ _transaction.Rollback();
             {
                 try
                 {
-                    if(_transaction!=null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-_transaction.Rollback();
+                    if (_transaction != null)
+                        if (_transaction.Connection != null)
+                            if (_transaction.Connection.State == ConnectionState.Open)
+                                _transaction.Rollback();
                 }
                 catch (Exception exx)
                 {
@@ -1151,10 +1157,10 @@ _transaction.Rollback();
 
             try
             {
-                if(_transaction!=null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-_transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -1166,10 +1172,10 @@ _transaction.Rollback();
         {
             try
             {
-                if(_transaction!=null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-_transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -1183,10 +1189,10 @@ _transaction.Rollback();
         {
             try
             {
-                if(_transaction!=null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-_transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -1205,7 +1211,7 @@ _transaction.Rollback();
         {
             if (Session[page_id] != null)
             {
-                DataTable _dataTable = (DataTable) Session[page_id];
+                DataTable _dataTable = (DataTable)Session[page_id];
                 if (_dataTable != null)
                 {
                     if (_dataTable.Rows.Count > 0)
@@ -1282,5 +1288,156 @@ _transaction.Rollback();
         }
 
     }
+
+
+    protected void btnBulkUpload_Click(object sender, EventArgs e)
+    {
+        if (!LeaveRequestFile.HasFile)
+        {
+            message("Please select an Excel file to upload.", true);
+            return;
+        }
+
+        MySqlTransaction _transaction = null;
+
+        try
+        {
+            using (var con = DAL.GetConnection())
+            {
+
+                ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+
+                using (var package = new ExcelPackage(LeaveRequestFile.FileContent))
+                {
+                    if (package.Workbook.Worksheets.Count == 0)
+                        throw new Exception("The uploaded Excel file does not contain any worksheets.");
+
+                    ExcelWorksheet worksheet = package.Workbook.Worksheets.First();
+                    DataTable dt = new DataTable();
+
+                    for (int col = 1; col <= worksheet.Dimension.Columns; col++)
+                        dt.Columns.Add(worksheet.Cells[1, col].Text.Trim());
+
+                    for (int row = 2; row <= worksheet.Dimension.Rows; row++)
+                    {
+                        DataRow dataRow = dt.NewRow();
+                        for (int col = 1; col <= dt.Columns.Count; col++)
+                            dataRow[col - 1] = worksheet.Cells[row, col].Text.Trim();
+                        dt.Rows.Add(dataRow);
+                    }
+
+
+
+                    foreach (DataRow row in dt.Rows)
+                    {
+                        string empCode = row["EmpCode"].ToString().Trim();
+                        if (empCode.Length == 13)
+                        {
+                            empCode = empCode.PadLeft(14, '0');
+                        }
+                        if (!string.IsNullOrEmpty(empCode) && empCode.Length <= 5)
+                            empCode = empCode.PadLeft(14, '0');
+
+                        DateTime RequestedDate = DateTime.Parse(row["RequestedDate"].ToString());
+                        DateTime fromDate = DateTime.Parse(row["FromDate"].ToString());
+                        string toDateText = row["ToDate"].ToString().Trim();
+                        DateTime? toDate = string.IsNullOrEmpty(toDateText) ? (DateTime?)null : DateTime.Parse(toDateText);
+                        string Status = row["Status"].ToString().Trim();
+
+                        string comments = row["Comments"].ToString().Trim();
+
+                        string LeaveCategoryQuery = "SELECT t.`Code` FROM `hr_leavestructure` t WHERE t.`FullName` LIKE @LeaveCategory LIMIT 1";
+                        MySqlParameter LeaveCategoryParam = new MySqlParameter("@LeaveCategory", row["LeaveCategory"].ToString().Trim());
+                        object LeaveCategoryCodeObj = DAL.ExecuteScalar(con, CommandType.Text, LeaveCategoryQuery, LeaveCategoryParam);
+
+                        if (LeaveCategoryCodeObj == null || LeaveCategoryCodeObj == DBNull.Value)
+                            throw new Exception($"Leave Category '{row["LeaveCategory"]}' not found.");
+
+
+
+                        string AttendanceRuleQuery = "SELECT a.`RuleCode` FROM `hr_attendancerules` a WHERE a.`LeaveName` LIKE @AttendanceRule LIMIT 1";
+                        MySqlParameter AttendanceRuleParam = new MySqlParameter("@AttendanceRule", row["LeaveType"].ToString().Trim());
+                        object AttendanceRuleCodeObj = DAL.ExecuteScalar(con, CommandType.Text, AttendanceRuleQuery, AttendanceRuleParam);
+
+                        if (AttendanceRuleCodeObj == null || AttendanceRuleCodeObj == DBNull.Value)
+                            throw new Exception($"Attendance Rule '{row["LeaveType"]}' not found.");
+
+
+                        ValidateBulkUploaderDates(fromDate, toDate, empCode);
+
+
+
+
+                        string _leaveRequestCode = LCS.BulkUploadGetID("hr_employeeleaverequest", "ELReq_No");
+
+                        string insertQuery = @"INSERT INTO hr_employeeleaverequest VALUES
+  (
+    @ELReq_No,
+    @Emp_No,
+    @LeaveCode,
+    @RuleCode,
+    @RequestDate,
+    @LeaveFromDate,
+    @LeaveToDate,
+    @Reason,
+    @AppAuth_PersonName,
+    @Status,
+    @CreatedBy,
+    @Created_Date,
+    @UpdatedBy,
+    @Updated_Date
+  ) ;
+";
+                        List<MySqlParameter> paramaters = new List<MySqlParameter>()
+                        {
+                        new MySqlParameter("@ELReq_No",_leaveRequestCode),
+                        new MySqlParameter("@Emp_No",empCode),
+                        new MySqlParameter("@LeaveCode",LeaveCategoryCodeObj),
+                        new MySqlParameter("@RuleCode",AttendanceRuleCodeObj),
+                        new MySqlParameter("@RequestDate",RequestedDate),
+                        new MySqlParameter("@LeaveFromDate",fromDate),
+                        new MySqlParameter("@LeaveToDate",toDate),
+                        new MySqlParameter("@Reason",comments),
+                        new MySqlParameter("@AppAuth_PersonName",DBNull.Value),
+                        new MySqlParameter("@Status",Status),
+                        new MySqlParameter("@createdby",StateHelper.userid),
+                        new MySqlParameter("@Created_Date",DateTime.Now),
+                        new MySqlParameter("@updatedby",StateHelper.userid),
+                        new MySqlParameter("@Updated_Date",DateTime.Now)
+                        };
+
+                        int insertResult = DAL.ExecuteNonQuery(con, CommandType.Text, insertQuery, paramaters.ToArray());
+                        if (insertResult <= 0)
+                            throw new Exception($"Insert failed for EmpCode: {empCode}");
+
+
+
+                    }
+                }
+
+                //_transaction.Commit();
+                Session["UploadSuccessMessage"] = "Bulk upload completed successfully.";
+                Response.Redirect(Request.RawUrl);
+                getdata();
+                buttonscheck();
+            }
+        }
+        catch (Exception ex)
+        {
+            if (_transaction != null && _transaction.Connection?.State == ConnectionState.Open)
+                _transaction.Rollback();
+
+            ErrorLogger.LogError(ex);
+            message("Bulk upload failed: " + ex.Message, true);
+        }
+    }
+    private void ValidateBulkUploaderDates(DateTime fromDate, DateTime? toDate, string empCode)
+    {
+        if (toDate.HasValue && toDate.Value < fromDate)
+        {
+            throw new Exception($"Invalid dates for EmpCode: {empCode}. 'ToDate' must be greater than or equal to 'FromDate'.");
+        }
+    }
+
 
 }

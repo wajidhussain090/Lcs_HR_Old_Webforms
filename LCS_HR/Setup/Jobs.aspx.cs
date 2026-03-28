@@ -16,7 +16,7 @@ public partial class Jobs
     string page_id = "";
     protected void Page_PreInit(object sender, EventArgs e)
     {
-        if (new List<string> { "126", "159", "135", "125", "147","163", "166" }.Contains(StateHelper.userid))
+        if (new List<string> { "126", "159", "135", "125", "147","163", "166","171" }.Contains(StateHelper.userid))
         {
             Label title = (Label)Master.FindControl("_pageTitle");
             title.Text = "Designations";
@@ -307,7 +307,7 @@ public partial class Jobs
             using (var con = DAL.GetConnection())
             {
                 trans_personaldetail = con.BeginTransaction();
-                ValidateInuptsInsert(con);
+            //    ValidateInuptsInsert(con);
                 string _jobCode = LCS.GetID("hr_jobs", "Code");
                 string _insertQuery = @"INSERT INTO hr_jobs 
                                         VALUES

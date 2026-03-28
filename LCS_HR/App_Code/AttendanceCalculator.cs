@@ -2443,6 +2443,31 @@ WHERE FromDate BETWEEN @Date1 AND @date2 AND Holiday_flag in ('All',@city)";
     /// List of Holidays join together for reporting
     /// </summary>
     /// <returns>List of Holidays join together for reporting</returns>
+
+    // Old Method Comment By Anas 
+    //public string GetHolidaysJointStr()
+    //{
+    //    string jointStr = string.Empty;
+    //    if (_HolidaysFound != null)
+    //    {
+    //        if (_HolidaysFound.Rows.Count > 0)
+    //        {
+    //            List<string> _dates = new List<string>();
+
+    //            foreach (int hol in _Holidays)
+    //            {
+    //                _dates.Add(new DateTime(Year, Month, hol).ToString("yyyy/MM/dd"));
+    //            }
+    //            jointStr = string.Join("|", _dates.ToArray());
+
+    //        }
+    //    }
+
+    //    return jointStr;
+
+    //}
+
+
     public string GetHolidaysJointStr()
     {
         string jointStr = string.Empty;
@@ -2452,17 +2477,39 @@ WHERE FromDate BETWEEN @Date1 AND @date2 AND Holiday_flag in ('All',@city)";
             {
                 List<string> _dates = new List<string>();
 
+                //foreach (int hol in _Holidays)
+                //{
+                //    _dates.Add(new DateTime(Year, Month, hol).ToString("yyyy/MM/dd"));
+                //}
+
                 foreach (int hol in _Holidays)
                 {
-                    _dates.Add(new DateTime(Year, Month, hol).ToString("yyyy/MM/dd"));
+
+                    if (IsValidDate(Year, Month, hol))
+                    {
+                        _dates.Add(new DateTime(Year, Month, hol).ToString("yyyy/MM/dd"));
+                    }
+                    else
+                    {
+                        // Optionally handle invalid dates here, for example, log it or skip it
+                        Console.WriteLine($"Invalid date: {Year}/{Month}/{hol}");
+                    }
+                    jointStr = string.Join("|", _dates.ToArray());
+
                 }
-                jointStr = string.Join("|", _dates.ToArray());
+
 
             }
+
+            return jointStr;
+
         }
-
         return jointStr;
+    }
 
+    private bool IsValidDate(int year, int month, int day)
+    {
+        return day >= 1 && day <= DateTime.DaysInMonth(year, month);
     }
 
     /// <summary>

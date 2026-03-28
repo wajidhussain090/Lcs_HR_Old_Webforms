@@ -9,6 +9,8 @@ using System.IO;
 using Dapper;
 using System.Threading.Tasks;
 using System.Configuration;
+using System.Globalization;
+using System.Text.RegularExpressions;
 
 public partial class COD_Commission : Page
 {
@@ -32,7 +34,7 @@ public partial class COD_Commission : Page
     {
         Label title = (Label)Master.FindControl("_pageTitle");
         title.Text = "COD Commission";
-        DataRow dr = LCS.checkrights("003", "003", "006");page_id = "003003006";
+        DataRow dr = LCS.checkrights("003", "003", "006"); page_id = "003003006";
         if (dr != null)
         {
             StateHelper.Insert = dr[0].ToString();
@@ -75,7 +77,7 @@ public partial class COD_Commission : Page
             {
                 btnUpload.Enabled = true;
             }
-           
+
         }
         //else
         //{
@@ -83,7 +85,6 @@ public partial class COD_Commission : Page
         //    btndelete.Enabled = true;
         //}
     }
-
 
     protected void getZone()
     {
@@ -119,8 +120,6 @@ public partial class COD_Commission : Page
             ddlcity.DataBind();
         }
     }
-
-
     #endregion
     protected void Page_Load(object sender, EventArgs e)
     {
@@ -132,11 +131,11 @@ public partial class COD_Commission : Page
             {
                 if (!IsPostBack)
                 {
-                 
+
                     StateHelper.SignatureFilePath = null;
                     LCS.BindYearDropDown(ddlYear);
                     LCS.BindMonthDropDown(ddlMonth, StateHelper.workingdate.Month);
-                  //  bindCombo(ddlcity);
+                    //  bindCombo(ddlcity);
                     buttonscheck();
                     getZone();
 
@@ -163,7 +162,7 @@ public partial class COD_Commission : Page
         {
             string redirectPath = LCS.GetRedirectUrl("~/login.aspx", Request);
             Session.Abandon();
-            Response.Redirect(redirectPath,true);
+            Response.Redirect(redirectPath, true);
             Context.ApplicationInstance.CompleteRequest();
         }
 
@@ -226,90 +225,90 @@ public partial class COD_Commission : Page
 
     //}
 
-//    private async Task<int> MasterDetailEntry(DataSet ds, MySqlConnection con)
-//    {
-//        int result = 0;
-//        var trans = con.BeginTransactionAsync().Result;
-//        List<CODModel> listCOD = new List<CODModel>();
-//        listCOD = (from DataRow dr in ds.Tables["hr_codcommission"].Rows
-//                   select new CODModel()
-//                   {
-//                       Year = Convert.ToInt32(dr["year"]),
-//                       Month = Convert.ToInt32(dr["month"]),
-//                       CourierID = dr["Cour_id"].ToString(),
-//                       City = dr["City"].ToString(),
-//                       CommAmt = Convert.ToDecimal(dr["Commission"]),
-//                       CreatedDate = DateTime.Now,
-//                   }).ToList();
-//        string query = string.Empty;
+    //    private async Task<int> MasterDetailEntry(DataSet ds, MySqlConnection con)
+    //    {
+    //        int result = 0;
+    //        var trans = con.BeginTransactionAsync().Result;
+    //        List<CODModel> listCOD = new List<CODModel>();
+    //        listCOD = (from DataRow dr in ds.Tables["hr_codcommission"].Rows
+    //                   select new CODModel()
+    //                   {
+    //                       Year = Convert.ToInt32(dr["year"]),
+    //                       Month = Convert.ToInt32(dr["month"]),
+    //                       CourierID = dr["Cour_id"].ToString(),
+    //                       City = dr["City"].ToString(),
+    //                       CommAmt = Convert.ToDecimal(dr["Commission"]),
+    //                       CreatedDate = DateTime.Now,
+    //                   }).ToList();
+    //        string query = string.Empty;
 
 
-//        query = string.Format(@"
-//  INSERT INTO `lcs_hr`.`hr_codcommission`
+    //        query = string.Format(@"
+    //  INSERT INTO `lcs_hr`.`hr_codcommission`
 
 
-//VALUES(@year, @month,@Cour_id,@city,@Comm,@createdDate)"
-//);
-//        result = await con.ExecuteAsync(query, listCOD.Select(x => new
-//        {
-//            @year = x.Year,
-//            @month = x.Month,
-//            @Cour_id =x.CourierID,
-//            @city =x.City,
-//            @Comm=x.CommAmt,
-//            @createdDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
-            
-
-//        }), transaction: trans, commandTimeout: int.MaxValue);
+    //VALUES(@year, @month,@Cour_id,@city,@Comm,@createdDate)"
+    //);
+    //        result = await con.ExecuteAsync(query, listCOD.Select(x => new
+    //        {
+    //            @year = x.Year,
+    //            @month = x.Month,
+    //            @Cour_id =x.CourierID,
+    //            @city =x.City,
+    //            @Comm=x.CommAmt,
+    //            @createdDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
 
 
+    //        }), transaction: trans, commandTimeout: int.MaxValue);
 
 
 
-//       /* List<string> csvFiles = new List<string>();
-//        int result = 1;
-//        try
-//        {
-
-//            foreach (DataTable _dataTable in ds.Tables)
-//            {
 
 
-//                string csvFileName = _dataTable.ConvertDtToCsv();
-//                csvFiles.Add(csvFileName);
-//                MySqlBulkLoader bcp1 = new MySqlBulkLoader(con);
-//                bcp1.TableName = _dataTable.TableName;
-//                bcp1.FieldTerminator = "\t";
-//                bcp1.LineTerminator = "\n";
-//                bcp1.FileName = csvFileName;
-//                bcp1.NumberOfLinesToSkip = 0;
-//                result = bcp1.Load();
-//            }
-//        }
-//        catch(MySqlException exx)
-//        {
-//            throw;
-//        }
-//        finally
-//        {
+    //       /* List<string> csvFiles = new List<string>();
+    //        int result = 1;
+    //        try
+    //        {
 
-//            try
-//            {
-//                foreach (string fileName in csvFiles)
-//                {
-//                    File.Delete(fileName);
-//                }
-//            }
-//            catch
-//            {
-
-//            }
+    //            foreach (DataTable _dataTable in ds.Tables)
+    //            {
 
 
-//        }*/
-//        return result;
+    //                string csvFileName = _dataTable.ConvertDtToCsv();
+    //                csvFiles.Add(csvFileName);
+    //                MySqlBulkLoader bcp1 = new MySqlBulkLoader(con);
+    //                bcp1.TableName = _dataTable.TableName;
+    //                bcp1.FieldTerminator = "\t";
+    //                bcp1.LineTerminator = "\n";
+    //                bcp1.FileName = csvFileName;
+    //                bcp1.NumberOfLinesToSkip = 0;
+    //                result = bcp1.Load();
+    //            }
+    //        }
+    //        catch(MySqlException exx)
+    //        {
+    //            throw;
+    //        }
+    //        finally
+    //        {
 
-//    }
+    //            try
+    //            {
+    //                foreach (string fileName in csvFiles)
+    //                {
+    //                    File.Delete(fileName);
+    //                }
+    //            }
+    //            catch
+    //            {
+
+    //            }
+
+
+    //        }*/
+    //        return result;
+
+    //    }
     //private void DeleteRecords(MySqlConnection con)
     //{
     //    string query = @"delete from hr_codcommission where month=@month and year=@year and city=@city";
@@ -384,6 +383,7 @@ public partial class COD_Commission : Page
     //                        excelDataSet.Tables.RemoveAt(0);
     //                        excelDataSet.Tables.Add(data.Copy());
 
+    //                    }
     //                    }
     //                }
 
@@ -492,14 +492,14 @@ public partial class COD_Commission : Page
         todate = tmpenddt;
         //Code for New Month Order
         //fromdate = new DateTime(_year, _month, DateTime.DaysInMonth(_year, _month)); //change here
-        fromdate = tmpstartdt ;
+        fromdate = tmpstartdt;
 
 
         try
         {
             List<CODModel> listCOD = null;
-          //  List<CODReturnShipmentModel> listCODRTN = null;
-            List<CodAllCnModel> CNList = null; 
+            //  List<CODReturnShipmentModel> listCODRTN = null;
+            List<CodAllCnModel> CNList = null;
             using (var con = DAL.GetConnection())
             {
                 /*ValidatePage(con);
@@ -513,19 +513,18 @@ public partial class COD_Commission : Page
                 //DateTime salarydate = new DateTime(_year,_month,DateTime.DaysInMonth(_year,_month));
                 DateTime salarydate = new DateTime(_year, _month, endday);
                 DateTime currentdate = DateTime.Now;
-               // stations = LCS.GetStationIDs(con, ddlcity.SelectedValue);
+                // stations = LCS.GetStationIDs(con, ddlcity.SelectedValue);
                 if (!(salarydate <= currentdate))
                 {
                     throw new ArgumentException("Process Can not run on current working Month");
-                }   
+                }
 
-               
+
                 // int resultCredit = 0;
-             
+
                 var rs = con.QueryAsync<string>(@"SELECT DISTINCT `BStationId` FROM lcs_hr.`hr_locationmapping` lm 
 WHERE lm.GlLocationId IN(SELECT l.LocationID FROM lcs_setup.locations l
 WHERE l.BILLINGCITYID = (SELECT c.station_id FROM lcs_hr.hr_city c WHERE c.Code = @citycode)) AND BStationId IS NOT NULL; ", new { @citycode = ddlcity.SelectedValue.ToString() }, commandTimeout: int.MaxValue).Result;
-
 
 
                 foreach (var item in rs.ToList())
@@ -537,19 +536,19 @@ WHERE l.BILLINGCITYID = (SELECT c.station_id FROM lcs_hr.hr_city c WHERE c.Code 
                     throw new ArgumentException("Station ID is not define for the selected city");
                 }
 
-               CNList = Process_Cod_All_Cn().Result;
-               listCOD = ProcessRecords().Result;
-              // listCODRTN = Process_Return_Records().Result;
+                CNList = Process_Cod_All_Cn().Result;
+                listCOD = ProcessRecords().Result;
+                //listCODRTN = Process_Return_Records().Result;
 
-        
+
 
             }
 
             using (var con = DAL.GetConnection())
             {
-                int result = 0;
+                int result = 1;
                 result = DataEntry(listCOD, CNList, con).Result;
-               
+
                 if (result > 0)
                 {
                     int totalRowsAffected = DataEntryInCODCommAfterProcess(con).Result;
@@ -584,7 +583,7 @@ WHERE l.BILLINGCITYID = (SELECT c.station_id FROM lcs_hr.hr_city c WHERE c.Code 
 
     private void ValidatePage(MySqlConnection con)
     {
-        if(LCS.IsProcessesClosed(con,_year,_month, ddlcity.SelectedValue.Trim()))
+        if (LCS.IsProcessesClosed(con, _year, _month, ddlcity.SelectedValue.Trim()))
         {
             throw new ArgumentException("You cannot upload data for the selected month. All processes for selected month have been locked!");
         }
@@ -672,7 +671,7 @@ IF(cd.cn_number IS NULL,'NO','YES') AS IsPrepaid1,
 IF(oc.cn_number IS NULL,'NO','YES') AS IsPrepaid2
 FROM arrival a
 INNER JOIN lcs_db.cod_ranges b ON a.SHART_CN BETWEEN b.start_range AND b.end_range
-LEFT JOIN cod_payment_receive.cod_receive cr ON a.CN_NUMBER=cr.cn_number AND cr.entry_date >= @fromdate -- added AND cr.entry_date >= @fromdate  for time being 
+LEFT JOIN cod_payment_receive.cod_receive cr ON a.CN_NUMBER=cr.cn_number  
 LEFT JOIN lcs_db.cod_download cd ON a.CN_NUMBER=cd.cn_number  AND cd.collect_amount = 0
 LEFT JOIN lcs_db.oms_cod_download oc ON oc.cn_number = a.CN_NUMBER  AND oc.collect_amount = 0
 
@@ -684,8 +683,9 @@ a.CN_NUMBER,
 MAX(CONCAT (a.COUR_DATE,' ',a.Cour_Time)) maxdate
 FROM arrival a
 INNER JOIN lcs_db.cod_ranges b ON a.SHART_CN BETWEEN b.start_range AND b.end_range
-LEFT JOIN cod_payment_receive.cod_receive cr ON a.CN_NUMBER = cr.cn_number AND cr.entry_date >= @fromdate -- added AND cr.entry_date >= @fromdate  for time being 
-LEFT JOIN lcs_db.cod_download cd ON a.CN_NUMBER = cd.cn_number  AND cd.collect_amount = 0
+LEFT JOIN cod_payment_receive.cod_receive cr ON a.CN_NUMBER = cr.cn_number  
+LEFT JOIN lcs_db.cod_download cd ON a.CN_NUMBER = cd.cn_number  AND cd.collect_amount = 0 
+-- AND cd.client_id NOT IN (560251,545237, 558932, 101103,100880,101101,101102)
 LEFT JOIN lcs_db.oms_cod_download oc ON oc.cn_number = a.CN_NUMBER  AND oc.collect_amount = 0
 WHERE
 a.ARVL_DEST IN @cityID
@@ -699,6 +699,8 @@ WHERE
 a.ARVL_DEST IN @cityID
 AND a.COUR_DATE BETWEEN @fromdate AND @todate
 AND a.STATUS IN('DV')
+-- 204-10-29 exclude client
+-- AND cd.client_id NOT IN (560251,545237, 558932, 101103,100880,101101,101102)
 GROUP BY a.CN_NUMBER) AS xb1
 
 UNION ALL
@@ -724,6 +726,7 @@ SELECT ud.CN_NUMBER
 ,NULL
 ,NULL
 ,NULL
+,NULL
 FROM arrival ud
 INNER JOIN lcs_db.cod_ranges b1 ON ud.SHART_CN BETWEEN b1.start_range AND b1.end_range
 LEFT JOIN(
@@ -741,25 +744,61 @@ WHERE b.cn_number IS NULL; ";
             // List<CODModel> objCODComm1 = (List<CODModel>)(await con.QueryAsync<OLECommissionList>(query, new { @fromDate = fromdate.ToString("yyyy-MM-dd"), @toDate = todate.ToString("yyyy-MM-dd"), @cityID = stationsIDS, @hrcity = dropDownCity.SelectedValue.ToString() }, commandTimeout: int.MaxValue));
             var objCODComm = await con.QueryAsync<CODModel>(GetDataquery, new { @todate = todate, @fromdate = fromdate, @cityID = stationsIDS }, commandTimeout: int.MaxValue);
             await con.CloseAsync();
-                                                                                        
+
             List<CODModel> objCODComm_New = objCODComm.GroupBy(x => new { x.CN_NUMBER }).Select(y => y.First()).ToList();
-            List<string> listCNsWithoutEntryDate = objCODComm_New.Where(x => x.cr_entry_date == null && x.STATUS == "DV").Select(x => x.CN_NUMBER.Remove(0,2)).ToList();
+            List<string> listCNsWithoutEntryDate = objCODComm_New.Where(x => x.cr_entry_date == null && x.STATUS == "DV").Select(x => x.CN_NUMBER.Remove(0, 2)).ToList();
             List<CODCashDepositeDateModel> CNWithDepositeDates = await AssignCashDepositeDate(listCNsWithoutEntryDate);
 
             foreach (var items in objCODComm_New.Where(w => w.cr_entry_date == null))
             {
                 var cndetail = CNWithDepositeDates.Where(x => x.cn_short == items.CN_NUMBER.Remove(0, 2)).FirstOrDefault();
-                if (cndetail!=null)
+                if (cndetail != null)
                 {
-                    items.cr_depositslip = cndetail.deposit_slip_no;
-                    items.cr_Amt = cndetail.amount;
-                    items.cr_entry_date = Convert.ToDateTime( cndetail.date_credit);
-                    items.cr_Mode = "B";
+                    try
+                    {
+                        // List of possible date formats
+                        string[] possibleFormats = { "yyyy-MM-dd", "dd-MM-yyyy", "MM/dd/yyyy", "dd/MM/yyyy", "d/MM/yyyy", "M/dd/yyyy" };
+
+                        // Initialize the DateTime variable
+                        DateTime parsedDate;
+
+                        // Try to parse the date using the array of possible formats
+                        bool isValidDate = DateTime.TryParseExact(
+                            cndetail.date_credit,
+                            possibleFormats,
+                            CultureInfo.InvariantCulture,
+                            DateTimeStyles.None,
+                            out parsedDate
+                        );
+
+                        if (isValidDate)
+                        {
+                            // Convert the parsed date to yyyy-MM-dd format and update the cndetail.date_credit field
+                            cndetail.date_credit = parsedDate.ToString("yyyy-MM-dd");
+
+                            // Set the parsed date to cr_entry_date
+                            items.cr_entry_date = parsedDate;
+
+                            items.cr_depositslip = cndetail.deposit_slip_no;
+                            items.cr_Amt = cndetail.amount;
+                            items.cr_Mode = "B";
+                        }
+                        else
+                        {
+                            throw new FormatException("Invalid date format for cndetail.date_credit.");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine(ex.Message);
+                        // throw;
+                    }
+
                 }
-                
+
             }
 
-    
+
             return objCODComm_New;
         }
 
@@ -808,7 +847,6 @@ oc.company_id AS Company_Id,
 oc.order_id AS Order_Id,
 oc.client_id AS Client_Id,
 cn.BH_REMARKS
-
 FROM
 (
 SELECT 
@@ -825,11 +863,17 @@ AND a.STATUS  NOT IN ('DS','DW','DR','IT','DL') AND a.`BH_REMARKS` NOT IN ( 'RT'
 GROUP BY a.cn_number,a.courier_id, a.STATUS 
  ORDER BY maxdate DESC
 ) AS xb GROUP BY xb.cn_number,xb.courier_id ) AS cn
-LEFT JOIN lcs_db.cod_download oc ON oc.cn_number = cn.cn_number; ";
+LEFT JOIN lcs_db.cod_download oc ON oc.cn_number = cn.cn_number -- and oc.client_id NOT IN (560251,545237, 558932, 101103,100880,101101,101102,102419,545238,554908,049676,567515,021298,021314,090883,229699)
+
+WHERE 
+-- 204-10-29 exclude client
+oc.client_id NOT IN (560251,545237, 558932, 101103,100880,101101,101102,102419,545238,554908,049676,567515,021298,021314,090883,229699)
+; ";
         using (var con = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["Central_OPS"].ConnectionString))
         {
-            await con.OpenAsync(); 
-            var objCODCN = await con.QueryAsync<CodAllCnModel>(query, new { @todate = todate, @fromdate = fromdate, @stationIds = stationsIDS }, commandTimeout: int.MaxValue);
+            await con.OpenAsync();
+            //  var objCODCN = await con.QueryAsync<CodAllCnModel>(query, new { @todate = todate, @fromdate = fromdate, @stationIds = stationsIDS }, commandTimeout: int.MaxValue);
+            var objCODCN = await con.QueryAsync<CodAllCnModel>(query, new { @todate = todate, @fromdate = fromdate, @stationIds = stationsIDS }, commandTimeout: 1200);
             await con.CloseAsync();
             return objCODCN.ToList();
         }
@@ -837,77 +881,769 @@ LEFT JOIN lcs_db.cod_download oc ON oc.cn_number = cn.cn_number; ";
     }
 
 
+
+    //    private async Task<List<CODReturnShipmentModel>> Process_Return_Records()
+    //    {
+    //        string RNquery = string.Empty;
+    //        RNquery = $@"
+    //SELECT tbl.Arivl_Dest AS ARVL_DEST, tbl.Cour_id AS COURIER_ID
+    //,SUM(IF(tbl.STATUS ='PN',1,0)) AS PN
+    //,SUM(IF(tbl.STATUS ='RN',1,0)) AS RN
+    //,SUM(IF(tbl.STATUS ='NR',1,0)) AS NR
+    //,SUM(IF(tbl.STATUS ='IT',1,0)) AS IT
+    //,SUM(IF(tbl.STATUS ='DW',1,0)) AS DW
+    //,SUM(IF(tbl.STATUS ='DR',1,0)) AS DR
+    //,SUM(IF(tbl.STATUS ='DS',1,0)) AS DS
+    //,SUM(IF(tbl.STATUS ='AC',1,0)) AS AC
+    //,SUM(IF(tbl.STATUS ='DV',1,0)) AS DV
+    //FROM 
+    //lcs_hr.hr_all_cod_consignment AS tbl
+    //WHERE tbl.Arivl_Dest IN @stationIds
+    //AND  tbl.year=@year AND tbl.month=@month and tbl.STATUS <> 'X'  and tbl.Remarks is null
+    //GROUP BY  tbl.Cour_id; ";
+
+    //        using (var con = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["connectionstring"].ConnectionString))
+    //        {
+    //            await con.OpenAsync();
+    //            // List<CODModel> objCODComm1 = (List<CODModel>)(await con.QueryAsync<OLECommissionList>(query, new { @fromDate = fromdate.ToString("yyyy-MM-dd"), @toDate = todate.ToString("yyyy-MM-dd"), @cityID = stationsIDS, @hrcity = dropDownCity.SelectedValue.ToString() }, commandTimeout: int.MaxValue));
+    //            var objRNCOD = await con.QueryAsync<CODReturnShipmentModel>(RNquery, new { @year = _year, @month = _month, @stationIds = stationsIDS }, commandTimeout: int.MaxValue);
+    //            await con.CloseAsync();
+    //            return objRNCOD.ToList();
+    //        }
+
+
+    //    }
+
+
     private async Task<List<CODReturnShipmentModel>> Process_Return_Records()
     {
-        string RNquery = string.Empty;
-        RNquery = $@"
-SELECT tbl.Arivl_Dest AS ARVL_DEST, tbl.Cour_id AS COURIER_ID
-,SUM(IF(tbl.STATUS ='PN',1,0)) AS PN
-,SUM(IF(tbl.STATUS ='RN',1,0)) AS RN
-,SUM(IF(tbl.STATUS ='NR',1,0)) AS NR
-,SUM(IF(tbl.STATUS ='IT',1,0)) AS IT
-,SUM(IF(tbl.STATUS ='DW',1,0)) AS DW
-,SUM(IF(tbl.STATUS ='DR',1,0)) AS DR
-,SUM(IF(tbl.STATUS ='DS',1,0)) AS DS
-,SUM(IF(tbl.STATUS ='AC',1,0)) AS AC
-,SUM(IF(tbl.STATUS ='DV',1,0)) AS DV
-FROM 
-lcs_hr.hr_all_cod_consignment AS tbl
-WHERE tbl.Arivl_Dest IN @stationIds
-AND  tbl.year=@year AND tbl.month=@month and tbl.STATUS <> 'X'  and tbl.Remarks is null
-GROUP BY  tbl.Cour_id; ";
+        string RNquery = @"
+    SELECT tbl.Arivl_Dest AS ARVL_DEST, tbl.Cour_id AS COURIER_ID
+    ,SUM(IF(tbl.STATUS = 'PN', 1, 0)) AS PN
+    ,SUM(IF(tbl.STATUS = 'RN', 1, 0)) AS RN
+    ,SUM(IF(tbl.STATUS = 'NR', 1, 0)) AS NR
+    ,SUM(IF(tbl.STATUS = 'IT', 1, 0)) AS IT
+    ,SUM(IF(tbl.STATUS = 'DW', 1, 0)) AS DW
+    ,SUM(IF(tbl.STATUS = 'DR', 1, 0)) AS DR
+    ,SUM(IF(tbl.STATUS = 'DS', 1, 0)) AS DS
+    ,SUM(IF(tbl.STATUS = 'AC', 1, 0)) AS AC
+    ,SUM(IF(tbl.STATUS = 'DV', 1, 0)) AS DV
+    FROM lcs_hr.hr_all_cod_consignment AS tbl
+    WHERE tbl.Arivl_Dest IN @stationIds
+    AND tbl.year = @year AND tbl.month = @month 
+    AND tbl.STATUS <> 'X' AND tbl.Remarks IS NULL
+    GROUP BY tbl.Cour_id;";
 
-        using (var con = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["connectionstring"].ConnectionString))
+        var resultList = new List<CODReturnShipmentModel>();
+
+        // Adjust batch size based on performance testing
+        var batchSize = 1000;
+        for (int i = 0; i < stationsIDS.Count; i += batchSize)
         {
-            await con.OpenAsync();
-            // List<CODModel> objCODComm1 = (List<CODModel>)(await con.QueryAsync<OLECommissionList>(query, new { @fromDate = fromdate.ToString("yyyy-MM-dd"), @toDate = todate.ToString("yyyy-MM-dd"), @cityID = stationsIDS, @hrcity = dropDownCity.SelectedValue.ToString() }, commandTimeout: int.MaxValue));
-            var objRNCOD  = await con.QueryAsync<CODReturnShipmentModel>(RNquery, new { @year = _year, @month = _month, @stationIds = stationsIDS }, commandTimeout: int.MaxValue);
-            await con.CloseAsync();
-            return objRNCOD.ToList();
+            var batchStationIds = stationsIDS.Skip(i).Take(batchSize).ToList();
+
+            using (var con = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["connectionstring"].ConnectionString))
+            {
+                await con.OpenAsync();
+
+                var batchResult = await con.QueryAsync<CODReturnShipmentModel>(
+                    RNquery,
+                    new { @year = _year, @month = _month, @stationIds = batchStationIds },
+                    commandTimeout: int.MaxValue);
+
+                resultList.AddRange(batchResult);
+
+                await con.CloseAsync();
+            }
         }
 
+        return resultList;
+    }
 
-  }
 
-    private async Task<List<CODCashDepositeDateModel>> AssignCashDepositeDate(List<string> listCNs)
+
+    private async Task<List<CODCashDepositeDateModel>> AssignCashDepositeDate1(List<string> listCNs)
     {
         string CODWithDatequery = string.Empty;
+        string CODWithDatequeryNew = string.Empty;
+
         CODWithDatequery = $@"
-SELECT b.cn_short,b.deposit_slip_no,b.amount,b.date_credit,b.payment_mode
- FROM    b WHERE b.cn_short IN @CNs; ";
+        SELECT b.cn_short,b.deposit_slip_no,b.amount,b.date_credit,b.payment_mode
+        FROM tbl_lcs_bank_transaction  b WHERE b.cn_short IN @CNs";
+
+        CODWithDatequeryNew = $@"SELECT b.cn_short,b.deposit_slip_no,b.amount,b.date_credit,b.payment_mode
+        FROM ecom_bank_transaction_detail_01_31  b WHERE b.cn_short IN @CNs;";
+
+        //        CODWithDatequeryNew = $@"
+        //SELECT b.cn_short,b.deposit_slip_no,b.amount,b.date_credit,b.payment_mode
+        // FROM ecom_bank_transaction_detail_01_31  b WHERE b.cn_short IN @CNs; ";
 
         using (var con = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["Amazon"].ConnectionString))
         {
             await con.OpenAsync();
             // List<CODModel> objCODComm1 = (List<CODModel>)(await con.QueryAsync<OLECommissionList>(query, new { @fromDate = fromdate.ToString("yyyy-MM-dd"), @toDate = todate.ToString("yyyy-MM-dd"), @cityID = stationsIDS, @hrcity = dropDownCity.SelectedValue.ToString() }, commandTimeout: int.MaxValue));
-            var objCODWithDate = await con.QueryAsync<CODCashDepositeDateModel>(CODWithDatequery, new {  @CNs = listCNs }, commandTimeout: int.MaxValue);
+
+            // below query comment
+            var objCODWithDate = await con.QueryAsync<CODCashDepositeDateModel>(CODWithDatequery, new { @CNs = listCNs }, commandTimeout: int.MaxValue);
+
+
+
             await con.CloseAsync();
             return objCODWithDate.ToList();
         }
-
-
     }
 
 
-    private async Task<int> DataEntry(List<CODModel> dtCOD,List<CodAllCnModel> AllCNList, MySqlConnection con)
+    private async Task<List<CODCashDepositeDateModel>> AssignCashDepositeDate(List<string> listCNs)
+    {
+        string CODWithDatequeryNew = @"
+    SELECT b.cn_short, b.deposit_slip_no, b.amount, b.date_credit, b.payment_mode
+    FROM ecom_bank_transaction_detail_01_31 b WHERE b.cn_short IN @CNs;";
+
+        List<CODCashDepositeDateModel> combinedList = new List<CODCashDepositeDateModel>();
+
+        // Define chunk size
+        const int chunkSize = 1000;
+
+        // Using MySQL connection
+        using (var con = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["Central_OPSNew"].ConnectionString))
+        {
+            await con.OpenAsync();
+
+            for (int i = 0; i < listCNs.Count; i += chunkSize)
+            {
+                // Get the current chunk
+                var currentChunk = listCNs.Skip(i).Take(chunkSize).ToList();
+
+                // Execute query for the current chunk
+                var objCODWithDate = await con.QueryAsync<CODCashDepositeDateModel>(CODWithDatequeryNew, new { CNs = currentChunk }, commandTimeout: int.MaxValue);
+
+                combinedList.AddRange(objCODWithDate);
+            }
+
+            await con.CloseAsync();
+        }
+
+        return combinedList;
+    }
+
+
+    //private async Task<int> DataEntry(List<CODModel> dtCOD, List<CodAllCnModel> AllCNList, MySqlConnection con)
+    //{
+    //    int noOfRowsDeleted = 0;
+    //    int batchSize = 500; // Adjust batch size based on your requirement and memory constraints
+    //    var tasks = new List<Task>();
+
+    //    using (var trans = await con.BeginTransactionAsync())
+    //    {
+    //        try
+    //        {
+    //            // Get the CN Numbers
+    //            List<string> onlyCNS = dtCOD.Select(x => x.CN_NUMBER).ToList();
+
+    //            // Deleting existing data in parallel
+    //            await con.ExecuteAsync(@"DELETE FROM `lcs_hr`.hr_all_cod_consignment WHERE Arivl_Dest IN @city AND `year`=@year AND `month`=@month;
+    //                                 DELETE FROM `lcs_hr`.`hr_cod_consignments` WHERE Arivl_Dest IN @city AND Cyear =  @year AND CMonth =  @month;
+    //                                 DELETE FROM `lcs_hr`.`cod_returnshipments` WHERE Arvl_Dest IN @city AND `Year` =  @year AND `Month` =  @month;",
+    //                new { @year = _year, @month = _month, @city = stationsIDS }, transaction: trans, commandTimeout: int.MaxValue);
+
+    //            // Get existing CN numbers
+    //            var existCNS = await con.QueryAsync<string>(@"SELECT CN_Number FROM `lcs_hr`.`hr_cod_consignments` WHERE CN_Number IN @ocn;",
+    //                new { @ocn = onlyCNS }, transaction: trans, commandTimeout: int.MaxValue);
+
+    //            dtCOD = dtCOD.Where(item => !existCNS.Contains(item.CN_NUMBER)).ToList();
+
+    //            // Insert data in batches
+    //            var dtCODBatches = BatchData(dtCOD, batchSize);
+    //            foreach (var batch in dtCODBatches)
+    //            {
+    //                tasks.Add(con.ExecuteAsync(
+    //                    @"INSERT INTO `lcs_hr`.`hr_cod_consignments` 
+    //                    (year, month, cn, arivalDest, courierId, courierDate, deliveryDate, deliveryTime, NoOfPieces, weight, reason, receiver, BH_RMK, cnType, cnStatus, cr_Amount, cr_EntryDate, cr_DepositSlip, cr_Mode, dateDif, isPrepaid, createdDate, createdBy) 
+    //                  VALUES 
+    //                    (@year, @month, @cn, @arivalDest, @courierId, @courierDate, @deliveryDate, @deliveryTime, @NoOfPieces, @weight, @reason, @receiver, @BH_RMK, @cnType, @cnStatus, @cr_Amount, @cr_EntryDate, @cr_DepositSlip, @cr_Mode, @dateDif, @isPrepaid, @createdDate, @createdBy);",
+    //                    batch.Select(x => new
+    //                    {
+    //                        @year = _year,
+    //                        @month = _month,
+    //                        @cn = x.CN_NUMBER,
+    //                        @arivalDest = x.ARVL_DEST,
+    //                        @courierId = x.COURIER_ID,
+    //                        @courierDate = x.COUR_DATE.ToString("yyyy-MM-dd"),
+    //                        @deliveryDate = x.DELIVERY_DATE.ToString("yyyy-MM-dd"),
+    //                        @deliveryTime = x.DELIVERY_TIME,
+    //                        @NoOfPieces = x.PCS,
+    //                        @weight = x.WEIGHT,
+    //                        @reason = x.REASON,
+    //                        @receiver = x.RECEIVER_NAME,
+    //                        @BH_RMK = x.BH_REMARKS,
+    //                        @cnType = x.CN_TYPE,
+    //                        @cnStatus = x.STATUS,
+    //                        @cr_Amount = x.cr_Amt,
+    //                        @cr_EntryDate = x.cr_entry_date,
+    //                        @cr_DepositSlip = x.cr_depositslip,
+    //                        @cr_Mode = x.cr_Mode,
+    //                        @dateDif = x.DateDif,
+    //                        @isPrepaid = (x.IsPrepaid1 == "YES" || x.IsPrepaid2 == "YES") ? true : false,
+    //                        @createdDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+    //                        @createdBy = StateHelper.userid
+    //                    }), transaction: trans, commandTimeout: int.MaxValue)
+    //                );
+    //            }
+
+    //            // Insert hr_all_cod_consignment in batches
+    //            var allCNBatches = BatchData(AllCNList, batchSize);
+    //            foreach (var batch in allCNBatches)
+    //            {
+    //                tasks.Add(con.ExecuteAsync(
+    //                    @"INSERT INTO lcs_hr.hr_all_cod_consignment (CN_Number, Arivl_Dest, Cour_id, Cour_Date, Cour_Time, Activity_Date, STATUS, Company_Id, Order_Id, Client_Id, YEAR, MONTH, createdBy) 
+    //                  VALUES (@CN_Number, @Arivl_Dest, @Cour_id, @Cour_Date, @Cour_Time, @Activity_Date, @STATUS, @Company_Id, @Order_Id, @Client_Id, @YEAR, @MONTH, @createdBy);",
+    //                    batch.Select(x => new
+    //                    {
+    //                        @CN_Number = x.CN_Number,
+    //                        @Arivl_Dest = x.Arivl_Dest,
+    //                        @Cour_id = x.Cour_id,
+    //                        @Cour_Date = x.Cour_Date,
+    //                        @Cour_Time = x.Cour_Time,
+    //                        @Activity_Date = x.Activity_Date,
+    //                        @STATUS = x.STATUS,
+    //                        @Company_Id = x.Company_Id,
+    //                        @Order_Id = x.Order_Id,
+    //                        @Client_Id = x.Client_Id,
+    //                        @YEAR = _year,
+    //                        @MONTH = _month,
+    //                        @createdBy = StateHelper.userid
+    //                    }), transaction: trans, commandTimeout: int.MaxValue)
+    //                );
+    //            }
+
+    //            // Execute stored procedures in parallel
+    //            tasks.Add(con.ExecuteAsync($@"CALL lcs_hr.SP_UpdateDuplicateDVStatus({ddlYear.SelectedValue}, {ddlMonth.SelectedValue}, '{string.Join(",", stationsIDS)}', '{fromdate.ToString("yyyy-MM-dd")}', '{todate.ToString("yyyy-MM-dd")}');",
+    //                CommandType.StoredProcedure, transaction: trans, commandTimeout: int.MaxValue));
+
+    //            tasks.Add(con.ExecuteAsync($@"CALL lcs_hr.UpdateCodCommissionRemarks('{fromdate.ToString("yyyy-MM-dd")}', '{todate.ToString("yyyy-MM-dd")}', '{string.Join(",", stationsIDS)}');",
+    //                CommandType.StoredProcedure, transaction: trans, commandTimeout: int.MaxValue));
+
+    //            // Wait for all tasks to complete
+    //            await Task.WhenAll(tasks);
+    //            trans.Commit();
+
+    //            // Handle cod_returnshipments similarly in parallel
+    //            using (var trans2 = await con.BeginTransactionAsync())
+    //            {
+    //                listCODRTN = await Process_Return_Records();
+
+    //                var codRTNBatches = BatchData(listCODRTN, batchSize);
+    //                tasks.Clear();
+    //                foreach (var batch in codRTNBatches)
+    //                {
+    //                    tasks.Add(con.ExecuteAsync(
+    //                        @"INSERT INTO `lcs_hr`.`cod_returnshipments` 
+    //                      (year, month, arivalDest, courierId, ac, pn, rn, nr, it, dw, dr, ds, dv, rtPKT, createdBy, createdDate) 
+    //                      VALUES 
+    //                      (@year, @month, @arivalDest, @courierId, @ac, @pn, @rn, @nr, @it, @dw, @dr, @ds, @dv, @rtPKT, @createdBy, @createdDate);",
+    //                        batch.Select(x => new
+    //                        {
+    //                            @year = _year,
+    //                            @month = _month,
+    //                            @arivalDest = x.Arvl_Dest,
+    //                            @courierId = x.courier_id,
+    //                            @ac = x.AC,
+    //                            @pn = x.PN,
+    //                            @rn = x.RN,
+    //                            @nr = x.NR,
+    //                            @it = 0,
+    //                            @dw = 0,
+    //                            @dr = 0,
+    //                            @ds = 0,
+    //                            @dv = x.DV,
+    //                            @rtPKT = 0,
+    //                            @createdBy = StateHelper.userid,
+    //                            @createdDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+    //                        }), transaction: trans2, commandTimeout: int.MaxValue)
+    //                    );
+    //                }
+
+    //                // Wait for all tasks to complete
+    //                await Task.WhenAll(tasks);
+    //                trans2.Commit();
+    //            }
+    //        }
+    //        catch (MySqlException ex)
+    //        {
+    //            trans.Rollback();
+    //            ErrorLogger.LogError(ex);
+    //            throw;
+    //        }
+
+    //        return noOfRowsDeleted;
+    //    }
+    //}
+
+    //// Utility method for batching data
+    //private List<List<T>> BatchData<T>(List<T> source, int batchSize)
+    //{
+    //    return source
+    //        .Select((x, i) => new { Index = i, Value = x })
+    //        .GroupBy(x => x.Index / batchSize)
+    //        .Select(x => x.Select(v => v.Value).ToList())
+    //        .ToList();
+    //}
+
+    //private async Task<int> DataEntry(List<CODModel> dtCOD, List<CodAllCnModel> AllCNList, MySqlConnection con)
+    //{
+    //    int noOfRowsDeleted = 0;
+    //    int batchSize = 500; // Adjust batch size based on your requirement
+    //    var tasks = new List<Task<int>>(); // Collect tasks that return int
+
+    //    using (var trans = await con.BeginTransactionAsync())
+    //    {
+    //        try
+    //        {
+    //            // Get the CN Numbers
+    //            List<string> onlyCNS = dtCOD.Select(x => x.CN_NUMBER).ToList();
+
+    //            // Step 1: Perform batched deletion to avoid long running operations
+    //            for (int i = 0; i < stationsIDS.Count; i += batchSize)
+    //            {
+    //                var batchStations = stationsIDS.Skip(i).Take(batchSize).ToList();
+
+    //                // Deleting existing data in batches
+    //                await con.ExecuteAsync(
+    //                    @"DELETE FROM `lcs_hr`.hr_all_cod_consignment 
+    //                  WHERE Arivl_Dest IN @city AND `year` = @year AND `month` = @month;
+    //                  DELETE FROM `lcs_hr`.`hr_cod_consignments` 
+    //                  WHERE Arivl_Dest IN @city AND Cyear = @year AND CMonth = @month;
+    //                  DELETE FROM `lcs_hr`.`cod_returnshipments` 
+    //                  WHERE Arvl_Dest IN @city AND `Year` = @year AND `Month` = @month;",
+    //                    new { @year = _year, @month = _month, @city = batchStations },
+    //                    transaction: trans,
+    //                    commandTimeout: int.MaxValue
+    //                );
+    //            }
+
+    //            // Step 2: Batch CN Number Query to avoid large 'IN' queries
+    //            List<string> existCNS = new List<string>();
+
+    //            for (int i = 0; i < onlyCNS.Count; i += batchSize)
+    //            {
+    //                var batchCNs = onlyCNS.Skip(i).Take(batchSize).ToList();
+
+    //                var batchResult = await con.QueryAsync<string>(
+    //                    @"SELECT CN_Number FROM `lcs_hr`.`hr_cod_consignments` WHERE CN_Number IN @ocn;",
+    //                    new { @ocn = batchCNs },
+    //                    transaction: trans,
+    //                    commandTimeout: int.MaxValue
+    //                );
+
+    //                existCNS.AddRange(batchResult);
+    //            }
+    //            // 'existingCNs' now holds all the CN Numbers retrieved in batches
+
+    //            dtCOD = dtCOD.Where(item => !existCNS.Contains(item.CN_NUMBER)).ToList();
+
+    //            // Insert hr_cod_consignments in batches
+    //            var dtCODBatches = BatchData(dtCOD, batchSize);
+    //            foreach (var batch in dtCODBatches)
+    //            {
+    //                tasks.Add(con.ExecuteAsync(
+    //                    @"INSERT INTO `lcs_hr`.`hr_cod_consignments` 
+    //                (Cyear, CMonth, CN_Number, arivl_Dest, cour_Id, cour_Date, delivery_Date, delivery_Time, Peices, weight, reason, receiver_name, BH_Remarks, cn_Type, cn_Status, cr_Amount, cr_Entry_Date, cr_DepositSlip, cr_Mode, dateDif, isPrepaid, createdDate, createdBy) 
+    //                VALUES 
+    //                (@year, @month, @cn, @arivalDest, @courierId, @courierDate, @deliveryDate, @deliveryTime, @NoOfPieces, @weight, @reason, @receiver, @BH_RMK, @cnType, @cnStatus, @cr_Amount, @cr_EntryDate, @cr_DepositSlip, @cr_Mode, @dateDif, @isPrepaid, @createdDate, @createdBy);",
+    //                    batch.Select(x => new
+    //                    {
+    //                        @year = _year,
+    //                        @month = _month,
+    //                        @cn = x.CN_NUMBER,
+    //                        @arivalDest = x.ARVL_DEST,
+    //                        @courierId = x.COURIER_ID,
+    //                        @courierDate = x.COUR_DATE.ToString("yyyy-MM-dd"),
+    //                        @deliveryDate = x.DELIVERY_DATE.ToString("yyyy-MM-dd"),
+    //                        @deliveryTime = x.DELIVERY_TIME,
+    //                        @NoOfPieces = x.PCS,
+    //                        @weight = x.WEIGHT,
+    //                        @reason = x.REASON,
+    //                        @receiver = x.RECEIVER_NAME,
+    //                        @BH_RMK = x.BH_REMARKS,
+    //                        @cnType = x.CN_TYPE,
+    //                        @cnStatus = x.STATUS,
+    //                        @cr_Amount = x.cr_Amt,
+    //                        @cr_EntryDate = x.cr_entry_date,
+    //                        @cr_DepositSlip = x.cr_depositslip,
+    //                        @cr_Mode = x.cr_Mode,
+    //                        @dateDif = x.DateDif,
+    //                        @isPrepaid = (x.IsPrepaid1 == "YES" || x.IsPrepaid2 == "YES"),
+    //                        @createdDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+    //                        @createdBy = StateHelper.userid
+    //                    }),
+    //                    transaction: trans,
+    //                    commandTimeout: int.MaxValue
+    //                ));
+    //            }
+
+    //            // Wait for all tasks to complete and sum the results
+    //            var results = await Task.WhenAll(tasks);
+    //            noOfRowsDeleted += results.Sum();
+
+    //            // Clear tasks for the next batch operation
+    //            tasks.Clear();
+
+    //            // Insert hr_all_cod_consignment in batches
+    //            var allCNBatches = BatchData(AllCNList, batchSize);
+    //            foreach (var batch in allCNBatches)
+    //            {
+    //                tasks.Add(con.ExecuteAsync(
+    //                    @"INSERT INTO lcs_hr.hr_all_cod_consignment 
+    //                (CN_Number, Arivl_Dest, Cour_id, Cour_Date, Cour_Time, Activity_Date, STATUS, Company_Id, Order_Id, Client_Id, YEAR, MONTH, createdBy) 
+    //                VALUES 
+    //                (@CN_Number, @Arivl_Dest, @Cour_id, @Cour_Date, @Cour_Time, @Activity_Date, @STATUS, @Company_Id, @Order_Id, @Client_Id, @YEAR, @MONTH, @createdBy);",
+    //                    batch.Select(x => new
+    //                    {
+    //                        @CN_Number = x.CN_Number,
+    //                        @Arivl_Dest = x.Arivl_Dest,
+    //                        @Cour_id = x.Cour_id,
+    //                        @Cour_Date = x.Cour_Date,
+    //                        @Cour_Time = x.Cour_Time,
+    //                        @Activity_Date = x.Activity_Date,
+    //                        @STATUS = x.STATUS,
+    //                        @Company_Id = x.Company_Id,
+    //                        @Order_Id = x.Order_Id,
+    //                        @Client_Id = x.Client_Id,
+    //                        @YEAR = _year,
+    //                        @MONTH = _month,
+    //                        @createdBy = StateHelper.userid
+    //                    }),
+    //                    transaction: trans,
+    //                    commandTimeout: int.MaxValue
+    //                ));
+    //            }
+
+    //            // Wait for all tasks to complete
+    //            await Task.WhenAll(tasks);
+
+    //            // Clear tasks for the next operation
+    //            tasks.Clear();
+
+    //            // Inline query for SP_UpdateDuplicateDVStatus
+    //            string spUpdateDuplicateDVStatusQuery = $@"
+    //        UPDATE hr_all_cod_consignment c 
+    //        INNER JOIN cod_prepaid_commission p ON p.CN = c.CN_Number 
+    //        AND p.CourierID = c.Cour_id 
+    //        AND p.StationID = c.Arivl_Dest 
+    //        AND p.Courier_Date = c.Cour_Date 
+    //        AND p.Courier_Date BETWEEN '{fromdate:yyyy-MM-dd}' AND '{todate:yyyy-MM-dd}' 
+    //        AND FIND_IN_SET(p.StationID, '{string.Join(",", stationsIDS)}')
+    //        SET c.Remarks = 'Exclude From KPI'
+    //        WHERE c.`MONTH` = {_month} AND c.`YEAR` = {_year};";
+
+    //            tasks.Add(con.ExecuteAsync(spUpdateDuplicateDVStatusQuery, transaction: trans, commandTimeout: int.MaxValue));
+
+    //            // Inline query for UpdateCodCommissionRemarks
+    //            string updateCodCommissionRemarksQuery = $@"
+    //        UPDATE hr_cod_consignments c 
+    //        INNER JOIN cod_prepaid_commission p ON p.CN = c.CN_Number 
+    //        AND p.CourierID = c.Cour_id 
+    //        AND p.StationID = c.Arivl_Dest 
+    //        AND p.Courier_Date = c.Cour_date 
+    //        AND p.Courier_Date BETWEEN '{fromdate:yyyy-MM-dd}' AND '{todate:yyyy-MM-dd}' 
+    //        AND FIND_IN_SET(p.StationID, '{string.Join(",", stationsIDS)}')
+    //        SET c.Remarks = 'CN Commission Paid', p.IsMatch = TRUE, p.IncentiveProcessDate = NOW()
+    //        WHERE FIND_IN_SET(c.Arivl_Dest, '{string.Join(",", stationsIDS)}') 
+    //        AND c.Cour_date BETWEEN '{fromdate:yyyy-MM-dd}' AND '{todate:yyyy-MM-dd}';";
+
+    //            tasks.Add(con.ExecuteAsync(updateCodCommissionRemarksQuery, transaction: trans, commandTimeout: int.MaxValue));
+
+    //            // Wait for all tasks to complete
+    //            await Task.WhenAll(tasks);
+
+    //            // Commit the transaction
+    //            trans.Commit();
+
+    //            // Handle cod_returnshipments similarly
+    //            using (var trans2 = await con.BeginTransactionAsync())
+    //            {
+    //                var listCODRTN = await Process_Return_Records();
+    //                var codRTNBatches = BatchData(listCODRTN, batchSize);
+
+    //                tasks.Clear();
+
+    //                foreach (var batch in codRTNBatches)
+    //                {
+    //                    tasks.Add(con.ExecuteAsync(
+    //                        @"INSERT INTO `lcs_hr`.`cod_returnshipments` 
+    //                    (year, month, arvl_Dest, courierId, ac, pn, rn, nr, it, dw, dr, ds, dv, rt_Packet, createdBy, createdDate) 
+    //                    VALUES 
+    //                    (@year, @month, @arivalDest, @courierId, @ac, @pn, @rn, @nr, @it, @dw, @dr, @ds, @dv, @rtPKT, @createdBy, @createdDate);",
+    //                        batch.Select(x => new
+    //                        {
+    //                            @year = _year,
+    //                            @month = _month,
+    //                            @arivalDest = x.Arvl_Dest,
+    //                            @courierId = x.courier_id,
+    //                            @ac = x.AC,
+    //                            @pn = x.PN,
+    //                            @rn = x.RN,
+    //                            @nr = x.NR,
+    //                            @it = 0,
+    //                            @dw = 0,
+    //                            @dr = 0,
+    //                            @ds = 0,
+    //                            @dv = x.DV,
+    //                            @rtPKT = 0,
+    //                            @createdBy = StateHelper.userid,
+    //                            @createdDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+    //                        }),
+    //                        transaction: trans2,
+    //                        commandTimeout: int.MaxValue
+    //                    ));
+    //                }
+
+    //                // Wait for all tasks to complete and sum the results
+    //                results = await Task.WhenAll(tasks);
+    //                noOfRowsDeleted += results.Sum();
+
+    //                // Commit the transaction
+    //                trans2.Commit();
+    //            }
+    //        }
+    //        catch (Exception ex)
+    //        {
+    //            trans.Rollback();
+    //            throw;
+    //        }
+    //    }
+
+    //    return noOfRowsDeleted;
+    //}
+
+
+
+    //private async Task<int> DataEntry(List<CODModel> dtCOD, List<CodAllCnModel> AllCNList, MySqlConnection con)
+    //{
+    //    int noOfRowsDeleted = 0;
+    //    int batchSize = 500; // Adjust batch size based on your requirement and memory constraints
+    //    var tasks = new List<Task>();
+
+    //    using (var trans = await con.BeginTransactionAsync())
+    //    {
+    //        try
+    //        {
+    //            // Get the CN Numbers
+    //            List<string> onlyCNS = dtCOD.Select(x => x.CN_NUMBER).ToList();
+
+    //            // Deleting existing data in parallel
+    //            await con.ExecuteAsync(@"DELETE FROM `lcs_hr`.hr_all_cod_consignment WHERE Arivl_Dest IN @city AND `year`=@year AND `month`=@month;
+    //                                 DELETE FROM `lcs_hr`.`hr_cod_consignments` WHERE Arivl_Dest IN @city AND Cyear =  @year AND CMonth =  @month;
+    //                                 DELETE FROM `lcs_hr`.`cod_returnshipments` WHERE Arvl_Dest IN @city AND `Year` =  @year AND `Month` =  @month;",
+    //                new { @year = _year, @month = _month, @city = stationsIDS }, transaction: trans, commandTimeout: int.MaxValue);
+
+    //            // Get existing CN numbers
+    //            var existCNS = await con.QueryAsync<string>(@"SELECT CN_Number FROM `lcs_hr`.`hr_cod_consignments` WHERE CN_Number IN @ocn;",
+    //                new { @ocn = onlyCNS }, transaction: trans, commandTimeout: int.MaxValue);
+
+    //            dtCOD = dtCOD.Where(item => !existCNS.Contains(item.CN_NUMBER)).ToList();
+
+    //            // Insert data in batches
+    //            var dtCODBatches = BatchData(dtCOD, batchSize);
+    //            foreach (var batch in dtCODBatches)
+    //            {
+    //                tasks.Add(con.ExecuteAsync(
+    //                    @"INSERT INTO `lcs_hr`.`hr_cod_consignments` 
+    //                    (Cyear, CMonth, CN_Number, arivl_Dest, cour_Id, cour_Date, delivery_Date, delivery_Time, Peices, weight, reason, receiver_name, BH_Remarks, cn_Type, cn_Status, cr_Amount, cr_Entry_Date, cr_DepositSlip, cr_Mode, dateDif, isPrepaid, createdDate, createdBy) 
+    //                  VALUES 
+    //                    (@year, @month, @cn, @arivalDest, @courierId, @courierDate, @deliveryDate, @deliveryTime, @NoOfPieces, @weight, @reason, @receiver, @BH_RMK, @cnType, @cnStatus, @cr_Amount, @cr_EntryDate, @cr_DepositSlip, @cr_Mode, @dateDif, @isPrepaid, @createdDate, @createdBy);",
+    //                    batch.Select(x => new
+    //                    {
+    //                        @year = _year,
+    //                        @month = _month,
+    //                        @cn = x.CN_NUMBER,
+    //                        @arivalDest = x.ARVL_DEST,
+    //                        @courierId = x.COURIER_ID,
+    //                        @courierDate = x.COUR_DATE.ToString("yyyy-MM-dd"),
+    //                        @deliveryDate = x.DELIVERY_DATE.ToString("yyyy-MM-dd"),
+    //                        @deliveryTime = x.DELIVERY_TIME,
+    //                        @NoOfPieces = x.PCS,
+    //                        @weight = x.WEIGHT,
+    //                        @reason = x.REASON,
+    //                        @receiver = x.RECEIVER_NAME,
+    //                        @BH_RMK = x.BH_REMARKS,
+    //                        @cnType = x.CN_TYPE,
+    //                        @cnStatus = x.STATUS,
+    //                        @cr_Amount = x.cr_Amt,
+    //                        @cr_EntryDate = x.cr_entry_date,
+    //                        @cr_DepositSlip = x.cr_depositslip,
+    //                        @cr_Mode = x.cr_Mode,
+    //                        @dateDif = x.DateDif,
+    //                        @isPrepaid = (x.IsPrepaid1 == "YES" || x.IsPrepaid2 == "YES") ? true : false,
+    //                        @createdDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+    //                        @createdBy = StateHelper.userid
+    //                    }), transaction: trans, commandTimeout: int.MaxValue)
+    //                );
+    //            }
+
+    //            // Insert hr_all_cod_consignment in batches
+    //            var allCNBatches = BatchData(AllCNList, batchSize);
+    //            foreach (var batch in allCNBatches)
+    //            {
+    //                tasks.Add(con.ExecuteAsync(
+    //                    @"INSERT INTO lcs_hr.hr_all_cod_consignment (CN_Number, Arivl_Dest, Cour_id, Cour_Date, Cour_Time, Activity_Date, STATUS, Company_Id, Order_Id, Client_Id, YEAR, MONTH, createdBy) 
+    //                  VALUES (@CN_Number, @Arivl_Dest, @Cour_id, @Cour_Date, @Cour_Time, @Activity_Date, @STATUS, @Company_Id, @Order_Id, @Client_Id, @YEAR, @MONTH, @createdBy);",
+    //                    batch.Select(x => new
+    //                    {
+    //                        @CN_Number = x.CN_Number,
+    //                        @Arivl_Dest = x.Arivl_Dest,
+    //                        @Cour_id = x.Cour_id,
+    //                        @Cour_Date = x.Cour_Date,
+    //                        @Cour_Time = x.Cour_Time,
+    //                        @Activity_Date = x.Activity_Date,
+    //                        @STATUS = x.STATUS,
+    //                        @Company_Id = x.Company_Id,
+    //                        @Order_Id = x.Order_Id,
+    //                        @Client_Id = x.Client_Id,
+    //                        @YEAR = _year,
+    //                        @MONTH = _month,
+    //                        @createdBy = StateHelper.userid
+    //                    }), transaction: trans, commandTimeout: int.MaxValue)
+    //                );
+    //            }
+
+    //            // Inline query for SP_UpdateDuplicateDVStatus
+    //            string spUpdateDuplicateDVStatusQuery = $@"
+    //            UPDATE hr_all_cod_consignment c 
+    //            INNER JOIN cod_prepaid_commission p ON p.CN = c.CN_Number 
+    //            AND p.CourierID = c.Cour_id 
+    //            AND p.StationID = c.Arivl_Dest 
+    //            AND p.Courier_Date = c.Cour_Date 
+    //            AND p.Courier_Date BETWEEN '{fromdate:yyyy-MM-dd}' AND '{todate:yyyy-MM-dd}' 
+    //            AND FIND_IN_SET(p.StationID, '{string.Join(",", stationsIDS)}')
+    //            SET c.Remarks = 'Exclude From KPI'
+    //            WHERE c.`MONTH` = {_month} AND c.`YEAR` = {_year};";
+
+    //            tasks.Add(con.ExecuteAsync(spUpdateDuplicateDVStatusQuery, transaction: trans, commandTimeout: int.MaxValue));
+
+    //            // Inline query for UpdateCodCommissionRemarks
+    //            string updateCodCommissionRemarksQuery = $@"
+    //            UPDATE hr_cod_consignments c 
+    //            INNER JOIN cod_prepaid_commission p ON p.CN = c.CN_Number 
+    //            AND p.CourierID = c.Cour_id 
+    //            AND p.StationID = c.Arivl_Dest 
+    //            AND p.Courier_Date = c.Cour_date 
+    //            AND p.Courier_Date BETWEEN '{fromdate:yyyy-MM-dd}' AND '{todate:yyyy-MM-dd}' 
+    //            AND FIND_IN_SET(p.StationID, '{string.Join(",", stationsIDS)}')
+    //            SET c.Remarks = 'CN Commission Paid', p.IsMatch = TRUE, p.IncentiveProcessDate = NOW()
+    //            WHERE FIND_IN_SET(c.Arivl_Dest, '{string.Join(",", stationsIDS)}') 
+    //            AND c.Cour_date BETWEEN '{fromdate:yyyy-MM-dd}' AND '{todate:yyyy-MM-dd}';";
+
+    //            tasks.Add(con.ExecuteAsync(updateCodCommissionRemarksQuery, transaction: trans, commandTimeout: int.MaxValue));
+
+    //            // Wait for all tasks to complete
+    //            await Task.WhenAll(tasks);
+    //            trans.Commit();
+
+    //            // Handle cod_returnshipments similarly in parallel
+    //            using (var trans2 = await con.BeginTransactionAsync())
+    //            {
+    //                listCODRTN = await Process_Return_Records();
+
+    //                var codRTNBatches = BatchData(listCODRTN, batchSize);
+    //                tasks.Clear();
+    //                foreach (var batch in codRTNBatches)
+    //                {
+    //                    tasks.Add(con.ExecuteAsync(
+    //                        @"INSERT INTO `lcs_hr`.`cod_returnshipments` 
+    //                      (year, month, arvl_Dest, courierId, ac, pn, rn, nr, it, dw, dr, ds, dv, rt_Packet, createdBy, createdDate) 
+    //                      VALUES 
+    //                      (@year, @month, @arivalDest, @courierId, @ac, @pn, @rn, @nr, @it, @dw, @dr, @ds, @dv, @rtPKT, @createdBy, @createdDate);",
+    //                        batch.Select(x => new
+    //                        {
+    //                            @year = _year,
+    //                            @month = _month,
+    //                            @arivalDest = x.Arvl_Dest,
+    //                            @courierId = x.courier_id,
+    //                            @ac = x.AC,
+    //                            @pn = x.PN,
+    //                            @rn = x.RN,
+    //                            @nr = x.NR,
+    //                            @it = 0,
+    //                            @dw = 0,
+    //                            @dr = 0,
+    //                            @ds = 0,
+    //                            @dv = x.DV,
+    //                            @rtPKT = 0,
+    //                            @createdBy = StateHelper.userid,
+    //                            @createdDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+    //                        }), transaction: trans2, commandTimeout: int.MaxValue)
+    //                    );
+    //                }
+
+    //                await Task.WhenAll(tasks);
+    //                trans2.Commit();
+    //            }
+
+    //            return noOfRowsDeleted;
+    //        }
+    //        catch (Exception ex)
+    //        {
+    //            trans.Rollback();
+    //            throw;
+    //        }
+    //    }
+    //}
+
+    private IEnumerable<List<T>> BatchData<T>(List<T> items, int batchSize)
+    {
+        for (int i = 0; i < items.Count; i += batchSize)
+        {
+            yield return items.Skip(i).Take(batchSize).ToList();
+        }
+    }
+
+
+
+
+    private async Task<int> DataEntry(List<CODModel> dtCOD, List<CodAllCnModel> AllCNList, MySqlConnection con)
     {
 
         int noOfRowsDeleted = 0;
         var trans = await con.BeginTransactionAsync();
         try
         {
+            const int chunkSize = 1000;
             List<string> onlyCNS = dtCOD.Select(x => x.CN_NUMBER).ToList();
 
-            await con.ExecuteAsync(@"DELETE FROM `lcs_hr`.hr_all_cod_consignment where Arivl_Dest IN @city AND `year`=@year AND `month`=@month ;
-                                     DELETE FROM `lcs_hr`.`hr_cod_consignments` WHERE  `Arivl_Dest` IN @city AND Cyear =  @year And CMonth =  @month ;
-                                     DELETE FROM `lcs_hr`.`cod_returnshipments` WHERE  `Arvl_Dest` IN @city AND `Year` =  @year And `Month` =  @month ;
-                                     ",
+            await con.ExecuteAsync(@" 
+                                         DELETE FROM `lcs_hr`.`cod_returnshipments` WHERE  `Arvl_Dest` IN @city AND `Year` =  @year And `Month` =  @month ;
+                                         ",
             new { @year = _year, @month = _month, @city = stationsIDS }, transaction: trans, commandTimeout: int.MaxValue);
 
-            var existCNS = await con.QueryAsync<string>(@"Select CN_NUmber FROM `lcs_hr`.`hr_cod_consignments` WHERE  CN_NUmber IN @ocn;",
-            new { @ocn = onlyCNS }, transaction: trans, commandTimeout: int.MaxValue);
+            List<string> existCNS = new List<string>();
+
+            //const int chunkSize = 1000;
+
+            //  // Process in chunks of 1000
+            for (int i = 0; i < onlyCNS.Count; i += chunkSize)
+            {
+                var currentChunk = onlyCNS.Skip(i).Take(chunkSize).ToList();
+
+                var chunkResult = await con.QueryAsync<string>(
+                    @"SELECT CN_Number 
+            FROM `lcs_hr`.`hr_cod_consignments` 
+            WHERE CN_Number IN @ocn ;",
+                    new { @ocn = currentChunk },
+                    transaction: trans,
+                    commandTimeout: int.MaxValue);
+
+                existCNS.AddRange(chunkResult);
+            }
+
+
+
+
 
             dtCOD = dtCOD.Where(item => !existCNS.Contains(item.CN_NUMBER)).ToList();
+
+
 
             string query = string.Empty;
             string RTN_Query = string.Empty;
@@ -915,36 +1651,35 @@ SELECT b.cn_short,b.deposit_slip_no,b.amount,b.date_credit,b.payment_mode
 
 
             query = string.Format(@"
-  INSERT INTO `lcs_hr`.`hr_cod_consignments` 
-VALUES(
-@year,
-@month,
-@cn,
-@arivalDest,
-@courierId,
-@courierDate ,
-@deliveryDate,
-@deliveryTime,
-@NoOfPieces ,
-@weight,
-@reason,
-@receiver,
-@BH_RMK ,
-@cnType ,
-@cnStatus,
-@cr_Amount,
-@cr_EntryDate ,
-@cr_DepositSlip,
-@cr_Mode ,
-@dateDif,
-@isPrepaid,
-0,
-null,
-@createdDate ,
-@createdBy 
-)"
+                  INSERT INTO `lcs_hr`.`hr_cod_consignments` 
+                VALUES(
+                @year,
+                @month,
+                @cn,
+                @arivalDest,
+                @courierId,
+                @courierDate ,
+                @deliveryDate,
+                @deliveryTime,
+                @NoOfPieces ,
+                @weight,
+                @reason,
+                @receiver,
+                @BH_RMK ,
+                @cnType ,
+                @cnStatus,
+                @cr_Amount,
+                @cr_EntryDate ,
+                @cr_DepositSlip,
+                @cr_Mode ,
+                @dateDif,
+                @isPrepaid,
+                0,
+                null,
+                @createdDate ,
+                @createdBy 
+                )"
 );
-
             noOfRowsDeleted = await con.ExecuteAsync(query, dtCOD.Select(x => new
             {
                 @year = _year,
@@ -973,130 +1708,147 @@ null,
 
 
             }), transaction: trans, commandTimeout: int.MaxValue);
-
+            trans.Commit();
+            var trans1 = await con.BeginTransactionAsync();
 
 
 
             AllCnQuery = string.Format(
                 @"
-        INSERT INTO lcs_hr.hr_all_cod_consignment (
-          CN_Number,
-          Arivl_Dest,
-          Cour_id,
-          Cour_Date,
-          Cour_Time,
-          Activity_Date,
-          STATUS,
-          Company_Id,
-          Order_Id,
-          Client_Id,
-          YEAR,
-          MONTH,
-          createdBy
-        )
-        VALUES
-          (
-          @CN_Number,
-          @Arivl_Dest,
-          @Cour_id,
-          @Cour_Date,
-          @Cour_Time,
-          @Activity_Date,
-          @STATUS,
-          @Company_Id,
-          @Order_Id,
-          @Client_Id,
-          @YEAR,
-          @MONTH,
-          @createdBy
-          );");
-            MySqlTransaction Inserttrans = null;
-            var partionList = LCS.partition(AllCNList, 1000);
-            foreach (var item in partionList)
+                        INSERT INTO lcs_hr.hr_all_cod_consignment (
+                          CN_Number,
+                          Arivl_Dest,
+                          Cour_id,
+                          Cour_Date,
+                          Cour_Time,
+                          Activity_Date,
+                          STATUS,
+                          Company_Id,
+                          Order_Id,
+                          Client_Id,
+                          YEAR,
+                          MONTH,
+                          createdBy
+                        )
+                        VALUES
+                          (
+                          @CN_Number,
+                          @Arivl_Dest,
+                          @Cour_id,
+                          @Cour_Date,
+                          @Cour_Time,
+                          @Activity_Date,
+                          @STATUS,
+                          @Company_Id,
+                          @Order_Id,
+                          @Client_Id,
+                          @YEAR,
+                          @MONTH,
+                          @createdBy
+                          );");
+
+            var cnResult = await con.ExecuteAsync(AllCnQuery, AllCNList.Select(x => new
             {
+                @CN_Number = x.CN_Number,
+                @Arivl_Dest = x.Arivl_Dest,
+                @Cour_id = x.Cour_id,
+                @Cour_Date = x.Cour_Date,
+                Cour_Time = x.Cour_Time,
+                @Activity_Date = x.Activity_Date,
+                @STATUS = x.STATUS,
+                @Company_Id = x.Company_Id,
+                @Order_Id = x.Order_Id,
+                @Client_Id = x.Client_Id,
+                @YEAR = _year,
+                @MONTH = _month,
+                @createdBy = StateHelper.userid
+            }), transaction: trans1, commandTimeout: int.MaxValue);
+            trans1.Commit();
+            var trans2 = await con.BeginTransactionAsync();
 
-                Inserttrans = null;
-                Inserttrans = await con.BeginTransactionAsync();
-                var cnResult = await con.ExecuteAsync(AllCnQuery, item.Select(x => new
-                {
-                    @CN_Number = x.CN_Number,
-                    @Arivl_Dest = x.Arivl_Dest,
-                    @Cour_id = x.Cour_id,
-                    @Cour_Date = x.Cour_Date,
-                    Cour_Time = x.Cour_Time,
-                    @Activity_Date = x.Activity_Date,
-                    @STATUS = x.STATUS,
-                    @Company_Id = x.Company_Id,
-                    @Order_Id = x.Order_Id,
-                    @Client_Id = x.Client_Id,
-                    @YEAR = _year,
-                    @MONTH = _month,
-                    @createdBy = StateHelper.userid
-                }), transaction: Inserttrans, commandTimeout: int.MaxValue);
 
-                Inserttrans.Commit();
-
-            }
             var rs = await con.ExecuteAsync($@"CALL lcs_hr.SP_UpdateDuplicateDVStatus({ddlYear.SelectedValue},{ddlMonth.SelectedValue},'{string.Join(",", stationsIDS)}','{fromdate.ToString("yyyy-MM-dd")}','{todate.ToString("yyyy-MM-dd")}');",
-            CommandType.StoredProcedure, transaction: trans, commandTimeout: int.MaxValue);
+            CommandType.StoredProcedure, transaction: trans2, commandTimeout: int.MaxValue);
 
             var r = await con.ExecuteAsync($@"call `lcs_hr`.`UpdateCodCommissionRemarks`('{fromdate.ToString("yyyy-MM-dd")}','{todate.ToString("yyyy-MM-dd")}','{string.Join(",", stationsIDS)}');"
-              , CommandType.StoredProcedure, transaction: trans, commandTimeout: int.MaxValue);
+              , CommandType.StoredProcedure, transaction: trans2, commandTimeout: int.MaxValue);
 
-            trans.Commit();
+            trans2.Commit();
 
-            var trans2 = await con.BeginTransactionAsync();
+
             listCODRTN = Process_Return_Records().Result;
 
-            RTN_Query = string.Format(@"
-INSERT INTO `lcs_hr`.`cod_returnshipments` 
-VALUES(
-@year,
-@month,
-@arivalDest,
-@courierId,
-@ac,
-@pn,
-@rn,
-@nr,
-@it,
-@dw,
-@dr,
-@ds,
-@dv,
-@rtPKT,
-@createdBy,
-@createdDate 
-)"
-);
-            noOfRowsDeleted += await con.ExecuteAsync(RTN_Query, listCODRTN.Select(x => new
+
+            const int chunkSize1 = 1; // Define the chunk size
+            var totalRecords = listCODRTN.Count;
+            var chunks = listCODRTN.Select((x, index) => new { x, index })
+                                   .GroupBy(y => y.index / chunkSize1, z => z.x); // Split into chunks
+
+            foreach (var chunk in chunks)
             {
-                @year = _year,
-                @month = _month,
-                @arivalDest = x.Arvl_Dest,
-                @courierId = x.courier_id,
-                @ac = x.AC,
-                @pn = x.PN,
-                @rn = x.RN,
-                @nr = x.NR,
-                @it = 0,
-                @dw = 0,
-                @dr = 0,
-                @ds = 0,
-                @dv = x.DV,
-                @rtPKT =0,
-                @createdBy = StateHelper.userid,
-                @createdDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                var trans3 = await con.BeginTransactionAsync();
 
+                try
+                {
+                    RTN_Query = string.Format(@"
+            INSERT INTO `lcs_hr`.`cod_returnshipments`(`Year`,`Month`,Arvl_Dest,CourierID,AC,PN,RN,NR,IT,DW,DR,DS,DV,RT_Packet,CreatedBy,CreatedDate)
+            VALUES(
+            @year,
+            @month,
+            @arivalDest,
+            @courierId,
+            @ac,
+            @pn,
+            @rn,
+            @nr,
+            @it,
+            @dw,
+            @dr,
+            @ds,
+            @dv,
+            @rtPKT,
+            @createdBy,
+            @createdDate 
+            )"
+                    );
 
-            }), transaction: trans2,commandTimeout: int.MaxValue);
-            trans2.Commit();
+                    noOfRowsDeleted += await con.ExecuteAsync(RTN_Query, chunk.Select(x => new
+                    {
+                        @year = _year,
+                        @month = _month,
+                        @arivalDest = x.Arvl_Dest,
+                        @courierId = x.courier_id,
+                        @ac = x.AC,
+                        @pn = x.PN,
+                        @rn = x.RN,
+                        @nr = x.NR,
+                        @it = 0,
+                        @dw = 0,
+                        @dr = 0,
+                        @ds = 0,
+                        @dv = x.DV,
+                        @rtPKT = 0,
+                        @createdBy = StateHelper.userid,
+                        @createdDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                    }), transaction: trans3, commandTimeout: int.MaxValue);
+
+                    trans3.Commit();
+                }
+                catch (Exception ex)
+                {
+
+                    trans3.Rollback();
+                    throw; // Re-throw the exception to handle it elsewhere
+                }
+            }
 
 
         }
         catch (MySqlException ex)
         {
-            trans.Rollback();
+            Console.WriteLine("Cn" + ex.Message);
+            Console.WriteLine(ex.Message);
+            //  trans.Rollback();
             ErrorLogger.LogError(ex);
             throw;
         }
@@ -1105,6 +1857,232 @@ VALUES(
         return noOfRowsDeleted;
 
     }
+
+
+    //    private async Task<int> DataEntry(List<CODModel> dtCOD,List<CodAllCnModel> AllCNList, MySqlConnection con)
+    //   {
+
+    //        int noOfRowsDeleted = 0;
+    //        con.OpenAsync();
+    //        var trans = await con.BeginTransactionAsync();
+    //        try
+    //        {
+    //            List<string> onlyCNS = dtCOD.Select(x => x.CN_NUMBER).ToList();
+
+    //            await con.ExecuteAsync(@"DELETE FROM `lcs_hr`.hr_all_cod_consignment where Arivl_Dest IN @city AND `year`=@year AND `month`=@month ;
+    //                                     DELETE FROM `lcs_hr`.`hr_cod_consignments` WHERE  `Arivl_Dest` IN @city AND Cyear =  @year And CMonth =  @month ;
+    //                                     DELETE FROM `lcs_hr`.`cod_returnshipments` WHERE  `Arvl_Dest` IN @city AND `Year` =  @year And `Month` =  @month ;
+    //                                     ",
+    //            new { @year = _year, @month = _month, @city = stationsIDS }, transaction: trans, commandTimeout: int.MaxValue);
+
+    //            var existCNS = await con.QueryAsync<string>(@"Select CN_NUmber FROM `lcs_hr`.`hr_cod_consignments` WHERE  CN_NUmber IN @ocn;",
+    //            new { @ocn = onlyCNS }, transaction: trans, commandTimeout: int.MaxValue);
+
+    //           dtCOD = dtCOD.Where(item => !existCNS.Contains(item.CN_NUMBER)).ToList();
+
+    //            string query = string.Empty;
+    //            string RTN_Query = string.Empty;
+    //            string AllCnQuery = string.Empty;
+
+
+    //            query = string.Format(@"
+    //  INSERT IGNORE INTO `lcs_hr`.`hr_cod_consignments` 
+    //VALUES(
+    //@year,
+    //@month,
+    //@cn,
+    //@arivalDest,
+    //@courierId,
+    //@courierDate ,
+    //@deliveryDate,
+    //@deliveryTime,
+    //@NoOfPieces ,
+    //@weight,
+    //@reason,
+    //@receiver,
+    //@BH_RMK ,
+    //@cnType ,
+    //@cnStatus,
+    //@cr_Amount,
+    //@cr_EntryDate ,
+    //@cr_DepositSlip,
+    //@cr_Mode ,
+    //@dateDif,
+    //@isPrepaid,
+    //0,
+    //null,
+    //@createdDate ,
+    //@createdBy 
+    //)"
+    //);
+
+    //            noOfRowsDeleted = await con.ExecuteAsync(query, dtCOD.Select(x => new
+    //            {
+    //                @year = _year,
+    //                @month = _month,
+    //                @cn = x.CN_NUMBER,
+    //                @arivalDest = x.ARVL_DEST,
+    //                @courierId = x.COURIER_ID,
+    //                @courierDate = x.COUR_DATE.ToString("yyyy-MM-dd"),
+    //                @deliveryDate = x.DELIVERY_DATE.ToString("yyyy-MM-dd"),
+    //                @deliveryTime = x.DELIVERY_TIME,
+    //                @NoOfPieces = x.PCS,
+    //                @weight = x.WEIGHT,
+    //                @reason = x.REASON,
+    //                @receiver = x.RECEIVER_NAME,
+    //                @BH_RMK = x.BH_REMARKS,
+    //                @cnType = x.CN_TYPE,
+    //                @cnStatus = x.STATUS,
+    //                @cr_Amount = x.cr_Amt,
+    //                @cr_EntryDate = x.cr_entry_date,
+    //                @cr_DepositSlip = x.cr_depositslip,
+    //                @cr_Mode = x.cr_Mode,
+    //                @dateDif = x.DateDif,
+    //                @isPrepaid = (x.IsPrepaid1 == "YES" || x.IsPrepaid2 == "YES") ? true : false,
+    //                @createdDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+    //                @createdBy = StateHelper.userid,
+
+
+    //            }), transaction: trans, commandTimeout: int.MaxValue);
+
+
+    //            trans.Commit();
+
+    //            AllCnQuery = string.Format(
+    //                @"
+    //        INSERT INTO lcs_hr.hr_all_cod_consignment (
+    //          CN_Number,
+    //          Arivl_Dest,
+    //          Cour_id,
+    //          Cour_Date,
+    //          Cour_Time,
+    //          Activity_Date,
+    //          STATUS,
+    //          Company_Id,
+    //          Order_Id,
+    //          Client_Id,
+    //          YEAR,
+    //          MONTH,
+    //          createdBy
+    //        )
+    //        VALUES
+    //          (
+    //          @CN_Number,
+    //          @Arivl_Dest,
+    //          @Cour_id,
+    //          @Cour_Date,
+    //          @Cour_Time,
+    //          @Activity_Date,
+    //          @STATUS,
+    //          @Company_Id,
+    //          @Order_Id,
+    //          @Client_Id,
+    //          @YEAR,
+    //          @MONTH,
+    //          @createdBy
+    //          );");
+    //            MySqlTransaction Inserttrans = null;
+    //            con.OpenAsync();
+    //            //var partionList = LCS.partition(AllCNList, 1000);
+    //            //foreach (var item in partionList)
+    //            //{
+
+    //               Inserttrans = null;
+    //                Inserttrans = await con.BeginTransactionAsync();
+    //                var cnResult = await con.ExecuteAsync(AllCnQuery, AllCNList.Select(x => new
+    //                {
+    //                    @CN_Number = x.CN_Number,
+    //                    @Arivl_Dest = x.Arivl_Dest,
+    //                    @Cour_id = x.Cour_id,
+    //                    @Cour_Date = x.Cour_Date,
+    //                    Cour_Time = x.Cour_Time,
+    //                    @Activity_Date = x.Activity_Date,
+    //                    @STATUS = x.STATUS,
+    //                    @Company_Id = x.Company_Id,
+    //                    @Order_Id = x.Order_Id,
+    //                    @Client_Id = x.Client_Id,
+    //                    @YEAR = _year,
+    //                    @MONTH = _month,
+    //                    @createdBy = StateHelper.userid
+    //                }), transaction: Inserttrans, commandTimeout: int.MaxValue);
+
+    //                Inserttrans.Commit();
+
+    //            //}
+
+    //            trans = await con.BeginTransactionAsync();
+    //            var rs = await con.ExecuteAsync($@"CALL lcs_hr.SP_UpdateDuplicateDVStatus({ddlYear.SelectedValue},{ddlMonth.SelectedValue},'{string.Join(",", stationsIDS)}','{fromdate.ToString("yyyy-MM-dd")}','{todate.ToString("yyyy-MM-dd")}');",
+    //            CommandType.StoredProcedure, transaction: trans, commandTimeout: int.MaxValue);
+
+    //            var r = await con.ExecuteAsync($@"call `lcs_hr`.`UpdateCodCommissionRemarks`('{fromdate.ToString("yyyy-MM-dd")}','{todate.ToString("yyyy-MM-dd")}','{string.Join(",", stationsIDS)}');"
+    //              , CommandType.StoredProcedure, transaction: trans, commandTimeout: int.MaxValue);
+
+    //            trans.Commit();
+
+    //            var trans2 = await con.BeginTransactionAsync();
+    //            listCODRTN = Process_Return_Records().Result;
+
+    //            RTN_Query = string.Format(@"
+    //INSERT INTO `lcs_hr`.`cod_returnshipments` 
+    //VALUES(
+    //@year,
+    //@month,
+    //@arivalDest,
+    //@courierId,
+    //@ac,
+    //@pn,
+    //@rn,
+    //@nr,
+    //@it,
+    //@dw,
+    //@dr,
+    //@ds,
+    //@dv,
+    //@rtPKT,
+    //@createdBy,
+    //@createdDate 
+    //)"
+    //);
+    //            noOfRowsDeleted += await con.ExecuteAsync(RTN_Query, listCODRTN.Select(x => new
+    //            {
+    //                @year = _year,
+    //                @month = _month,
+    //                @arivalDest = x.Arvl_Dest,
+    //                @courierId = x.courier_id,
+    //                @ac = x.AC,
+    //                @pn = x.PN,
+    //                @rn = x.RN,
+    //                @nr = x.NR,
+    //                @it = 0,
+    //                @dw = 0,
+    //                @dr = 0,
+    //                @ds = 0,
+    //                @dv = x.DV,
+    //                @rtPKT =0,
+    //                @createdBy = StateHelper.userid,
+    //                @createdDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+
+
+    //            }), transaction: trans2,commandTimeout: int.MaxValue);
+    //            trans2.Commit();
+
+
+    //        }
+    //        catch (MySqlException ex)
+    //        {
+    //            trans.Rollback();
+    //            ErrorLogger.LogError(ex);
+    //            throw;
+    //        }
+
+
+    //        return noOfRowsDeleted;
+
+    //    }
+
+
+
+
     private async Task<int> DataEntryInCODCommAfterProcess(MySqlConnection con)
     {
 
@@ -1150,7 +2128,7 @@ AND (c.Cr_Entry_Date IS NOT NULL OR c.isprepaid = 1)
  WHERE xb.Diff <= 1
  GROUP BY xb.Cour_id;*/
 
-            
+
             string processQuery = $@"
 
 WITH xb (Cn_Number, Arivl_Dest, Cour_id, Diff) AS 
@@ -1213,11 +2191,11 @@ WHERE xb.Diff <= 1
 GROUP BY xb.Cour_id ) innerTbl;";
 
 
-       var afterProcessingData =     await con.QueryAsync<CODProcessModel>(processQuery,
-       new { @todate = todate.ToString("yyyy-MM-dd"), @fromdate = fromdate.ToString("yyyy-MM-dd"), @year = _year, @month = _month, @stations = stationsIDS, @hrCity = ddlcity.SelectedValue.ToString() }, transaction: trans, commandTimeout: int.MaxValue);
+            var afterProcessingData = await con.QueryAsync<CODProcessModel>(processQuery,
+            new { @todate = todate.ToString("yyyy-MM-dd"), @fromdate = fromdate.ToString("yyyy-MM-dd"), @year = _year, @month = _month, @stations = stationsIDS, @hrCity = ddlcity.SelectedValue.ToString() }, transaction: trans, commandTimeout: int.MaxValue);
 
-       await con.ExecuteAsync(@"DELETE FROM `lcs_hr`.`hr_codcommission` WHERE  City = @hrCity AND Year =  @year And Month =  @month ;",
-       new { @year = _year, @month = _month, @hrCity = ddlcity.SelectedValue.ToString() }, transaction: trans, commandTimeout: int.MaxValue);
+            await con.ExecuteAsync(@"DELETE FROM `lcs_hr`.`hr_codcommission` WHERE  City = @hrCity AND Year =  @year And Month =  @month ;",
+            new { @year = _year, @month = _month, @hrCity = ddlcity.SelectedValue.ToString() }, transaction: trans, commandTimeout: int.MaxValue);
 
 
             string query = string.Empty;
@@ -1236,7 +2214,7 @@ VALUES(
 @createdBy ,
 @createdDate)"
 );
-             noOfRowsaffected = await con.ExecuteAsync(query, afterProcessingData.Select(x => new
+            noOfRowsaffected = await con.ExecuteAsync(query, afterProcessingData.Select(x => new
             {
                 @year = _year,
                 @month = _month,
@@ -1251,17 +2229,17 @@ VALUES(
 
 
 
-            }), transaction: trans,commandTimeout: int.MaxValue);
+            }), transaction: trans, commandTimeout: int.MaxValue);
 
-            var rs = await con.ExecuteAsync($@"CALL lcs_hr.sp_GetCodConsignmentDetailWithCom({ddlYear.SelectedValue},{ddlMonth.SelectedValue},'{string.Join(",", stationsIDS)}','{ddlcity.SelectedValue}','{fromdate.ToString("yyyy-MM-dd")}','{todate.ToString("yyyy-MM-dd")}');",
-            CommandType.StoredProcedure, transaction: trans,commandTimeout:int.MaxValue);
+            //   var rs = await con.ExecuteAsync($@"CALL lcs_hr.sp_GetCodConsignmentDetailWithCom({ddlYear.SelectedValue},{ddlMonth.SelectedValue},'{string.Join(",", stationsIDS)}','{ddlcity.SelectedValue}','{fromdate.ToString("yyyy-MM-dd")}','{todate.ToString("yyyy-MM-dd")}');",
+            // CommandType.StoredProcedure, transaction: trans,commandTimeout:int.MaxValue);
 
 
             trans.Commit();
             await con.CloseAsync();
 
         }
-         catch (MySqlException ex)
+        catch (MySqlException ex)
         {
             trans.Rollback();
             ErrorLogger.LogError(ex);
@@ -1279,15 +2257,14 @@ VALUES(
     }
 }
 
-
 public class CODModel
 {
     public int Year { get; set; }
     public int Month { get; set; }
-   /* public string CourierID { get; set; }
-    public string City { get; set; }
-    public decimal CommAmt { get; set; }
-    public DateTime CreatedDate { get; set; }*/
+    /* public string CourierID { get; set; }
+     public string City { get; set; }
+     public decimal CommAmt { get; set; }
+     public DateTime CreatedDate { get; set; }*/
 
     public string CN_NUMBER { get; set; }
     public string COURIER_ID { get; set; }
@@ -1328,7 +2305,7 @@ public class CODReturnShipmentModel
     public int DS { get; set; }
     public int DV { get; set; }
     public int RT_Packet { get; set; }
-  
+
 
 }
 
@@ -1336,7 +2313,7 @@ public class CODReturnShipmentModel
 
 public class CodAllCnModel
 {
-    public string  CN_Number { get; set; }
+    public string CN_Number { get; set; }
     public string Arivl_Dest { get; set; }
     public string Cour_id { get; set; }
     public string Cour_Date { get; set; }
@@ -1367,7 +2344,7 @@ public class CODProcessModel
     public decimal CODAmt { get; set; }
     public decimal Bonus { get; set; }
     public decimal Deduction { get; set; }
- 
+
 }
 
 

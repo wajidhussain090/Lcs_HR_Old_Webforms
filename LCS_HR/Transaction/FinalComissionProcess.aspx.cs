@@ -20,10 +20,10 @@ public partial class Transaction_FinalComissionProcess : System.Web.UI.Page
     int startday = Convert.ToInt32(ConfigurationManager.AppSettings["CommissionStartDay"].ToString());
     int endday = Convert.ToInt32(ConfigurationManager.AppSettings["CommissionEndDay"].ToString());
     int monthDiff = Convert.ToInt32(ConfigurationManager.AppSettings["CommissionStartDiff"].ToString());
-    string stationIDS =string.Empty;
+    string stationIDS = string.Empty;
     List<string> StationList = new List<string>();
     string page_id = "";
-   
+
     protected void Page_PreInit(object sender, EventArgs e)
     {
         //if (new List<string> { "124", "133", "129", "122", "010", "127", "031", "135", "125", "144", "110", "105", "118","135" }.Contains(StateHelper.userid))
@@ -167,7 +167,7 @@ public partial class Transaction_FinalComissionProcess : System.Web.UI.Page
                 var rs = con.QueryAsync<string>(@"SELECT DISTINCT `BStationId` FROM lcs_hr.`hr_locationmapping` lm 
                 WHERE lm.GlLocationId IN(SELECT l.LocationID FROM lcs_setup.locations l
                 WHERE l.BILLINGCITYID = (SELECT c.station_id FROM lcs_hr.hr_city c WHERE c.Code = @citycode)) AND BStationId IS NOT NULL; ", new { @citycode = dropDownCity.SelectedValue.ToString() }, commandTimeout: int.MaxValue).Result;
-             
+
                 foreach (var item in rs.ToList())
                 {
                     StationList.Add(item);
@@ -178,16 +178,16 @@ public partial class Transaction_FinalComissionProcess : System.Web.UI.Page
                 }
                 int result = ProcessFinalCommssion().Result;
                 if (result > 0)
-                {   
+                {
                     string confirmationQuery = $@"INSERT INTO  is_final_commission_process VALUES (null,'{dropDownCity.SelectedValue.Trim()}',{_month},{_year},{StateHelper.userid},null);";
                     DAL.ExecuteNonQuery(con, CommandType.Text, confirmationQuery);
-                    message( result +" Record Process Successfully!", false);
+                    message(result + " Record Process Successfully!", false);
                 }
                 else
                 {
 
                 }
-            
+
             }
 
         }
@@ -251,11 +251,12 @@ public partial class Transaction_FinalComissionProcess : System.Web.UI.Page
         await _con.OpenAsync();
         var _transanction = await _con.BeginTransactionAsync();
         try
-        { string query = $@"CALL lcs_incentive.ProcessFinalCommission('{dropDownCity.SelectedValue.Trim()}','{ string.Join(",", StationList)}','{fromdate.ToString("yyyy-MM-dd")}','{todate.ToString("yyyy-MM-dd")}',{StateHelper.userid});";                
-            var rs= await _con.ExecuteAsync(query, commandTimeout: int.MaxValue, transaction: _transanction); 
+        {
+            string query = $@"CALL lcs_incentive.ProcessFinalCommission('{dropDownCity.SelectedValue.Trim()}','{ string.Join(",", StationList)}','{fromdate.ToString("yyyy-MM-dd")}','{todate.ToString("yyyy-MM-dd")}',{StateHelper.userid});";
+            var rs = await _con.ExecuteAsync(query, commandTimeout: int.MaxValue, transaction: _transanction);
             if (rs > 0)
             {
-                _transanction.Commit();  
+                _transanction.Commit();
                 isprocess = rs;
             }
             await _con.CloseAsync();

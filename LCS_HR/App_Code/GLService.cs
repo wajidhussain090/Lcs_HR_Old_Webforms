@@ -1200,6 +1200,56 @@ where  CCSUB_LOCATION <>'00' and CCSUBSIDARY='00000' and CCREGION='" + StateHelp
 
         return "0";
     }
+
+
+    [WebMethod(true)]
+    public List<string> getemployeecitywiseactiveandleft(string prefixText, int count)
+    {
+        var results = new List<string>();
+
+        using (var con = DAL.GetConnection())
+        using (var cmd = new MySqlCommand())
+        {
+            // Query: includes both current & left employees
+            // Adds "(Left)" to name if EMP_STATUS = 'I'
+            cmd.CommandText = @"
+            SELECT 
+                CONCAT(
+                    dept.ShortName, '~',
+                    e.Name,
+                    CASE WHEN e.EMP_STATUS = 'I' THEN ' (Left)' ELSE '' END,
+                    '|',
+                    e.emp_no
+                ) AS Result
+            FROM hr_employeepersonaldetail e
+            INNER JOIN hr_employeedepartmentdetails deptDet ON e.EMP_NO = deptDet.Emp_No
+            INNER JOIN hr_subdepartment dept ON deptDet.DeptCode = dept.SDID
+            WHERE e.P_CITY_CODE IN (" + StateHelper.usercities + @")
+              AND (e.Name LIKE @SearchText OR e.emp_no LIKE @SearchText)
+            ORDER BY e.Name
+            LIMIT @Count;";
+
+            cmd.Connection = con;
+            cmd.Parameters.AddWithValue("@SearchText", prefixText + "%");
+            cmd.Parameters.AddWithValue("@Count", count);
+
+            using (MySqlDataReader sdr = cmd.ExecuteReader())
+            {
+                while (sdr.Read())
+                {
+                    results.Add(sdr["Result"].ToString());
+                }
+            }
+        }
+
+        return results;
+    }
+
+
+
+
+
+
     [WebMethod(true)]
     public string EmployeeBasicAndNetSalary(string description, string id, string date)
     {
@@ -1233,7 +1283,9 @@ where  CCSUB_LOCATION <>'00' and CCSUBSIDARY='00000' and CCREGION='" + StateHelp
                 //        }
                 //    }
                 //}
-                var salary = DAL.ExecuteDataTable(con, CommandType.Text, " SELECT `GetGrossSalary`('" + id + "') AS result;");// SELECT hsh.NetPay result FROM hr_salaryprocessed_hdr hsh WHERE hsh.Emp_No='" + id + "' ORDER BY hsh.SalaryYear desc,hsh.SalaryMonth DESC LIMIT 1");
+
+                // var salary = DAL.ExecuteDataTable(con, CommandType.Text, " SELECT `GetGrossSalary`('" + id + "') AS result;");// SELECT hsh.NetPay result FROM hr_salaryprocessed_hdr hsh WHERE hsh.Emp_No='" + id + "' ORDER BY hsh.SalaryYear desc,hsh.SalaryMonth DESC LIMIT 1");
+                var salary = DAL.ExecuteDataTable(con, CommandType.Text, "SELECT `TotalFixedGross`('" + id + "') AS result;");
                 if (salary != null)
                 {
                     if (salary.Rows.Count > 0)
@@ -1241,11 +1293,6 @@ where  CCSUB_LOCATION <>'00' and CCSUBSIDARY='00000' and CCREGION='" + StateHelp
                         netsalary = decimal.Parse(salary.Rows[0][0].ToString());
                     }
                 }
-
-
-
-
-
                 return cursalary + "~" + netsalary;
             }
         }

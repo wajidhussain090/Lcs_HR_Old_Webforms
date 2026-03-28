@@ -243,6 +243,7 @@ public partial class EmployeeAttendanceRe_Proccess : Page
 Check exported excel file for errors.";
                     ScriptManager.RegisterClientScriptBlock(this, this.GetType(), "script",
                        string.Format("alert('{0}')", errorMessage), true);
+                    ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
                     ExcelExport export = new ExcelExport(true,
                         "Wrong Attendance Adjustments",
                         100,
@@ -588,11 +589,6 @@ INNER JOIN `lcs_user_location` ul ON ul.`city_code`=c.`Code`
         return _cities.ToArray();
 
     }
-
-
-
-
-
     protected void btnProcessLeaves_Click(object sender, EventArgs e)
     {
 

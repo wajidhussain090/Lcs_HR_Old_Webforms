@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 16
-VisualStudioVersion = 16.0.29519.87
+VisualStudioVersion = 16.0.34114.132
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{E24C65DC-7377-472B-9ABA-BC803B73C61A}") = "LCS_HR", "http://localhost:4831", "{2E12366E-C982-4C3C-B57F-262593575C1A}"
 	ProjectSection(WebsiteProperties) = preProject
@@ -27,10 +27,13 @@ EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{2E12366E-C982-4C3C-B57F-262593575C1A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{2E12366E-C982-4C3C-B57F-262593575C1A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2E12366E-C982-4C3C-B57F-262593575C1A}.Release|Any CPU.ActiveCfg = Debug|Any CPU
+		{2E12366E-C982-4C3C-B57F-262593575C1A}.Release|Any CPU.Build.0 = Debug|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

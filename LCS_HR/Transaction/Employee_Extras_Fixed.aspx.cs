@@ -7,18 +7,17 @@ using System.Web.UI.WebControls;
 using MySql.Data.MySqlClient;
 using System.Text;
 using System.Globalization;
+using OfficeOpenXml;
 
-
-
-public partial class exmployeeextrasfixed: Page
+public partial class exmployeeextrasfixed : Page
 {
     string page_id = "";
-    protected void Page_PreInit(object sender,EventArgs e)
+    protected void Page_PreInit(object sender, EventArgs e)
     {
         Label title = (Label)Master.FindControl("_pageTitle");
         title.Text = "Employee Extras Fixed";
-        DataRow dr = LCS.checkrights("003","002","010"); page_id = "003002010";
-        if(dr != null)
+        DataRow dr = LCS.checkrights("003", "002", "010"); page_id = "003002010";
+        if (dr != null)
         {
             StateHelper.Insert = dr[0].ToString();
             StateHelper.Update = dr[1].ToString();
@@ -27,7 +26,7 @@ public partial class exmployeeextrasfixed: Page
         }
         else
         {
-            Response.Redirect("~/home.aspx",false);
+            Response.Redirect("~/home.aspx", false);
             Context.ApplicationInstance.CompleteRequest();
         }
     }
@@ -35,13 +34,13 @@ public partial class exmployeeextrasfixed: Page
     public void SetColumns()
     {
         DataTable dt = new DataTable();
-        dt.Columns.Add("text",typeof(string));
-        dt.Columns.Add("value",typeof(string));
+        dt.Columns.Add("text", typeof(string));
+        dt.Columns.Add("value", typeof(string));
 
         int coulm = dg1.Columns.Count;
-        for(int i = 0;i < coulm;i++)
+        for (int i = 0; i < coulm; i++)
         {
-            if(dg1.Columns[i].HeaderText != "")
+            if (dg1.Columns[i].HeaderText != "")
             {
                 DataRow dr = dt.NewRow();
                 dr[0] = dg1.Columns[i].HeaderText;
@@ -55,20 +54,20 @@ public partial class exmployeeextrasfixed: Page
         ddlsearch.DataBind();
 
     }
-    protected void btnSearch_click(object sender,EventArgs e)
+    protected void btnSearch_click(object sender, EventArgs e)
     {
         try
         {
             DataTable dt = GetGridData(DAL.GetConnection());
             DataView dv = new DataView(dt);
             StringBuilder sb = new StringBuilder();
-            if(ddlsearch.SelectedItem.Text != "All")
+            if (ddlsearch.SelectedItem.Text != "All")
             {
 
-                if(dv.Table.Columns[ddlsearch.SelectedValue].DataType != typeof(String))
+                if (dv.Table.Columns[ddlsearch.SelectedValue].DataType != typeof(String))
                 {
-                    sb.Append(string.Concat("CONVERT(",dv.Table.Columns[ddlsearch.SelectedValue],", System.String)"));
-                    sb.Append(string.Concat(" LIKE '%",txtsearch.Text.Trim(),"%'"));
+                    sb.Append(string.Concat("CONVERT(", dv.Table.Columns[ddlsearch.SelectedValue], ", System.String)"));
+                    sb.Append(string.Concat(" LIKE '%", txtsearch.Text.Trim(), "%'"));
                     dv.RowFilter = sb.ToString();
                 }
                 else
@@ -80,39 +79,39 @@ public partial class exmployeeextrasfixed: Page
             {
                 sb.Append(" 1=1 and( ");
                 int counter = 1;
-                foreach(DataColumn col in dv.Table.Columns)
+                foreach (DataColumn col in dv.Table.Columns)
                 {
-                    if(counter > 1)
+                    if (counter > 1)
                     {
                         sb.Append(" or ");
                     }
-                    sb.Append(string.Concat(" CONVERT(",col.ColumnName,", System.String)"));
-                    sb.Append(string.Concat(" LIKE '%",txtsearch.Text.Trim(),"%'"));
+                    sb.Append(string.Concat(" CONVERT(", col.ColumnName, ", System.String)"));
+                    sb.Append(string.Concat(" LIKE '%", txtsearch.Text.Trim(), "%'"));
                     counter++;
                 }
                 sb.Append(" )");
                 dv.RowFilter = sb.ToString();
             }
-            if(dv.Count == 0)
+            if (dv.Count == 0)
             {
                 dv = dt.DefaultView;
-                message("Record not found.",true);
+                message("Record not found.", true);
             }
             dg1.DataSource = dv;
             dg1.DataBind();
             Session[page_id] = dv.ToTable();
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             ErrorLogger.LogError(ex);
-            message("Error Occurred.",true);
+            message("Error Occurred.", true);
         }
 
     }
-    protected void message(string msg,bool error)
+    protected void message(string msg, bool error)
     {
         string color = "";
-        if(error)
+        if (error)
         {
             color = "error";
             pnlmessage.InnerHtml = "<div class='" + color + "'><div class='message-box-wrap'><strong>Error! </strong>" + msg + "</div></div>";
@@ -129,20 +128,20 @@ public partial class exmployeeextrasfixed: Page
         btnsave.Enabled = false;
         btnupdate.Enabled = false;
         btndelete.Enabled = false;
-        if(Editmode.Value == "0")
+        if (Editmode.Value == "0")
         {
-            if(StateHelper.Insert == "1")
+            if (StateHelper.Insert == "1")
             {
                 btnsave.Enabled = true;
             }
         }
         else
         {
-            if(StateHelper.Update == "1")
+            if (StateHelper.Update == "1")
             {
                 btnupdate.Enabled = true;
             }
-            if(StateHelper.Delete == "1")
+            if (StateHelper.Delete == "1")
             {
                 btndelete.Enabled = true;
             }
@@ -150,15 +149,22 @@ public partial class exmployeeextrasfixed: Page
     }
 
     #endregion
-    protected void Page_Load(object sender,EventArgs e)
+    protected void Page_Load(object sender, EventArgs e)
     {
-        if(Session["userid"] != null && LCS.checkappsession(Session["userid"].ToString()))
+        if (Session["userid"] != null && LCS.checkappsession(Session["userid"].ToString()))
         {
             pnlmessage.Visible = false;
             try
             {
-                if(!IsPostBack)
+                if (!IsPostBack)
                 {
+                    if (Session["UploadSuccessMessage"] != null)
+                    {
+                        lblMessage.Text = Session["UploadSuccessMessage"].ToString();
+                        lblMessage.Visible = true;
+
+                        Session.Remove("UploadSuccessMessage");
+                    }
                     Session[page_id] = null;
                     getdata();
                     SetColumns();
@@ -168,12 +174,12 @@ public partial class exmployeeextrasfixed: Page
                 else
                 {
 
-                    if(Request[txtToDate.UniqueID].Length > 0)
+                    if (Request[txtToDate.UniqueID].Length > 0)
                     {
                         DateTime __toDate;
-                        if(!string.IsNullOrEmpty(Request[txtToDate.UniqueID]))
+                        if (!string.IsNullOrEmpty(Request[txtToDate.UniqueID]))
                         {
-                            if(DateTime.TryParse(Request[txtToDate.UniqueID],new CultureInfo("EN-GB"),DateTimeStyles.AssumeLocal,out __toDate))
+                            if (DateTime.TryParse(Request[txtToDate.UniqueID], new CultureInfo("EN-GB"), DateTimeStyles.AssumeLocal, out __toDate))
                             {
                                 txtToDate.Text = Request[txtToDate.UniqueID];
                                 _ToDate.SelectedDate = __toDate;
@@ -181,48 +187,48 @@ public partial class exmployeeextrasfixed: Page
                         }
 
                     }
-                    else if(string.IsNullOrEmpty(Request[txtToDate.UniqueID]))
+                    else if (string.IsNullOrEmpty(Request[txtToDate.UniqueID]))
                     {
                         txtToDate.Text = "";
                         _ToDate.SelectedDate = null;
                     }
-                    if(txtFromDate.Enabled)
-                        if(Request[txtFromDate.UniqueID].Length > 0)
+                    if (txtFromDate.Enabled)
+                        if (Request[txtFromDate.UniqueID].Length > 0)
                         {
                             txtFromDate.Text = Request[txtFromDate.UniqueID];
-                            _FromDate.SelectedDate = DateTime.Parse(Request[txtFromDate.UniqueID],new CultureInfo("EN-GB"),DateTimeStyles.AssumeLocal);
+                            _FromDate.SelectedDate = DateTime.Parse(Request[txtFromDate.UniqueID], new CultureInfo("EN-GB"), DateTimeStyles.AssumeLocal);
                         }
 
-                    if(txtFromDate.Enabled)
-                        if(Request[txtFromDate.UniqueID].Length > 0)
+                    if (txtFromDate.Enabled)
+                        if (Request[txtFromDate.UniqueID].Length > 0)
                         {
                             txtFromDate.Text = Request[txtFromDate.UniqueID];
-                            _FromDate.SelectedDate = DateTime.Parse(Request[txtFromDate.UniqueID],new CultureInfo("EN-GB"),DateTimeStyles.AssumeLocal);
+                            _FromDate.SelectedDate = DateTime.Parse(Request[txtFromDate.UniqueID], new CultureInfo("EN-GB"), DateTimeStyles.AssumeLocal);
                         }
                 }
 
             }
-            catch(ArgumentException ex)
+            catch (ArgumentException ex)
             {
-                message(ex.Message,true);
+                message(ex.Message, true);
             }
-            catch(MySqlException ex)
+            catch (MySqlException ex)
             {
                 ErrorLogger.LogError(ex);
-                message("Database Error",true);
+                message("Database Error", true);
 
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 ErrorLogger.LogError(ex);
-                message("Unknown Error",true);
+                message("Unknown Error", true);
             }
         }
         else
         {
-            string redirectPath = LCS.GetRedirectUrl("~/login.aspx",Request);
+            string redirectPath = LCS.GetRedirectUrl("~/login.aspx", Request);
             Session.Abandon();
-            Response.Redirect(redirectPath,true);
+            Response.Redirect(redirectPath, true);
             Context.ApplicationInstance.CompleteRequest();
         }
 
@@ -231,7 +237,7 @@ public partial class exmployeeextrasfixed: Page
     }
     private static DataTable GetGridData(MySqlConnection con)
     {
-        return DAL.ExecuteDataTable(con,CommandType.Text,@"SELECT
+        return DAL.ExecuteDataTable(con, CommandType.Text, @"SELECT
                                     pt.`Code`,
                                     pt.`Emp_No`,
                                     empdet.`NAME`,
@@ -255,21 +261,21 @@ public partial class exmployeeextrasfixed: Page
             _FromDate.SelectedDate = StateHelper.workingdate;
             _ToDate.SelectedDate = null;
             txtToDate.Text = "";
-            txtToDate.Enabled=false;
-            BindExtraTypeDDL(); 
+            txtToDate.Enabled = false;
+            BindExtraTypeDDL();
             using (var con = DAL.GetConnection())
             {
                 DataTable dt = GetGridData(con);
-                if(dt != null)
+                if (dt != null)
                 {
-                    if(dt.Rows.Count == 0)
+                    if (dt.Rows.Count == 0)
                     {
                         dt.Rows.Add(dt.NewRow());
                     }
                     dg1.PageIndex = 0;
                     dg1.DataSource = dt;
                     dg1.DataBind();
-                    if(dt.Rows[0][0].ToString() == "")
+                    if (dt.Rows[0][0].ToString() == "")
                     {
                         dg1.Rows[0].Visible = false;
                     }
@@ -284,7 +290,7 @@ public partial class exmployeeextrasfixed: Page
         }
 
     }
-    protected void bid_Click(object sender,EventArgs e)
+    protected void bid_Click(object sender, EventArgs e)
     {
         try
         {
@@ -292,9 +298,9 @@ public partial class exmployeeextrasfixed: Page
             txtToDate.Enabled = true;
             LinkButton PtCode = sender as LinkButton;
 
-            using(var con = DAL.GetConnection())
+            using (var con = DAL.GetConnection())
             {
-                DataTable dt = DAL.ExecuteDataTable(con,CommandType.Text, @"SELECT 
+                DataTable dt = DAL.ExecuteDataTable(con, CommandType.Text, @"SELECT 
   PT.`Code`,
   PT.`Emp_No`,
   empdet.`NAME`,
@@ -305,10 +311,10 @@ PT.ToDate,
 PT.Comments 
 FROM
   `hr_employee_extras_fixed` PT INNER JOIN `hr_employeepersonaldetail` empDet ON PT.`Emp_No`=empdet.`EMP_NO`
-where PT.`Code`=@Code", new MySqlParameter("@Code",PtCode.Text.Trim()));
-                if(dt != null)
+where PT.`Code`=@Code", new MySqlParameter("@Code", PtCode.Text.Trim()));
+                if (dt != null)
                 {
-                    if(dt.Rows.Count > 0)
+                    if (dt.Rows.Count > 0)
                     {
                         txtCode.Text = PtCode.Text.Trim();
                         txtEmployeeDescription.Text = dt.Rows[0]["name"].ToString();
@@ -316,7 +322,7 @@ where PT.`Code`=@Code", new MySqlParameter("@Code",PtCode.Text.Trim()));
                         Txtamount.Text = dt.Rows[0]["Amount"].ToString();
                         _FromDate.SelectedDate = Convert.ToDateTime(dt.Rows[0]["FromDate"]);
 
-                        if(Convert.IsDBNull(dt.Rows[0]["ToDate"]))
+                        if (Convert.IsDBNull(dt.Rows[0]["ToDate"]))
                         {
                             _ToDate.SelectedDate = null;
                             txtToDate.Text = "";
@@ -337,16 +343,16 @@ where PT.`Code`=@Code", new MySqlParameter("@Code",PtCode.Text.Trim()));
             }
             buttonscheck();
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             ErrorLogger.LogError(ex);
-            message("Error Occurred",true);
+            message("Error Occurred", true);
         }
     }
-    protected void btnreset_Click(object sender,EventArgs e)
+    protected void btnreset_Click(object sender, EventArgs e)
     {
 
-        Response.Redirect(Request.RawUrl,false);
+        Response.Redirect(Request.RawUrl, false);
         Context.ApplicationInstance.CompleteRequest();
     }
     private void ValidateInuptsInsert(MySqlConnection con)
@@ -360,12 +366,12 @@ where PT.`Code`=@Code", new MySqlParameter("@Code",PtCode.Text.Trim()));
             }
         }
 
-        if(!string.IsNullOrEmpty(txtToDate.Text))
+        if (!string.IsNullOrEmpty(txtToDate.Text))
         {
             DateTime _testToDate;
-            if(DateTime.TryParse(txtToDate.Text.Trim(),new CultureInfo("EN-GB"),DateTimeStyles.AssumeLocal,out _testToDate))
+            if (DateTime.TryParse(txtToDate.Text.Trim(), new CultureInfo("EN-GB"), DateTimeStyles.AssumeLocal, out _testToDate))
             {
-                if(_testToDate <= _FromDate.SelectedDate)
+                if (_testToDate <= _FromDate.SelectedDate)
                 {
                     txtToDate.Focus();
                     throw new ArgumentException("To date cannot be smaller or equal to From date.");
@@ -383,11 +389,11 @@ where PT.`Code`=@Code", new MySqlParameter("@Code",PtCode.Text.Trim()));
         //DateTime? latestTime = null;
 
         /* Checking if employee exists*/
-        var isEmployeeExists = LCS.Exists(new List<Tuple<string,string>>(){       
+        var isEmployeeExists = LCS.Exists(new List<Tuple<string, string>>(){
             Tuple.Create<string,string>("hr_employeepersonaldetail","Emp_No=@Emp_No and NAME=@NAME")
-            },con,new MySqlParameter[] { new MySqlParameter("@Emp_No",txtEmployeeCode.Text.Trim()),new MySqlParameter("@NAME",txtEmployeeDescription.Text.Trim()) });
+            }, con, new MySqlParameter[] { new MySqlParameter("@Emp_No", txtEmployeeCode.Text.Trim()), new MySqlParameter("@NAME", txtEmployeeDescription.Text.Trim()) });
 
-        if(isEmployeeExists.Tables[0].Rows[0][0].ToString().Equals("0",StringComparison.OrdinalIgnoreCase))
+        if (isEmployeeExists.Tables[0].Rows[0][0].ToString().Equals("0", StringComparison.OrdinalIgnoreCase))
         {
 
             txtEmployeeDescription.Focus();
@@ -400,10 +406,10 @@ where PT.`Code`=@Code", new MySqlParameter("@Code",PtCode.Text.Trim()));
 WHERE exFix.Emp_no=@Emp_no and exFix.ToDate is NULL limit 1
 ";
 
-        var lastRecordNo = DAL.ExecuteScalar(con,CommandType.Text,sqlQuery,new MySqlParameter("@Emp_no",txtEmployeeCode.Text.Trim()));
-        if(lastRecordNo != null && lastRecordNo != DBNull.Value)
+        var lastRecordNo = DAL.ExecuteScalar(con, CommandType.Text, sqlQuery, new MySqlParameter("@Emp_no", txtEmployeeCode.Text.Trim()));
+        if (lastRecordNo != null && lastRecordNo != DBNull.Value)
         {
-            string message = string.Format("You should update ToDate of record number \"{0}\" for selected employee.",lastRecordNo);
+            string message = string.Format("You should update ToDate of record number \"{0}\" for selected employee.", lastRecordNo);
             throw new ArgumentException(message);
         }
 
@@ -454,7 +460,7 @@ WHERE exFix.Emp_no=@Emp_no and exFix.ToDate is NULL limit 1
                     ddlExtraType.DataBind();
                     ddlExtraType.SelectedValue = "4";
                     ddlExtraType.Enabled = false;
-                    ddlExtraType_SelectedIndexChanged(null,null);
+                    ddlExtraType_SelectedIndexChanged(null, null);
                 }
 
             }
@@ -482,23 +488,23 @@ WHERE exFix.Emp_no=@Emp_no and exFix.ToDate is NULL limit 1
         }
     }
 
-    private DataTable GetLatestDetails(MySqlConnection con,string emp_id)
+    private DataTable GetLatestDetails(MySqlConnection con, string emp_id)
     {
 
         string sqlQuery = @" SELECT  Code FROM   hr_employee_extras_fixed where Emp_No=@Emp_No and ToDate is null  
  limit 0,1";
-        var latestEmpoyeeDetails = DAL.ExecuteDataTable(con,CommandType.Text,sqlQuery,new MySqlParameter("@Emp_No",emp_id));
+        var latestEmpoyeeDetails = DAL.ExecuteDataTable(con, CommandType.Text, sqlQuery, new MySqlParameter("@Emp_No", emp_id));
 
         return latestEmpoyeeDetails;
 
 
     }
-    protected void btnsave_Click(object sender,EventArgs e)
+    protected void btnsave_Click(object sender, EventArgs e)
     {
         MySqlTransaction _transaction = null;
         try
         {
-            using(var con = DAL.GetConnection())
+            using (var con = DAL.GetConnection())
             {
                 //DataTable latestEmpDetail_dt = GetLatestDetails(con,txtEmployeeCode.Text.Trim());
                 //string latestCode = "";
@@ -512,9 +518,12 @@ WHERE exFix.Emp_no=@Emp_no and exFix.ToDate is NULL limit 1
                 //    }
                 //}
                 /* Validation checking */
-                ValidateInuptsInsert(con);
 
-                string _deptDetailCode = LCS.GetID("hr_employee_extras_fixed","Code");
+
+                // comment below line date 09-jan-2024
+                //  ValidateInuptsInsert(con);
+
+                string _deptDetailCode = LCS.GetID("hr_employee_extras_fixed", "Code");
                 string _sqlQuery = @"INSERT INTO hr_employee_extras_fixed 
 VALUES
   (
@@ -533,7 +542,7 @@ VALUES
 ";
                 List<MySqlParameter> paramaters = new List<MySqlParameter>()
                         {
-                    
+
                           new MySqlParameter("@Code",_deptDetailCode),
                           new MySqlParameter("@Emp_No",txtEmployeeCode.Text.Trim()),
                           new MySqlParameter("@fromdate",_FromDate.SelectedDate),
@@ -556,79 +565,79 @@ VALUES
                 //}
 
                 _transaction = con.BeginTransaction();
-                int noOfRowsInserted = DAL.ExecuteNonQuery(con,CommandType.Text,_sqlQuery,paramaters.ToArray());
+                int noOfRowsInserted = DAL.ExecuteNonQuery(con, CommandType.Text, _sqlQuery, paramaters.ToArray());
 
-                if(noOfRowsInserted == -1)
+                if (noOfRowsInserted == -1)
                 {
                     throw new ArgumentException("Error while inserting data in the database.");
                 }
                 _transaction.Commit();
                 getdata();
                 buttonscheck();
-                message("Record Saved Successfully",false);
+                message("Record Saved Successfully", false);
 
             }
         }
-        catch(ArgumentException ex)
+        catch (ArgumentException ex)
         {
 
             try
             {
-                if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
                             _transaction.Rollback();
             }
-            catch(Exception exx)
+            catch (Exception exx)
             {
                 ErrorLogger.LogError(exx);
             }
-            message(ex.Message,true);
+            message(ex.Message, true);
         }
-        catch(MySqlException ex)
+        catch (MySqlException ex)
         {
             try
             {
-                if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
                             _transaction.Rollback();
             }
-            catch(Exception exx)
-            {
-                ErrorLogger.LogError(exx);
-            }
-            ErrorLogger.LogError(ex);
-            message("Database Error",true);
-
-        }
-        catch(Exception ex)
-        {
-            try
-            {
-                if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                            _transaction.Rollback();
-            }
-            catch(Exception exx)
+            catch (Exception exx)
             {
                 ErrorLogger.LogError(exx);
             }
             ErrorLogger.LogError(ex);
-            message("Unknown Error",true);
+            message("Database Error", true);
+
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+            ErrorLogger.LogError(ex);
+            message("Unknown Error", true);
 
         }
     }
 
     private void ValidateInputsForUpdate(MySqlConnection con)
     {
-        if(!string.IsNullOrEmpty(txtToDate.Text))
+        if (!string.IsNullOrEmpty(txtToDate.Text))
         {
             DateTime _testToDate;
-            if(DateTime.TryParse(txtToDate.Text.Trim(),new CultureInfo("EN-GB"),DateTimeStyles.AssumeLocal,out _testToDate))
+            if (DateTime.TryParse(txtToDate.Text.Trim(), new CultureInfo("EN-GB"), DateTimeStyles.AssumeLocal, out _testToDate))
             {
-                if(_testToDate <= _FromDate.SelectedDate)
+                if (_testToDate <= _FromDate.SelectedDate)
                 {
                     txtToDate.Focus();
                     throw new ArgumentException("To date cannot be smaller or equal to From date.");
@@ -636,33 +645,33 @@ VALUES
             }
         }
 
-            string sqlQuery = @"SELECT empFixEx.Code FROM hr_employee_extras_fixed empFixEx
+        string sqlQuery = @"SELECT empFixEx.Code FROM hr_employee_extras_fixed empFixEx
 WHERE empFixEx.Emp_no=@Emp_no and empFixEx.ToDate IS NULL AND empFixEx.Code<>@Code LIMIT 1;";
-            List<MySqlParameter> _params = new List<MySqlParameter>(){
+        List<MySqlParameter> _params = new List<MySqlParameter>(){
             new MySqlParameter("@Emp_no",txtEmployeeCode.Text.Trim()),
-            new MySqlParameter("@Code",txtCode.Text.Trim())            
+            new MySqlParameter("@Code",txtCode.Text.Trim())
             };
 
 
-            object currentRecord = DAL.ExecuteScalar(con,CommandType.Text,sqlQuery,_params.ToArray());
-            if(currentRecord != null && currentRecord != DBNull.Value)
-            {
-                throw new ArgumentException(string.Format("You've to update employee's current record.(i.e. Record # {0})",currentRecord));
-            }
+        object currentRecord = DAL.ExecuteScalar(con, CommandType.Text, sqlQuery, _params.ToArray());
+        //if(currentRecord != null && currentRecord != DBNull.Value)
+        //{
+        //    throw new ArgumentException(string.Format("You've to update employee's current record.(i.e. Record # {0})",currentRecord));
+        //}
 
 
         //DateTime? latestTime = null;
 
         /* Checking if employee exists*/
-        var validations = LCS.Exists(new List<Tuple<string,string>>(){       
-            Tuple.Create<string,string>("hr_employeepersonaldetail","Emp_No=@Emp_No and NAME=@NAME")        
-            
-        
-        },con,new MySqlParameter[] { new MySqlParameter("@Emp_No", txtEmployeeCode.Text.Trim()), new MySqlParameter("@NAME", txtEmployeeDescription.Text.Trim())
-        
+        var validations = LCS.Exists(new List<Tuple<string, string>>(){
+            Tuple.Create<string,string>("hr_employeepersonaldetail","Emp_No=@Emp_No and NAME=@NAME")
+
+
+        }, con, new MySqlParameter[] { new MySqlParameter("@Emp_No", txtEmployeeCode.Text.Trim()), new MySqlParameter("@NAME", txtEmployeeDescription.Text.Trim())
+
         });
 
-        if(validations.Tables[0].Rows[0][0].ToString().Equals("0",StringComparison.OrdinalIgnoreCase))
+        if (validations.Tables[0].Rows[0][0].ToString().Equals("0", StringComparison.OrdinalIgnoreCase))
         {
 
             txtEmployeeDescription.Focus();
@@ -707,11 +716,11 @@ WHERE empFixEx.Emp_no=@Emp_no and empFixEx.ToDate IS NULL AND empFixEx.Code<>@Co
         //        }
 
     }
-    private string GetEmployeeDeptDetailID(MySqlConnection con,string emloyeeNo,bool insert = true)
+    private string GetEmployeeDeptDetailID(MySqlConnection con, string emloyeeNo, bool insert = true)
     {
         string returnResult = "";
         var sqlQuery = "";
-        if(insert)
+        if (insert)
             sqlQuery = @"SELECT CODE FROM  `hr_employee_extras_fixed`
 WHERE `EMP_NO`=@EMP_NO
 ORDER BY `CODE` DESC
@@ -723,22 +732,22 @@ WHERE `EMP_NO`=@EMP_NO and code<>@code
 ORDER BY `CODE` DESC
 LIMIT 0,1";
         }
-        var latestCode = DAL.ExecuteScalar(con,CommandType.Text,sqlQuery,new MySqlParameter("@EMP_NO",emloyeeNo),new MySqlParameter("@Code",txtCode.Text.Trim()));
-        if(latestCode != null)
+        var latestCode = DAL.ExecuteScalar(con, CommandType.Text, sqlQuery, new MySqlParameter("@EMP_NO", emloyeeNo), new MySqlParameter("@Code", txtCode.Text.Trim()));
+        if (latestCode != null)
         {
             returnResult = latestCode.ToString();
         }
         return returnResult;
     }
-    protected void btnupdate_Click(object sender,EventArgs e)
+    protected void btnupdate_Click(object sender, EventArgs e)
     {
         MySqlTransaction _transaction = null;
         try
         {
-            using(var con = DAL.GetConnection())
+            using (var con = DAL.GetConnection())
             {
 
-                ValidateInputsForUpdate(con);
+                //  ValidateInputsForUpdate(con);
                 /* Getting latest Contract ID for Update */
                 //string latestEmployeeDepartmentCode = GetEmployeeDeptDetailID(con,txtEmployeeCode.Text.Trim(),false);
                 string _sqlQuery = @"UPDATE 
@@ -755,14 +764,14 @@ Extra_TypeID = @ETID,
 where CODE = @Code ;
 ";
                 List<MySqlParameter> paramaters = new List<MySqlParameter>
-                        {                          
+                        {
                          new MySqlParameter("@Code",txtCode.Text.Trim()),
                           new MySqlParameter("@Emp_No",txtEmployeeCode.Text.Trim()),
                           new MySqlParameter("@fromdate",_FromDate.SelectedDate),
                           new MySqlParameter("@todate",string.IsNullOrEmpty(txtToDate.Text)?DBNull.Value:(object)_ToDate.SelectedDate),
                           new MySqlParameter("@ETID",ddlExtraSubType.SelectedValue.ToString()),
                           new MySqlParameter("@Amount",Txtamount.Text.Trim()),
-                          new MySqlParameter("@Comments",string.IsNullOrEmpty(txtComments.Text.Trim())?DBNull.Value:(object)txtComments.Text.Trim()),                          
+                          new MySqlParameter("@Comments",string.IsNullOrEmpty(txtComments.Text.Trim())?DBNull.Value:(object)txtComments.Text.Trim()),
                           new MySqlParameter("@updatedby",StateHelper.userid),
                           new MySqlParameter("@Updated_Date",DateTime.Now)
                         };
@@ -782,86 +791,86 @@ where CODE = @Code ;
                     new MySqlParameter("@Emp_No",txtEmployeeCode.Text.Trim())
                 };
 
-                LCS.AuditChanges(con,"hr_employee_extras_fixed","U",_params);
-                int updatedRecords = DAL.ExecuteNonQuery(con,CommandType.Text,_sqlQuery,paramaters.ToArray());
+                LCS.AuditChanges(con, "hr_employee_extras_fixed", "U", _params);
+                int updatedRecords = DAL.ExecuteNonQuery(con, CommandType.Text, _sqlQuery, paramaters.ToArray());
 
-                if(updatedRecords == -1)
+                if (updatedRecords == -1)
                 {
                     throw new ArgumentException("Error while updating data in the database");
                 }
                 _transaction.Commit();
                 getdata();
                 buttonscheck();
-                message("Record updated Successfully",false);
+                message("Record updated Successfully", false);
 
             }
         }
-        catch(ArgumentException ex)
+        catch (ArgumentException ex)
         {
 
             try
             {
-                if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
                             _transaction.Rollback();
             }
-            catch(Exception exx)
+            catch (Exception exx)
             {
                 ErrorLogger.LogError(exx);
             }
 
-            message(ex.Message,true);
+            message(ex.Message, true);
         }
-        catch(MySqlException ex)
+        catch (MySqlException ex)
         {
             try
             {
-                if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
                             _transaction.Rollback();
             }
-            catch(Exception exx)
-            {
-                ErrorLogger.LogError(exx);
-            }
-            ErrorLogger.LogError(ex);
-            message("Database Error",true);
-
-        }
-        catch(Exception ex)
-        {
-            try
-            {
-                if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                            _transaction.Rollback();
-            }
-            catch(Exception exx)
+            catch (Exception exx)
             {
                 ErrorLogger.LogError(exx);
             }
             ErrorLogger.LogError(ex);
-            message("Unknown Error",true);
+            message("Database Error", true);
+
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+            ErrorLogger.LogError(ex);
+            message("Unknown Error", true);
 
         }
 
     }
-    protected void btndelete_Click(object sender,EventArgs e)
+    protected void btndelete_Click(object sender, EventArgs e)
     {
         MySqlTransaction _transaction = null;
         try
         {
-            using(var con = DAL.GetConnection())
+            using (var con = DAL.GetConnection())
             {
-                ValidationForDelete(con);
+                //  ValidationForDelete(con);
                 //string latestEmployeeDepartmentCode = GetEmployeeDeptDetailID(con,txtEmployeeCode.Text.Trim(),false);
 
                 List<MySqlParameter> _params = new List<MySqlParameter>();
 
-                if(LCS.CheckReferences("hr_employee_extras_fixed",new Dictionary<string,object> { { "Code",txtCode.Text.Trim() } }))
+                if (LCS.CheckReferences("hr_employee_extras_fixed", new Dictionary<string, object> { { "Code", txtCode.Text.Trim() } }))
                 {
                     throw new ArgumentException("This Record has been referenced in another table");
                 }
@@ -879,7 +888,7 @@ where CODE = @Code ;
 
 
                 qry += @"delete from hr_employee_extras_fixed where Code = @Code";
-                _params.Add(new MySqlParameter("@Code",txtCode.Text.Trim()));
+                _params.Add(new MySqlParameter("@Code", txtCode.Text.Trim()));
 
 
                 _transaction = con.BeginTransaction();
@@ -889,68 +898,68 @@ where CODE = @Code ;
                     new MySqlParameter("@Emp_No",txtEmployeeCode.Text.Trim())
                 };
 
-                LCS.AuditChanges(con,"hr_employee_extras_fixed","D",_params2);
-                int noOfRecordsDeleted = DAL.ExecuteNonQuery(con,CommandType.Text,qry,_params.ToArray());
+                LCS.AuditChanges(con, "hr_employee_extras_fixed", "D", _params2);
+                int noOfRecordsDeleted = DAL.ExecuteNonQuery(con, CommandType.Text, qry, _params.ToArray());
 
-                if(noOfRecordsDeleted == -1)
+                if (noOfRecordsDeleted == -1)
                 {
                     throw new ArgumentException("Error while deleting data in the database");
                 }
                 _transaction.Commit();
                 getdata();
                 buttonscheck();
-                message("Record deleted Successfully",false);
+                message("Record deleted Successfully", false);
             }
         }
-        catch(ArgumentException ex)
+        catch (ArgumentException ex)
         {
 
             try
             {
-                if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
                             _transaction.Rollback();
             }
-            catch(Exception exx)
+            catch (Exception exx)
             {
                 ErrorLogger.LogError(exx);
             }
 
-            message(ex.Message,true);
+            message(ex.Message, true);
         }
-        catch(MySqlException ex)
+        catch (MySqlException ex)
         {
             try
             {
-                if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
                             _transaction.Rollback();
             }
-            catch(Exception exx)
-            {
-                ErrorLogger.LogError(exx);
-            }
-            ErrorLogger.LogError(ex);
-            message("Database Error",true);
-
-        }
-        catch(Exception ex)
-        {
-            try
-            {
-                if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                            _transaction.Rollback();
-            }
-            catch(Exception exx)
+            catch (Exception exx)
             {
                 ErrorLogger.LogError(exx);
             }
             ErrorLogger.LogError(ex);
-            message("Unknown Error",true);
+            message("Database Error", true);
+
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
+            }
+            catch (Exception exx)
+            {
+                ErrorLogger.LogError(exx);
+            }
+            ErrorLogger.LogError(ex);
+            message("Unknown Error", true);
 
         }
 
@@ -962,28 +971,28 @@ where CODE = @Code ;
 where exFix.Code>@code and exFix.Emp_no=@Emp_no and exFix.ToDate is NULL LIMIT 1";
 
         var lastActiveRecord = DAL.ExecuteScalar(
-            con,CommandType.Text,query
-            ,new MySqlParameter("@code",txtCode.Text.Trim())
-            ,new MySqlParameter("@Emp_no",txtEmployeeCode.Text.Trim())
+            con, CommandType.Text, query
+            , new MySqlParameter("@code", txtCode.Text.Trim())
+            , new MySqlParameter("@Emp_no", txtEmployeeCode.Text.Trim())
             );
 
-        if(lastActiveRecord != DBNull.Value && lastActiveRecord != null)
+        if (lastActiveRecord != DBNull.Value && lastActiveRecord != null)
         {
-            throw new ArgumentException(string.Format("You cannot delete this record.You have to update ToDate of record # {0}.",lastActiveRecord));
+            throw new ArgumentException(string.Format("You cannot delete this record.You have to update ToDate of record # {0}.", lastActiveRecord));
         }
 
 
     }
-    protected void dg1_PageIndexChanging(object sender,GridViewPageEventArgs e)
+    protected void dg1_PageIndexChanging(object sender, GridViewPageEventArgs e)
     {
         try
         {
-            if(Session[page_id] != null)
+            if (Session[page_id] != null)
             {
                 DataTable _dataTable = (DataTable)Session[page_id];
-                if(_dataTable != null)
+                if (_dataTable != null)
                 {
-                    if(_dataTable.Rows.Count > 0)
+                    if (_dataTable.Rows.Count > 0)
                     {
                         dg1.PageIndex = e.NewPageIndex;
                         dg1.DataSource = _dataTable;
@@ -993,10 +1002,10 @@ where exFix.Code>@code and exFix.Emp_no=@Emp_no and exFix.ToDate is NULL LIMIT 1
             }
 
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             ErrorLogger.LogError(ex);
-            message("Unknown Error.",true);
+            message("Unknown Error.", true);
         }
     }
 
@@ -1009,14 +1018,14 @@ where exFix.Code>@code and exFix.Emp_no=@Emp_no and exFix.ToDate is NULL LIMIT 1
 
     }
 
-    protected void txtEmployeeDescription_TextChanged(object sender,EventArgs e)
+    protected void txtEmployeeDescription_TextChanged(object sender, EventArgs e)
     {
         try
         {
             string[] result = LCS.SplitString(txtEmployeeDescription.Text.Trim());
-            if(result != null)
+            if (result != null)
             {
-                if(result.Length == 2)
+                if (result.Length == 2)
                 {
                     txtEmployeeDescription.Text = result[0].Split('~')[1];
                     txtEmployeeCode.Text = result[1];
@@ -1029,21 +1038,21 @@ where exFix.Code>@code and exFix.Emp_no=@Emp_no and exFix.ToDate is NULL LIMIT 1
         }
     }
 
-    protected void dg1_RowDataBound(object sender,GridViewRowEventArgs e)
+    protected void dg1_RowDataBound(object sender, GridViewRowEventArgs e)
     {
-        if(e.Row.RowType == DataControlRowType.DataRow)
+        if (e.Row.RowType == DataControlRowType.DataRow)
         {
             Label fromDate = (Label)e.Row.FindControl("lblFromDate");
             Label toDate = (Label)e.Row.FindControl("lblToDate");
 
 
-            if(fromDate != null && toDate != null)
+            if (fromDate != null && toDate != null)
             {
-                if(!string.IsNullOrEmpty(fromDate.Text))
+                if (!string.IsNullOrEmpty(fromDate.Text))
                 {
                     fromDate.Text = DateTime.Parse(fromDate.Text.Trim()).ToString("dd/MM/yyyy");
                 }
-                if(!string.IsNullOrEmpty(toDate.Text))
+                if (!string.IsNullOrEmpty(toDate.Text))
                 {
 
                     toDate.Text = DateTime.Parse(toDate.Text.Trim()).ToString("dd/MM/yyyy");
@@ -1051,7 +1060,7 @@ where exFix.Code>@code and exFix.Emp_no=@Emp_no and exFix.ToDate is NULL LIMIT 1
             }
         }
     }
-    protected void btnClearSearch_Click(object sender,EventArgs e)
+    protected void btnClearSearch_Click(object sender, EventArgs e)
     {
         try
         {
@@ -1061,9 +1070,378 @@ where exFix.Code>@code and exFix.Emp_no=@Emp_no and exFix.ToDate is NULL LIMIT 1
             Editmode.Value = "0";
             buttonscheck();
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             ErrorLogger.LogError(ex);
+        }
+    }
+
+    // working condition 
+    //    protected void btnBulkUpload_Click(object sender, EventArgs e)
+    //    {
+
+    //        if (!bulkEmployeeExtraFixed.HasFile)
+    //        {
+    //            message("Please select an Excel file to upload.", true);
+    //            return;
+    //        }
+
+    //        MySqlTransaction _transaction = null;
+
+    //        try
+    //        {
+    //            using (var con = DAL.GetConnection())
+    //            {
+
+    //                _transaction = con.BeginTransaction();
+    //                ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+
+    //                using (var package = new ExcelPackage(bulkEmployeeExtraFixed.FileContent))
+    //                {
+    //                    if (package.Workbook.Worksheets.Count == 0)
+    //                        throw new Exception("The uploaded Excel file does not contain any worksheets.");
+
+    //                    ExcelWorksheet worksheet = package.Workbook.Worksheets.First();
+    //                    DataTable dt = new DataTable();
+
+    //                    for (int col = 1; col <= worksheet.Dimension.Columns; col++)
+    //                        dt.Columns.Add(worksheet.Cells[1, col].Text.Trim());
+
+    //                    for (int row = 2; row <= worksheet.Dimension.Rows; row++)
+    //                    {
+    //                        DataRow dataRow = dt.NewRow();
+    //                        for (int col = 1; col <= dt.Columns.Count; col++)
+    //                            dataRow[col - 1] = worksheet.Cells[row, col].Text.Trim();
+    //                        dt.Rows.Add(dataRow);
+    //                    }
+    //                    Dictionary<string, string> lastInsertedCodes = new Dictionary<string, string>();
+    //                    foreach (DataRow row in dt.Rows)
+    //                    {
+    //                        string empCode = row["EmpCode"].ToString().Trim();
+    //                        DateTime fromDate = DateTime.Parse(row["FromDate"].ToString());
+    //                        string toDateText = row["ToDate"].ToString().Trim();
+    //                        DateTime? toDate = string.IsNullOrEmpty(toDateText) ? (DateTime?)null : DateTime.Parse(toDateText);
+    //                        decimal Amount = row["Amount"] != DBNull.Value ? Convert.ToDecimal(row["Amount"]) : 0;
+    //                            string ExtraType = row["ExtraType"].ToString().Trim();
+    //                        string comments = row["Comments"].ToString().Trim();
+
+    //                        string ExtraTypeQuery = " SELECT t.ETId FROM   hr_extratype t WHERE t.ExtraType = @ExtraType LIMIT 1";
+    //                        MySqlParameter ExtraTypeParam = new MySqlParameter("@ExtraType", row["ExtraType"].ToString().Trim());
+    //                        object ExtraTypeCodeobj = DAL.ExecuteScalar(_transaction, CommandType.Text, ExtraTypeQuery, ExtraTypeParam);
+    //                        if (ExtraTypeCodeobj == null || ExtraTypeCodeobj == DBNull.Value)
+    //                        {
+    //                            throw new Exception($"Extra Type '{row["ExtraType"]}' not found.");
+    //                        }
+
+
+    //                        if (!string.IsNullOrEmpty(empCode))
+    //                        {
+    //                            if (empCode.Length <= 5)
+    //                            {
+    //                                empCode = empCode.PadLeft(14, '0');
+    //                            }
+    //                        }
+
+
+    //                        ValidateBulkUploaderDates(fromDate, toDate, empCode);
+
+
+    //                        string key = empCode + "|" + ExtraTypeCodeobj.ToString();
+
+
+    //                        if (lastInsertedCodes.ContainsKey(key))
+    //                        {
+    //                            string previousCode = lastInsertedCodes[key];
+    //                            string updatePrevious = @"UPDATE hr_employee_extras_fixed 
+    //                            SET ToDate = @ToDate, UpdatedBy = @UpdatedBy, Updated_Date = @UpdatedDate 
+    //                            WHERE Code = @Code";
+
+    //                            List<MySqlParameter> updatePrevParams = new List<MySqlParameter>
+    //                        {
+    //                            new MySqlParameter("@ToDate", fromDate.AddDays(-1)),
+    //                            new MySqlParameter("@UpdatedBy", StateHelper.userid),
+    //                            new MySqlParameter("@UpdatedDate", DateTime.Now),
+    //                            new MySqlParameter("@Code", previousCode)
+    //                        };
+
+    //                            DAL.ExecuteNonQuery(_transaction, CommandType.Text, updatePrevious, updatePrevParams.ToArray());
+    //                        }
+    //                        else
+    //                        {
+
+    //                            string existingCheckQuery = @"SELECT Code FROM hr_employee_extras_fixed 
+    //                            WHERE Emp_No = @Emp_No AND Extra_TypeID = @ETID AND ToDate IS NULL 
+    //                            ORDER BY CODE DESC LIMIT 1";
+
+    //                            List<MySqlParameter> checkParams = new List<MySqlParameter>
+    //                        {
+    //                            new MySqlParameter("@Emp_No", empCode),
+    //                            new MySqlParameter("@ETID", ExtraTypeCodeobj)
+    //                        };
+
+    //                            object existingCodeObj = DAL.ExecuteScalar(_transaction, CommandType.Text, existingCheckQuery, checkParams.ToArray());
+
+    //                            if (existingCodeObj != null && existingCodeObj != DBNull.Value)
+    //                            {
+    //                                string updateQuery = @"UPDATE hr_employee_extras_fixed 
+    //                                SET ToDate = @ToDate, UpdatedBy = @UpdatedBy, Updated_Date = @UpdatedDate 
+    //                                WHERE Code = @Code";
+
+    //                                List<MySqlParameter> updateParams = new List<MySqlParameter>
+    //                            {
+    //                                new MySqlParameter("@ToDate", fromDate.AddDays(-1)),
+    //                                new MySqlParameter("@UpdatedBy", StateHelper.userid),
+    //                                new MySqlParameter("@UpdatedDate", DateTime.Now),
+    //                                new MySqlParameter("@Code", existingCodeObj.ToString())
+    //                            };
+
+    //                                DAL.ExecuteNonQuery(_transaction, CommandType.Text, updateQuery, updateParams.ToArray());
+    //                            }
+    //                        }
+
+
+
+
+
+
+    //                        string _deptDetailCode = LCS.BulkUploadGetID("hr_employee_extras_fixed", "Code");
+    //                        string insertSql = @"INSERT INTO hr_employee_extras_fixed 
+    //VALUES
+    //  (
+    //    @Code,
+    //    @Emp_No,
+    //    @FromDate,
+    //    @ToDate,
+    //    @ETID,
+    //    @Amount,
+    //    @Comments,
+    //    @CreatedBy,
+    //    @Created_Date,
+    //    @UpdatedBy,
+    //    @Updated_Date
+    //  ) ;
+    //";
+    //                        List<MySqlParameter> paramaters = new List<MySqlParameter>()
+    //                        {
+
+    //                          new MySqlParameter("@Code",_deptDetailCode),
+    //                          new MySqlParameter("@Emp_No",empCode),
+    //                          new MySqlParameter("@fromdate",fromDate),
+    //                          new MySqlParameter("@todate",toDate),
+    //                          new MySqlParameter("@ETID",ExtraTypeCodeobj),
+    //                          new MySqlParameter("@Amount",Amount),
+    //                          new MySqlParameter("@Comments",comments),
+    //                          new MySqlParameter("@createdby",StateHelper.userid),
+    //                          new MySqlParameter("@Created_Date",DateTime.Now),
+    //                          new MySqlParameter("@updatedby",StateHelper.userid),
+    //                          new MySqlParameter("@Updated_Date",DateTime.Now)
+    //                        };
+    //                        try
+    //                        {
+    //                            int insertResult = DAL.ExecuteNonQuery(con, CommandType.Text, insertSql, paramaters.ToArray());
+    //                            if (insertResult <= 0)
+    //                                throw new Exception($"Insert failed for EmpCode: {empCode}");
+
+    //                        }
+    //                        catch (MySqlException ex)
+    //                        {
+    //                            ErrorLogger.LogError(ex);
+    //                            message("Database Error", true);
+    //                        }
+
+
+    //                    }
+    //                }
+
+    //                _transaction.Commit();
+
+    //                Session["UploadSuccessMessage"] = "Bulk Upload Complated Sucessfully";
+    //                Response.Redirect(Request.RawUrl);
+    //                //message("Bulk upload completed successfully.", false);
+    //                getdata();
+    //                buttonscheck();
+    //            }
+    //        }
+    //        catch (Exception ex)
+    //        {
+    //            if (_transaction != null && _transaction.Connection?.State == ConnectionState.Open)
+    //                _transaction.Rollback();
+
+    //            ErrorLogger.LogError(ex);
+    //            message("Bulk upload failed: " + ex.Message, true);
+    //        }
+    //    }
+
+
+    protected void btnBulkUpload_Click(object sender, EventArgs e)
+    {
+        if (!bulkEmployeeExtraFixed.HasFile)
+        {
+            message("Please select an Excel file to upload.", true);
+            return;
+        }
+
+        MySqlTransaction _transaction = null;
+
+        try
+        {
+            using (var con = DAL.GetConnection())
+            {
+                _transaction = con.BeginTransaction();
+                ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+
+                using (var package = new ExcelPackage(bulkEmployeeExtraFixed.FileContent))
+                {
+                    if (package.Workbook.Worksheets.Count == 0)
+                        throw new Exception("The uploaded Excel file does not contain any worksheets.");
+
+                    ExcelWorksheet worksheet = package.Workbook.Worksheets.First();
+                    DataTable dt = new DataTable();
+
+                    for (int col = 1; col <= worksheet.Dimension.Columns; col++)
+                        dt.Columns.Add(worksheet.Cells[1, col].Text.Trim());
+
+                    for (int row = 2; row <= worksheet.Dimension.Rows; row++)
+                    {
+                        DataRow dataRow = dt.NewRow();
+                        for (int col = 1; col <= dt.Columns.Count; col++)
+                            dataRow[col - 1] = worksheet.Cells[row, col].Text.Trim();
+                        dt.Rows.Add(dataRow);
+                    }
+
+                    Dictionary<string, string> lastInsertedCodes = new Dictionary<string, string>();
+
+                    foreach (DataRow row in dt.Rows)
+                    {
+                        string empCode = row["EmpCode"].ToString().Trim();
+                        DateTime fromDate = DateTime.Parse(row["FromDate"].ToString());
+                        string toDateText = row["ToDate"].ToString().Trim();
+                        DateTime? toDate = string.IsNullOrEmpty(toDateText) ? (DateTime?)null : DateTime.Parse(toDateText);
+                        decimal amount = row["Amount"] != DBNull.Value ? Convert.ToDecimal(row["Amount"]) : 0;
+                        string extraType = row["ExtraType"].ToString().Trim();
+                        string comments = row["Comments"].ToString().Trim();
+
+                        if (empCode.Length == 13)
+                        {
+                            empCode = empCode.PadLeft(14, '0');
+                        }
+                        if (!string.IsNullOrEmpty(empCode) && empCode.Length <= 5)
+                            empCode = empCode.PadLeft(14, '0');
+
+                        ValidateBulkUploaderDates(fromDate, toDate, empCode);
+
+                        string extraTypeQuery = "SELECT ETId FROM hr_extratype WHERE ExtraType = @ExtraType LIMIT 1";
+                        object extraTypeCodeObj = DAL.ExecuteScalar(_transaction, CommandType.Text, extraTypeQuery, new MySqlParameter("@ExtraType", extraType));
+
+                        if (extraTypeCodeObj == null || extraTypeCodeObj == DBNull.Value)
+                            throw new Exception($"Extra Type '{extraType}' not found.");
+
+                        string key = empCode + "|" + extraTypeCodeObj.ToString();
+
+                        // Update previously inserted record in same session
+                        if (lastInsertedCodes.ContainsKey(key))
+                        {
+                            string previousCode = lastInsertedCodes[key];
+                            string updatePrev = @"UPDATE hr_employee_extras_fixed 
+                                              SET ToDate = @ToDate, UpdatedBy = @UpdatedBy, Updated_Date = @UpdatedDate 
+                                              WHERE Code = @Code";
+
+                            var updateParams = new[]
+                            {
+                            new MySqlParameter("@ToDate", fromDate.AddDays(-1)),
+                            new MySqlParameter("@UpdatedBy", StateHelper.userid),
+                            new MySqlParameter("@UpdatedDate", DateTime.Now),
+                            new MySqlParameter("@Code", previousCode)
+                        };
+
+                            DAL.ExecuteNonQuery(_transaction, CommandType.Text, updatePrev, updateParams);
+                        }
+                        else
+                        {
+
+                            string existingCheckQuery = @"SELECT Code FROM hr_employee_extras_fixed 
+                                                      WHERE Emp_No = @Emp_No AND Extra_TypeID = @ETID AND ToDate IS NULL 
+                                                      ORDER BY CODE DESC LIMIT 1";
+
+                            var checkParams = new[]
+                            {
+                            new MySqlParameter("@Emp_No", empCode),
+                            new MySqlParameter("@ETID", extraTypeCodeObj)
+                        };
+
+                            object existingCodeObj = DAL.ExecuteScalar(_transaction, CommandType.Text, existingCheckQuery, checkParams);
+
+                            if (existingCodeObj != null && existingCodeObj != DBNull.Value)
+                            {
+                                string updateQuery = @"UPDATE hr_employee_extras_fixed 
+                                                   SET ToDate = @ToDate, UpdatedBy = @UpdatedBy, Updated_Date = @UpdatedDate 
+                                                   WHERE Code = @Code";
+
+                                var updateParams = new[]
+                                {
+                                new MySqlParameter("@ToDate", fromDate.AddDays(-1)),
+                                new MySqlParameter("@UpdatedBy", StateHelper.userid),
+                                new MySqlParameter("@UpdatedDate", DateTime.Now),
+                                new MySqlParameter("@Code", existingCodeObj.ToString())
+                            };
+
+                                DAL.ExecuteNonQuery(_transaction, CommandType.Text, updateQuery, updateParams);
+                            }
+                        }
+
+                        string newCode = LCS.BulkUploadGetID("hr_employee_extras_fixed", "Code");
+                        string insertSql = @"INSERT INTO hr_employee_extras_fixed 
+                                         VALUES (
+                                            @Code, @Emp_No, @FromDate, @ToDate, @ETID,
+                                            @Amount, @Comments, @CreatedBy, @Created_Date,
+                                            @UpdatedBy, @Updated_Date
+                                         )";
+
+                        var insertParams = new[]
+                        {
+                        new MySqlParameter("@Code", newCode),
+                        new MySqlParameter("@Emp_No", empCode),
+                        new MySqlParameter("@FromDate", fromDate),
+                        new MySqlParameter("@ToDate", toDate),
+                        new MySqlParameter("@ETID", extraTypeCodeObj),
+                        new MySqlParameter("@Amount", amount),
+                        new MySqlParameter("@Comments", comments),
+                        new MySqlParameter("@CreatedBy", StateHelper.userid),
+                        new MySqlParameter("@Created_Date", DateTime.Now),
+                        new MySqlParameter("@UpdatedBy", StateHelper.userid),
+                        new MySqlParameter("@Updated_Date", DateTime.Now)
+                    };
+
+                        int insertResult = DAL.ExecuteNonQuery(_transaction, CommandType.Text, insertSql, insertParams);
+                        if (insertResult <= 0)
+                            throw new Exception($"Insert failed for EmpCode: {empCode}");
+
+                        lastInsertedCodes[key] = newCode;
+                    }
+                }
+
+                _transaction.Commit();
+                Session["UploadSuccessMessage"] = "Bulk Upload Completed Successfully";
+                Response.Redirect(Request.RawUrl);
+                getdata();
+                buttonscheck();
+            }
+        }
+        catch (Exception ex)
+        {
+            if (_transaction != null && _transaction.Connection?.State == ConnectionState.Open)
+                _transaction.Rollback();
+
+            ErrorLogger.LogError(ex);
+            message("Bulk upload failed: " + ex.Message, true);
+        }
+    }
+
+    private void ValidateBulkUploaderDates(DateTime fromDate, DateTime? toDate, string empCode)
+    {
+        if (toDate.HasValue && toDate.Value < fromDate)
+        {
+            throw new Exception($"Invalid dates for EmpCode: {empCode}. 'ToDate' must be greater than or equal to 'FromDate'.");
         }
     }
 }

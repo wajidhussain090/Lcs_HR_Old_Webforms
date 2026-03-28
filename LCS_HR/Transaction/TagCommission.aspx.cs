@@ -733,7 +733,7 @@ GROUP BY a.Station_id,a.Cour_Id,a.`RateID`;";
 
 }
 
- class OLECommissionList
+ public class OLECommissionList
 {
     public string Station_id { get; set; }
     public string cour_id { get; set; }

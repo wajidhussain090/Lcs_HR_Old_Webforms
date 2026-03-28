@@ -73,4 +73,10 @@ public class SalaryProcessHeader
     public int IsBPVMade { get; set; }
     public int CPVCount { get; set; }
 
+    public decimal SalaryAdjustmentExtraFixed { get; set; }
+    public decimal TotalFixedGross { get; set; }
+    public decimal NewBasic { get; set; }
+    public decimal FixGross { get; set; }
+    public decimal PF { get; set; }
+
 }

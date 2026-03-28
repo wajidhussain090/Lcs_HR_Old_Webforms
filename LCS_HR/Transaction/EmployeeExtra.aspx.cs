@@ -20,28 +20,28 @@ public partial class EmployeeExtra : Page
         //if (new List<string> { "126", "112", "119",  "135", "125" }.Contains(StateHelper.userid))
         //{
 
-            Label title = (Label)Master.FindControl("_pageTitle");
-            title.Text = "Employee Extra Detail";
-            DataRow dr = LCS.checkrights("003", "006", "003"); page_id = "003006003";
-            if (dr != null)
-            {
-                StateHelper.Insert  =  dr[0].ToString();
-                StateHelper.Update  =  dr[1].ToString();
-                StateHelper.Delete  =  dr[2].ToString();
-                StateHelper.isAdmin =  dr[3].ToString();
-            }
-            else
-            {
-                Response.Redirect("~/home.aspx", false);
-                Context.ApplicationInstance.CompleteRequest();
-            }
+        Label title = (Label)Master.FindControl("_pageTitle");
+        title.Text = "Employee Extra Detail";
+        DataRow dr = LCS.checkrights("003", "006", "003"); page_id = "003006003";
+        if (dr != null)
+        {
+            StateHelper.Insert = dr[0].ToString();
+            StateHelper.Update = dr[1].ToString();
+            StateHelper.Delete = dr[2].ToString();
+            StateHelper.isAdmin = dr[3].ToString();
+        }
+        else
+        {
+            Response.Redirect("~/home.aspx", false);
+            Context.ApplicationInstance.CompleteRequest();
+        }
         //}
         //else
         //{
         //    Response.Redirect("~/home.aspx", false); Context.ApplicationInstance.CompleteRequest();
         //}
 
-     
+
     }
     #region Common Function
     public void SetColumns()
@@ -67,7 +67,7 @@ public partial class EmployeeExtra : Page
         ddlsearch.DataBind();
 
     }
-    private  bool IsEmpLeft(string emp_No)
+    private bool IsEmpLeft(string emp_No)
     {
 
         bool ifExists = false;
@@ -122,14 +122,14 @@ public partial class EmployeeExtra : Page
             {
                 sb.Append(" 1=1 and( ");
                 int counter = 1;
-                foreach(DataColumn col in dv.Table.Columns)
+                foreach (DataColumn col in dv.Table.Columns)
                 {
-                    if(counter > 1)
+                    if (counter > 1)
                     {
                         sb.Append(" or ");
                     }
-                    sb.Append(string.Concat(" CONVERT(",col.ColumnName,", System.String)"));
-                    sb.Append(string.Concat(" LIKE '%",txtsearch.Text.Trim(),"%'"));
+                    sb.Append(string.Concat(" CONVERT(", col.ColumnName, ", System.String)"));
+                    sb.Append(string.Concat(" LIKE '%", txtsearch.Text.Trim(), "%'"));
                     counter++;
                 }
                 sb.Append(" )");
@@ -205,10 +205,10 @@ public partial class EmployeeExtra : Page
                     getdata();
                     SetColumns();
                     buttonscheck();
-                    trUploader.Visible =    (StateHelper.isAdmin != null && StateHelper.isAdmin == "1")    || StateHelper.userid == "135" || StateHelper.userid == "044" || StateHelper.userid == "127" || StateHelper.userid == "137" ? true : false;
+                    trUploader.Visible = (StateHelper.isAdmin != null && StateHelper.isAdmin == "1") || StateHelper.userid == "135" || StateHelper.userid == "044" || StateHelper.userid == "127" || StateHelper.userid == "137" ? true : false;
                     btnBulkUpload.Visible = (StateHelper.isAdmin != null && StateHelper.isAdmin == "1") || StateHelper.userid == "135" || StateHelper.userid == "044" || StateHelper.userid == "127" || StateHelper.userid == "137" ? true : false;
-                    btnBulkDelete.Visible =  StateHelper.userid == "135" || StateHelper.userid == "125"   ? true : false;
-                    btnProcessValues.Visible =  StateHelper.userid == "135" || StateHelper.userid == "125"   ? true : false;
+                    btnBulkDelete.Visible = StateHelper.userid == "135" || StateHelper.userid == "163" ? true : false;
+                    btnProcessValues.Visible = StateHelper.userid == "135" || StateHelper.userid == "163" ? true : false;
                 }
 
             }
@@ -233,7 +233,7 @@ public partial class EmployeeExtra : Page
         {
             string redirectPath = LCS.GetRedirectUrl("~/login.aspx", Request);
             Session.Abandon();
-            Response.Redirect(redirectPath,true);
+            Response.Redirect(redirectPath, true);
             Context.ApplicationInstance.CompleteRequest();
         }
 
@@ -242,7 +242,7 @@ public partial class EmployeeExtra : Page
     }
     private static DataTable GetGridData(MySqlConnection con)
     {
-        return DAL.ExecuteDataTable(con,CommandType.Text, @"
+        return DAL.ExecuteDataTable(con, CommandType.Text, @"
                                     SELECT
                                     e.Code,
                                     e.emp_no,
@@ -259,7 +259,7 @@ public partial class EmployeeExtra : Page
 INNER JOIN `hr_extratype` et ON et.`ETId` = e.`Extra_type`
 INNER JOIN lcs_user_location lul ON lul.city_code= emp.P_CITY_CODE 
 INNER JOIN `lcs_users` u ON u.UserID = e.CreatedBy
-WHERE lul.userid='" + StateHelper.userid+ "' ORDER BY e.Code DESC ");
+WHERE lul.userid='" + StateHelper.userid + "' ORDER BY CAST(e.Code AS UNSIGNED) DESC");
     }
     protected void getdata()
     {
@@ -281,7 +281,7 @@ WHERE lul.userid='" + StateHelper.userid+ "' ORDER BY e.Code DESC ");
             using (var con = DAL.GetConnection())
             {
                 DataTable dt = GetGridData(con);
-                if(dt != null)
+                if (dt != null)
                 {
                     if (dt.Rows.Count == 0)
                     {
@@ -314,7 +314,7 @@ WHERE lul.userid='" + StateHelper.userid+ "' ORDER BY e.Code DESC ");
             {
                 if (dt.Rows.Count > 0)
                 {
-                    ddlExtraType.DataSource = dt;  
+                    ddlExtraType.DataSource = dt;
                     ddlExtraType.DataTextField = "ExtraType";
                     ddlExtraType.DataValueField = "ETId";
                     ddlExtraType.DataBind();
@@ -332,12 +332,12 @@ WHERE lul.userid='" + StateHelper.userid+ "' ORDER BY e.Code DESC ");
             DataTable dt = DAL.ExecuteDataTable(con, CommandType.Text, $@"SELECT `ETId`,`ExtraType` FROM `hr_extratype`  WHERE ParentId = {pId} AND `IsDeleted` = 0 ORDER BY `OrderBy` ASC;");
             if (dt != null)
             {
-            
-                    ddlExtraSubType.DataSource = dt;
-                    ddlExtraSubType.DataTextField = "ExtraType";
-                    ddlExtraSubType.DataValueField = "ETId";
-                    ddlExtraSubType.DataBind();
-             
+
+                ddlExtraSubType.DataSource = dt;
+                ddlExtraSubType.DataTextField = "ExtraType";
+                ddlExtraSubType.DataValueField = "ETId";
+                ddlExtraSubType.DataBind();
+
 
             }
 
@@ -380,8 +380,8 @@ where he.Code=@Code";
                         ddlYear_SelectedIndexChanged(null, null);
                         ddlMonth.SelectedValue = sqlReader.GetString("Month");
                         int pId = sqlReader.GetInt32("ParentId");
-                        ddlExtraType.SelectedValue = pId == 0 ? sqlReader.GetString("Extra_type"): pId.ToString();
-                        if (pId!=0)
+                        ddlExtraType.SelectedValue = pId == 0 ? sqlReader.GetString("Extra_type") : pId.ToString();
+                        if (pId != 0)
                         {
                             BindExtraSubTypeDDL(pId);
                             ddlExtraSubType.SelectedValue = sqlReader.GetString("Extra_type");
@@ -400,7 +400,7 @@ where he.Code=@Code";
 
             }
             buttonscheck();
-            txtEmployeeDescription.Enabled = false;
+            // txtEmployeeDescription.Enabled = false;
 
         }
         catch (Exception ex)
@@ -415,19 +415,19 @@ where he.Code=@Code";
         Context.ApplicationInstance.CompleteRequest();
     }
     DataTable extraHrs;
-    private DataTable ValidateExtraHours(MySqlConnection con, string Emp,int year,int month)
+    private DataTable ValidateExtraHours(MySqlConnection con, string Emp, int year, int month)
     {
 
         try
         {
-             extraHrs = DAL.ExecuteDataTable(con, CommandType.Text, "SELECT Ext_Hrs,(Sundays + Holidays) AS extraDay FROM hr_employeeattendanceprocess WHERE emp_no ='" + Emp + "' and YEAR="+ year+ " and month="+ month + " ;");
-           // extraHrs = ExtraHour.Rows.Count > 0 ? decimal.Parse(ExtraHour.Rows[0]["Ext_Hrs"].ToString()) : 0 ;
-                
+            extraHrs = DAL.ExecuteDataTable(con, CommandType.Text, "SELECT Ext_Hrs,(Sundays + Holidays) AS extraDay FROM hr_employeeattendanceprocess WHERE emp_no ='" + Emp + "' and YEAR=" + year + " and month=" + month + " ;");
+            // extraHrs = ExtraHour.Rows.Count > 0 ? decimal.Parse(ExtraHour.Rows[0]["Ext_Hrs"].ToString()) : 0 ;
+
         }
-        catch (Exception ex )
+        catch (Exception ex)
         {
 
-            
+
         }
         return extraHrs;
     }
@@ -436,12 +436,12 @@ where he.Code=@Code";
     {
 
         decimal testDecimal;
-        if(!decimal.TryParse(txtReason.Text, out testDecimal))
+        if (!decimal.TryParse(txtReason.Text, out testDecimal))
         {
             txtReason.Focus();
             throw new ArgumentException("Enter a valid decimal value");
         }
-        if(testDecimal <= 0)
+        if (testDecimal <= 0)
         {
             txtReason.Focus();
             throw new ArgumentException("Value should be greater than 0");
@@ -449,8 +449,8 @@ where he.Code=@Code";
 
         /* Checking Whether employee exists or not */
         var employeeExistence = LCS.Exists(
-                                               new List<Tuple<string, string>>() { 
-                                                   Tuple.Create<string, string>("hr_employeepersonaldetail", "EMP_NO=@EMP_NO and NAME=@NAME and EMP_STATUS <> 'I'")                                                     
+                                               new List<Tuple<string, string>>() {
+                                                   Tuple.Create<string, string>("hr_employeepersonaldetail", "EMP_NO=@EMP_NO and NAME=@NAME and EMP_STATUS <> 'I'")
                                                }, con, new MySqlParameter[] { new MySqlParameter("@EMP_NO", txtEmployeeCode.Text.Trim()), new MySqlParameter("@NAME", txtEmployeeDescription.Text.Trim())
                                                }
                                                );
@@ -460,8 +460,8 @@ where he.Code=@Code";
             throw new ArgumentException("Employee does not exists.");
         }
         employeeExistence = LCS.Exists(
-                                               new List<Tuple<string, string>>() { 
-                                                   Tuple.Create<string, string>("hr_employeeextras", "EMP_NO=@EMP_NO and year=@year and month=@month and Extra_type=@extra_type")                                                     
+                                               new List<Tuple<string, string>>() {
+                                                   Tuple.Create<string, string>("hr_employeeextras", "EMP_NO=@EMP_NO and year=@year and month=@month and Extra_type=@extra_type")
                                                }, con, new MySqlParameter[] { new MySqlParameter("@EMP_NO", txtEmployeeCode.Text.Trim()), new MySqlParameter("@year", ddlYear.SelectedValue.Trim()), new MySqlParameter("@month", ddlMonth.SelectedValue.Trim()), new MySqlParameter("@extra_type", ddlExtraType.SelectedValue.Trim())
                                                }
                                                );
@@ -473,31 +473,31 @@ where he.Code=@Code";
                                     INNER JOIN hr_jobs j ON j.`Code`= ej.`JobCode` AND ej.`EffectiveTo` IS NULL
                                     WHERE ej.`Emp_No`='{txtEmployeeCode.Text}'";
 
-        DataTable IsEligible = DAL.ExecuteDataTable(con, CommandType.Text,IsEligibleQuery);
-        if (!string.IsNullOrEmpty(ddlExtraSubType.SelectedValue) )
-            {
+        DataTable IsEligible = DAL.ExecuteDataTable(con, CommandType.Text, IsEligibleQuery);
+        if (!string.IsNullOrEmpty(ddlExtraSubType.SelectedValue))
+        {
             if (Convert.ToInt32(ddlExtraSubType.SelectedValue) == (int)LCS.EExtraType.ExtraHoursAmount || Convert.ToInt32(ddlExtraSubType.SelectedValue) == (int)LCS.EExtraType.ExtraDayAmount)
             {
                 if (Convert.ToInt16(IsEligible.Rows[0][1]) == 0)
                 {
-                   // throw new ArgumentException("This employee is not eligible for extras");
+                    // throw new ArgumentException("This employee is not eligible for extras");
                 }
             }
         }
 
-        
+
 
     }
 
-    private bool isEligibleForExtra(MySqlConnection con , string empNo)
+    private bool isEligibleForExtra(MySqlConnection con, string empNo)
     {
-        bool  istru=false;
+        bool istru = false;
         string IsEligibleQuery = $@"SELECT ej.`Emp_No`,j.`IsEligible` FROM `hr_employeejobdetails` ej 
                                     INNER JOIN hr_jobs j ON j.`Code`= ej.`JobCode` AND ej.`EffectiveTo` IS NULL
                                     WHERE ej.`Emp_No`='{empNo}'";
 
         DataTable IsEligible = DAL.ExecuteDataTable(con, CommandType.Text, IsEligibleQuery);
-        if(IsEligible.Rows.Count>0)
+        if (IsEligible.Rows.Count > 0)
         {
             if (Convert.ToInt16(IsEligible.Rows[0][1]) == 0)
             {
@@ -505,7 +505,7 @@ where he.Code=@Code";
             }
             else
             {
-                istru=true;
+                istru = true;
             }
         }
         return istru;
@@ -523,16 +523,16 @@ where he.Code=@Code";
                 /* Validation checking */
                 ValidateInuptsForInsertion(con);
                 int status = 1;
-                if (Convert.ToInt32(ddlExtraType.SelectedValue) == (int)LCS.EExtraType.Hour  || Convert.ToInt32(ddlExtraType.SelectedValue) == (int)LCS.EExtraType.Day)
+                if (Convert.ToInt32(ddlExtraType.SelectedValue) == (int)LCS.EExtraType.Hour || Convert.ToInt32(ddlExtraType.SelectedValue) == (int)LCS.EExtraType.Day)
                 {
-                    if (isEligibleForExtra(con,txtEmployeeCode.Text.Trim()))
+                    if (isEligibleForExtra(con, txtEmployeeCode.Text.Trim()))
                     {
 
-                        var dt = ValidateExtraHours(con, txtEmployeeCode.Text.Trim(),int.Parse(ddlYear.SelectedValue),int.Parse(ddlMonth.SelectedValue));
-                       
-                        if(dt.Rows.Count>0)
+                        var dt = ValidateExtraHours(con, txtEmployeeCode.Text.Trim(), int.Parse(ddlYear.SelectedValue), int.Parse(ddlMonth.SelectedValue));
+
+                        if (dt.Rows.Count > 0)
                         {
-                            if(Convert.ToInt32(ddlExtraType.SelectedValue) == (int)LCS.EExtraType.Hour)
+                            if (Convert.ToInt32(ddlExtraType.SelectedValue) == (int)LCS.EExtraType.Hour)
                             {
                                 status = decimal.Parse(dt.Rows[0]["Ext_Hrs"].ToString()) >= decimal.Parse(txtReason.Text) ? 2 : 1;
                             }
@@ -541,14 +541,14 @@ where he.Code=@Code";
                                 status = decimal.Parse(dt.Rows[0]["extraDay"].ToString()) >= decimal.Parse(txtReason.Text) ? 2 : 1;
                             }
                         }
-                       
+
                     }
                     else
                     {
-                        status = 1 ;
+                        status = 1;
                     }
-               }
-               else if (!string.IsNullOrEmpty(ddlExtraSubType.SelectedValue))
+                }
+                else if (!string.IsNullOrEmpty(ddlExtraSubType.SelectedValue))
                 {
                     if (Convert.ToInt32(ddlExtraSubType.SelectedValue) == (int)LCS.EExtraType.ExtraHoursAmount || Convert.ToInt32(ddlExtraSubType.SelectedValue) == (int)LCS.EExtraType.ExtraDayAmount)
                     {
@@ -625,10 +625,10 @@ VALUES
 
             try
             {
-                if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                _transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -641,10 +641,10 @@ VALUES
         {
             try
             {
-                if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                _transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -658,10 +658,10 @@ VALUES
         {
             try
             {
-                if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                _transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -681,20 +681,20 @@ VALUES
     private void ValidateInuptsForUpdation(MySqlConnection con)
     {
         decimal testDecimal;
-        if(!decimal.TryParse(txtReason.Text, out testDecimal))
+        if (!decimal.TryParse(txtReason.Text, out testDecimal))
         {
             txtReason.Focus();
             throw new ArgumentException("Enter a valid decimal value");
         }
-        if(testDecimal <= 0)
+        if (testDecimal <= 0)
         {
             txtReason.Focus();
             throw new ArgumentException("Value should be greater than 0");
         }
         /* Checking Whether employee exists or not */
         var employeeExistence = LCS.Exists(
-                                               new List<Tuple<string, string>>() { 
-                                                   Tuple.Create<string, string>("hr_employeepersonaldetail", "EMP_NO=@EMP_NO and NAME=@NAME and EMP_STATUS <> 'I'")                                              
+                                               new List<Tuple<string, string>>() {
+                                                   Tuple.Create<string, string>("hr_employeepersonaldetail", "EMP_NO=@EMP_NO and NAME=@NAME and EMP_STATUS <> 'I'")
                                                }, con, new MySqlParameter[] { new MySqlParameter("@EMP_NO", txtEmployeeCode.Text.Trim()), new MySqlParameter("@NAME", txtEmployeeDescription.Text.Trim())
                                                }
                                                );
@@ -756,10 +756,10 @@ WHERE code = @code";
 
                 try
                 {
-                    if(_transaction != null)
-                        if(_transaction.Connection != null)
-                            if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction != null)
+                        if (_transaction.Connection != null)
+                            if (_transaction.Connection.State == ConnectionState.Open)
+                                _transaction.Rollback();
                 }
                 catch (Exception exx)
                 {
@@ -771,10 +771,10 @@ WHERE code = @code";
             {
                 try
                 {
-                    if(_transaction != null)
-                        if(_transaction.Connection != null)
-                            if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction != null)
+                        if (_transaction.Connection != null)
+                            if (_transaction.Connection.State == ConnectionState.Open)
+                                _transaction.Rollback();
                 }
                 catch (Exception exx)
                 {
@@ -788,10 +788,10 @@ WHERE code = @code";
             {
                 try
                 {
-                    if(_transaction != null)
-                        if(_transaction.Connection != null)
-                            if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction != null)
+                        if (_transaction.Connection != null)
+                            if (_transaction.Connection.State == ConnectionState.Open)
+                                _transaction.Rollback();
                 }
                 catch (Exception exx)
                 {
@@ -821,7 +821,7 @@ WHERE code = @code";
                 MySqlParameter[] paramaters = new MySqlParameter[]
                         {
                           new MySqlParameter("@code", txtcode.Text.Trim()),
-                          
+
                         };
                 int noOfRecordsDeleted = DAL.ExecuteNonQuery(con, CommandType.Text, qry, paramaters);
 
@@ -840,10 +840,10 @@ WHERE code = @code";
 
             try
             {
-                if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                _transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -855,10 +855,10 @@ WHERE code = @code";
         {
             try
             {
-                if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                _transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -872,10 +872,10 @@ WHERE code = @code";
         {
             try
             {
-                if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                _transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -894,7 +894,7 @@ WHERE code = @code";
         {
             if (Session[page_id] != null)
             {
-                DataTable _dataTable = (DataTable) Session[page_id];
+                DataTable _dataTable = (DataTable)Session[page_id];
                 if (_dataTable != null)
                 {
                     if (_dataTable.Rows.Count > 0)
@@ -919,14 +919,14 @@ WHERE code = @code";
 
 
 
-            //if (_requestDate != null)
-            //{
-            //    if (!string.IsNullOrEmpty(_requestDate.Text))
-            //    {
-            //        _requestDate.Text = DateTime.Parse(_requestDate.Text.Trim()).ToString("dd/MM/yyyy");
-            //    }
+    //if (_requestDate != null)
+    //{
+    //    if (!string.IsNullOrEmpty(_requestDate.Text))
+    //    {
+    //        _requestDate.Text = DateTime.Parse(_requestDate.Text.Trim()).ToString("dd/MM/yyyy");
+    //    }
 
-            //}
+    //}
     protected void ddlYear_SelectedIndexChanged(object sender, EventArgs e)
     {
         if (int.Parse(ddlYear.SelectedValue.Trim()) < StateHelper.workingdate.Year)
@@ -939,17 +939,17 @@ WHERE code = @code";
         }
         ddlMonth.Focus();
     }
-    protected void btnClearSearch_Click(object sender,EventArgs e)
+    protected void btnClearSearch_Click(object sender, EventArgs e)
     {
         try
         {
             getdata();
             txtsearch.Clear();
             ddlsearch.SelectedIndex = 0;
-            Editmode.Value="0";
+            Editmode.Value = "0";
             buttonscheck();
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             ErrorLogger.LogError(ex);
         }
@@ -1034,8 +1034,8 @@ WHERE code = @code";
                     {
 
                         objModel.RowNumber = row;
-                        objModel.EmpNO = (values[0] == string.Empty) ? null :  values[0].ToString().PadLeft(14,'0');
-                        objModel.Year = (string.IsNullOrEmpty(values[1])) ?0 : Convert.ToInt32(values[1]);
+                        objModel.EmpNO = (values[0] == string.Empty) ? null : values[0].ToString().PadLeft(14, '0');
+                        objModel.Year = (string.IsNullOrEmpty(values[1])) ? 0 : Convert.ToInt32(values[1]);
                         objModel.Month = (string.IsNullOrEmpty(values[2])) ? 0 : Convert.ToInt32(values[2]);
                         objModel.ExtraType = (values[3] == string.Empty) ? null : values[3].Trim();
                         objModel.value = (string.IsNullOrEmpty(values[4])) ? 0 : Convert.ToDouble(values[4]);
@@ -1053,6 +1053,7 @@ WHERE code = @code";
 
                 }
             }
+            //Working Condition
             if (isFormatCorrect)
             {
                 MySqlTransaction _transaction = null;
@@ -1060,58 +1061,59 @@ WHERE code = @code";
                 {
                     using (var con = DAL.GetConnection())
                     {
+
                         _transaction = con.BeginTransaction();
+
                         StringBuilder sb = new StringBuilder();
-                        string tranDateTime = DateTime.Now.ToString("yyyy-MM-dd HH:MM:ss");
-                        // ValidateInuptsForInsertion(con);
+                        string tranDateTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+
+
+                        string getMaxCodeSql = @"SELECT MAX(CAST(CODE AS UNSIGNED)) AS MaxCode FROM hr_employeeextras; ";
+                        int currentMaxCode = Convert.ToInt32(DAL.ExecuteScalar(con, CommandType.Text, getMaxCodeSql));
+
                         for (int i = 0; i < EmpExtraList.Count; i++)
                         {
-                            string sqlQuery = @"SELECT LEFT_DATE FROM hr_employeepersonaldetail emp WHERE emp.EMP_NO= '" + EmpExtraList[i].EmpNO + "'; ";
+                            // 🔹 Check if employee exists
+                            string sqlQuery = @"SELECT LEFT_DATE 
+                                                FROM hr_employeepersonaldetail emp 
+                                                WHERE emp.EMP_NO= '" + EmpExtraList[i].EmpNO + "';";
                             var queryResult = DAL.ExecuteScalar(con, CommandType.Text, sqlQuery);
 
-                            string IsEligibleQuery = $@"SELECT ej.`Emp_No`,j.`IsEligible` FROM `hr_employeejobdetails` ej 
-                                    INNER JOIN hr_jobs j ON j.`Code`= ej.`JobCode` AND ej.`EffectiveTo` IS NULL
-                                    WHERE ej.`Emp_No`='{EmpExtraList[i].EmpNO}' ";
+                            // 🔹 Eligibility check
+                            string IsEligibleQuery = $@"
+                                SELECT ej.`Emp_No`, j.`IsEligible`
+                                FROM `hr_employeejobdetails` ej
+                                INNER JOIN hr_jobs j ON j.`Code` = ej.`JobCode`
+                                AND ej.`EffectiveTo` IS NULL
+                                WHERE ej.`Emp_No`='{EmpExtraList[i].EmpNO}'";
                             var IsEligibleTbl = DAL.ExecuteDataTable(con, CommandType.Text, IsEligibleQuery);
+
                             bool IsEligible = true;
 
-                            if (Convert.ToInt32(EmpExtraList[i].ExtraType) == (int)LCS.EExtraType.ExtraHoursAmount || Convert.ToInt32(EmpExtraList[i].ExtraType) == (int)LCS.EExtraType.ExtraDayAmount)
+                            if (Convert.ToInt32(EmpExtraList[i].ExtraType) == (int)LCS.EExtraType.ExtraHoursAmount ||
+                                Convert.ToInt32(EmpExtraList[i].ExtraType) == (int)LCS.EExtraType.ExtraDayAmount)
                             {
                                 if (IsEligibleTbl.Rows.Count > 0)
-                                {
                                     IsEligible = Convert.ToInt16(IsEligibleTbl.Rows[0][1]) == 0 ? false : true;
-
-
-                                }
                                 else
-                                {
                                     IsEligible = false;
-                                }
                             }
 
-                            else { IsEligible = true;
-
-                            }
-
-                            if (Convert.ToInt32(EmpExtraList[i].ExtraType) == (int)LCS.EExtraType.Hour || Convert.ToInt32(EmpExtraList[i].ExtraType) == (int)LCS.EExtraType.Day || Convert.ToInt32(EmpExtraList[i].ExtraType)==(int)LCS.EExtraType.ExtraDayAmount)
+                            // 🔹 Status calculation
+                            if (Convert.ToInt32(EmpExtraList[i].ExtraType) == (int)LCS.EExtraType.Hour ||
+                                Convert.ToInt32(EmpExtraList[i].ExtraType) == (int)LCS.EExtraType.Day ||
+                                Convert.ToInt32(EmpExtraList[i].ExtraType) == (int)LCS.EExtraType.ExtraDayAmount)
                             {
                                 if (isEligibleForExtra(con, EmpExtraList[i].EmpNO))
                                 {
-
                                     var dt = ValidateExtraHours(con, EmpExtraList[i].EmpNO, EmpExtraList[i].Year, EmpExtraList[i].Month);
-
                                     if (dt.Rows.Count > 0)
                                     {
                                         if (Convert.ToInt32(EmpExtraList[i].ExtraType) == (int)LCS.EExtraType.Hour)
-                                        {
                                             status = decimal.Parse(dt.Rows[0]["Ext_Hrs"].ToString()) >= decimal.Parse(EmpExtraList[i].value.ToString()) ? 2 : 1;
-                                        }
                                         else if (Convert.ToInt32(EmpExtraList[i].ExtraType) == (int)LCS.EExtraType.Day)
-                                        {
                                             status = decimal.Parse(dt.Rows[0]["extraDay"].ToString()) >= decimal.Parse(EmpExtraList[i].value.ToString()) ? 2 : 1;
-                                        }
                                     }
-
                                 }
                                 else
                                 {
@@ -1122,91 +1124,244 @@ WHERE code = @code";
                             {
                                 status = 2;
                             }
-                            bool ISEmpExist = queryResult == DBNull.Value? true:false;
-                            if (ISEmpExist)
+
+                            // 🔹 Insert SQL only if employee exists & eligible
+                            bool ISEmpExist = queryResult == DBNull.Value ? true : false;
+                            if (ISEmpExist && IsEligible)
                             {
-                                if (IsEligible)
-                                {
-                                    string _sqlQuery = $@"
+                                // ✅ Generate unique code per row in C#
+                                currentMaxCode++;
+                                string newCode = currentMaxCode.ToString("D6"); // format as 6-digit string
 
-SET @CID = (SELECT RIGHT(CONCAT('000000',MAX(Code)+ 1),6) AS Code FROM `hr_employeeextras`);
-INSERT INTO hr_employeeextras " +
-        " VALUES(@CID,'" + EmpExtraList[i].EmpNO + "'," + EmpExtraList[i].Year + ",'" + EmpExtraList[i].Month + "','" + EmpExtraList[i].ExtraType + "'," + EmpExtraList[i].value + ",0,0,0,'" + EmpExtraList[i].Comments + "', "+status+"  ," +
-         "'" + StateHelper.userid + "','" + tranDateTime + "', '" + StateHelper.userid + "','" + tranDateTime + "') ;";
+                                string _sqlQuery = $@"
+            INSERT INTO hr_employeeextras
+            VALUES(
+                '{newCode}',
+                '{EmpExtraList[i].EmpNO}',
+                {EmpExtraList[i].Year},
+                '{EmpExtraList[i].Month}',
+                '{EmpExtraList[i].ExtraType}',
+                {EmpExtraList[i].value},
+                0,0,0,
+                '{EmpExtraList[i].Comments}',
+                {status},
+                '{StateHelper.userid}',
+                '{tranDateTime}',
+                '{StateHelper.userid}',
+                '{tranDateTime}'
+            );";
 
-
-                                    sb.Append(_sqlQuery);
-                                   
-                                }
+                                sb.AppendLine(_sqlQuery);
                             }
-                          
                         }
 
-                        int noOfRowsInserted = DAL.ExecuteNonQuery(_transaction, CommandType.Text, sb.ToString());
+                        if (sb.Length == 0)
+                        {
+                            throw new ArgumentException("No valid records found for insertion.");
+                        }
 
-                        if (noOfRowsInserted == -1)
+                        // ✅ Execute using SAME connection + transaction
+                        int noOfRowsInserted;
+                        using (var cmd = new MySqlCommand(sb.ToString(), con, _transaction))
+                        {
+                            noOfRowsInserted = cmd.ExecuteNonQuery();
+                        }
+
+                        if (noOfRowsInserted <= 0)
                         {
                             throw new ArgumentException("Error while inserting data in the database.");
                         }
+
                         _transaction.Commit();
                         getdata();
                         buttonscheck();
                         message("Record Saved Successfully", false);
-
                     }
-                }
-                catch (ArgumentException ex)
-                {
-
-                    try
-                    {
-                        if (_transaction != null)
-                            if (_transaction.Connection != null)
-                                if (_transaction.Connection.State == ConnectionState.Open)
-                                    _transaction.Rollback();
-                    }
-                    catch (Exception exx)
-                    {
-                        ErrorLogger.LogError(exx);
-                    }
-
-                    message(ex.Message, true);
-                }
-                catch (MySqlException ex)
-                {
-                    try
-                    {
-                        if (_transaction != null)
-                            if (_transaction.Connection != null)
-                                if (_transaction.Connection.State == ConnectionState.Open)
-                                    _transaction.Rollback();
-                    }
-                    catch (Exception exx)
-                    {
-                        ErrorLogger.LogError(exx);
-                    }
-                    ErrorLogger.LogError(ex);
-                    message("Database Error", true);
-
                 }
                 catch (Exception ex)
                 {
                     try
                     {
-                        if (_transaction != null)
-                            if (_transaction.Connection != null)
-                                if (_transaction.Connection.State == ConnectionState.Open)
-                                    _transaction.Rollback();
+                        if (_transaction != null &&
+                            _transaction.Connection != null &&
+                            _transaction.Connection.State == ConnectionState.Open)
+                        {
+                            _transaction.Rollback();
+                        }
                     }
                     catch (Exception exx)
                     {
                         ErrorLogger.LogError(exx);
                     }
-                    ErrorLogger.LogError(ex);
-                    message("Unknown Error", true);
 
+                    ErrorLogger.LogError(ex);
+                    message(ex.Message, true);
                 }
             }
+
+
+
+
+
+
+
+            //Not Working Condition
+            //                if (isFormatCorrect)
+            //    {
+            //        MySqlTransaction _transaction = null;
+            //        try
+            //        {
+            //            using (var con = DAL.GetConnection())
+            //            {
+            //                _transaction = con.BeginTransaction();
+            //                StringBuilder sb = new StringBuilder();
+            //                string tranDateTime = DateTime.Now.ToString("yyyy-MM-dd HH:MM:ss");
+            //                // ValidateInuptsForInsertion(con);
+            //                for (int i = 0; i < EmpExtraList.Count; i++)
+            //                {
+            //                    string sqlQuery = @"SELECT LEFT_DATE FROM hr_employeepersonaldetail emp WHERE emp.EMP_NO= '" + EmpExtraList[i].EmpNO + "'; ";
+            //                    var queryResult = DAL.ExecuteScalar(con, CommandType.Text, sqlQuery);
+
+            //                    string IsEligibleQuery = $@"SELECT ej.`Emp_No`,j.`IsEligible` FROM `hr_employeejobdetails` ej 
+            //                                        INNER JOIN hr_jobs j ON j.`Code`= ej.`JobCode` AND ej.`EffectiveTo` IS NULL
+            //                                        WHERE ej.`Emp_No`='{EmpExtraList[i].EmpNO}' ";
+            //                    var IsEligibleTbl = DAL.ExecuteDataTable(con, CommandType.Text, IsEligibleQuery);
+            //                    bool IsEligible = true;
+
+            //                    if (Convert.ToInt32(EmpExtraList[i].ExtraType) == (int)LCS.EExtraType.ExtraHoursAmount || Convert.ToInt32(EmpExtraList[i].ExtraType) == (int)LCS.EExtraType.ExtraDayAmount)
+            //                    {
+            //                        if (IsEligibleTbl.Rows.Count > 0)
+            //                        {
+            //                            IsEligible = Convert.ToInt16(IsEligibleTbl.Rows[0][1]) == 0 ? false : true;
+
+
+            //                        }
+            //                        else
+            //                        {
+            //                            IsEligible = false;
+            //                        }
+            //                    }
+
+            //                    else
+            //                    {
+            //                        IsEligible = true;
+
+            //                    }
+
+            //                    if (Convert.ToInt32(EmpExtraList[i].ExtraType) == (int)LCS.EExtraType.Hour || Convert.ToInt32(EmpExtraList[i].ExtraType) == (int)LCS.EExtraType.Day || Convert.ToInt32(EmpExtraList[i].ExtraType) == (int)LCS.EExtraType.ExtraDayAmount)
+            //                    {
+            //                        if (isEligibleForExtra(con, EmpExtraList[i].EmpNO))
+            //                        {
+
+            //                            var dt = ValidateExtraHours(con, EmpExtraList[i].EmpNO, EmpExtraList[i].Year, EmpExtraList[i].Month);
+
+            //                            if (dt.Rows.Count > 0)
+            //                            {
+            //                                if (Convert.ToInt32(EmpExtraList[i].ExtraType) == (int)LCS.EExtraType.Hour)
+            //                                {
+            //                                    status = decimal.Parse(dt.Rows[0]["Ext_Hrs"].ToString()) >= decimal.Parse(EmpExtraList[i].value.ToString()) ? 2 : 1;
+            //                                }
+            //                                else if (Convert.ToInt32(EmpExtraList[i].ExtraType) == (int)LCS.EExtraType.Day)
+            //                                {
+            //                                    status = decimal.Parse(dt.Rows[0]["extraDay"].ToString()) >= decimal.Parse(EmpExtraList[i].value.ToString()) ? 2 : 1;
+            //                                }
+            //                            }
+
+            //                        }
+            //                        else
+            //                        {
+            //                            status = 1;
+            //                        }
+            //                    }
+            //                    else
+            //                    {
+            //                        status = 2;
+            //                    }
+            //                    bool ISEmpExist = queryResult == DBNull.Value ? true : false;
+            //                    if (ISEmpExist)
+            //                    {
+            //                        if (IsEligible)
+            //                        {
+            //                            string _sqlQuery = $@"
+
+            //    SET @CID = (SELECT RIGHT(CONCAT('000000',MAX(Code)+ 1),6) AS Code FROM `hr_employeeextras`);
+            //    INSERT INTO hr_employeeextras " +
+            //" VALUES(@CID,'" + EmpExtraList[i].EmpNO + "'," + EmpExtraList[i].Year + ",'" + EmpExtraList[i].Month + "','" + EmpExtraList[i].ExtraType + "'," + EmpExtraList[i].value + ",0,0,0,'" + EmpExtraList[i].Comments + "', " + status + "  ," +
+            // "'" + StateHelper.userid + "','" + tranDateTime + "', '" + StateHelper.userid + "','" + tranDateTime + "') ;";
+
+
+            //                            sb.Append(_sqlQuery);
+
+            //                        }
+            //                    }
+
+            //                }
+
+            //                int noOfRowsInserted = DAL.ExecuteNonQuery(_transaction, CommandType.Text, sb.ToString());
+
+            //                if (noOfRowsInserted == -1)
+            //                {
+            //                    throw new ArgumentException("Error while inserting data in the database.");
+            //                }
+            //                _transaction.Commit();
+            //                getdata();
+            //                buttonscheck();
+            //                message("Record Saved Successfully", false);
+
+            //            }
+            //        }
+            //        catch (ArgumentException ex)
+            //        {
+
+            //            try
+            //            {
+            //                if (_transaction != null)
+            //                    if (_transaction.Connection != null)
+            //                        if (_transaction.Connection.State == ConnectionState.Open)
+            //                            _transaction.Rollback();
+            //            }
+            //            catch (Exception exx)
+            //            {
+            //                ErrorLogger.LogError(exx);
+            //            }
+
+            //            message(ex.Message, true);
+            //        }
+            //        catch (MySqlException ex)
+            //        {
+            //            try
+            //            {
+            //                if (_transaction != null)
+            //                    if (_transaction.Connection != null)
+            //                        if (_transaction.Connection.State == ConnectionState.Open)
+            //                            _transaction.Rollback();
+            //            }
+            //            catch (Exception exx)
+            //            {
+            //                ErrorLogger.LogError(exx);
+            //            }
+            //            ErrorLogger.LogError(ex);
+            //            message("Database Error", true);
+
+            //        }
+            //        catch (Exception ex)
+            //        {
+            //            try
+            //            {
+            //                if (_transaction != null)
+            //                    if (_transaction.Connection != null)
+            //                        if (_transaction.Connection.State == ConnectionState.Open)
+            //                            _transaction.Rollback();
+            //            }
+            //            catch (Exception exx)
+            //            {
+            //                ErrorLogger.LogError(exx);
+            //            }
+            //            ErrorLogger.LogError(ex);
+            //            message("Unknown Error", true);
+
+            //        }
+            //    }
             else
             {
                 message("File is not in correct format! Please review sample file.", true);
@@ -1280,16 +1435,21 @@ ORDER BY xb.Created_Date DESC;");
     protected void ddlExtraType_SelectedIndexChanged(object sender, EventArgs e)
     {
 
-       
-            BindExtraSubTypeDDL(Convert.ToInt32(ddlExtraType.SelectedValue));
-            ddlExtraSubType.Enabled = Convert.ToInt32(ddlExtraType.SelectedValue) == (int)LCS.EExtraType.Amount ? true:false;
-       
+
+        BindExtraSubTypeDDL(Convert.ToInt32(ddlExtraType.SelectedValue));
+        ddlExtraSubType.Enabled = Convert.ToInt32(ddlExtraType.SelectedValue) == (int)LCS.EExtraType.Amount ? true : false;
+
     }
 
     protected void btnProcessValues_Click(object sender, EventArgs e)
     {
+        ddlMonth.SelectedValue = "6";
+        ddlYear.SelectedValue = "2025";
+
         DateTime from;
         DateTime to;
+
+
         if (int.Parse(ddlMonth.SelectedValue) - 1 == 0)
         {
             from = new DateTime(int.Parse(ddlYear.SelectedValue) - 1, 12, 26);
@@ -1297,8 +1457,10 @@ ORDER BY xb.Created_Date DESC;");
         else
         {
             from = new DateTime(int.Parse(ddlYear.SelectedValue), int.Parse(ddlMonth.SelectedValue) - 1, 26);
+
         }
         to = new DateTime(int.Parse(ddlYear.SelectedValue), int.Parse(ddlMonth.SelectedValue), 25);
+        //to = new DateTime(int.Parse("2025"), int.Parse("6"), 25);
 
 
 
@@ -1323,12 +1485,18 @@ WHERE e.`Month` = {ddlMonth.SelectedValue} AND e.`Year` = {ddlYear.SelectedValue
                 DataTable dtExtraValues = DAL.ExecuteDataTable(con, CommandType.Text, qryEV);
                 DataTable dtExtraAmountValues = DAL.ExecuteDataTable(con, CommandType.Text, qryEAV);
                 List<MySqlParameter> _params = new List<MySqlParameter>() { new MySqlParameter("@salarydate", salarydate.ToString("yyyy/MM/dd")), new MySqlParameter("@emp_no", string.Empty) };
+
                 /*string fuelPriceQry = $@"SELECT TYPE, Price FROM hr_fuelprices WHERE @salarydate BETWEEN fromdate AND IFNULL(todate,'2099-08-28') order by code";
 
                 DataTable fuel_prices = DAL.ExecuteDataTable(con, CommandType.Text, fuelPriceQry, _params.ToArray());
                 DataRow[] _dr = fuel_prices.Select("type='002'");
                 fPrice = _dr != null && _dr.Count() > 0 ? Convert.ToDecimal(_dr[0]["Price"]) : 0;*/
+
                 fPrice = LCS.GetFuelAvrfPrice(con, from, to, Convert.ToInt32(ddlYear.SelectedValue), Convert.ToInt32(ddlMonth.SelectedValue));
+
+
+
+
                 List<ProcessEmpExtraRecords> objProcess = new List<ProcessEmpExtraRecords>();
 
                 if (dtExtraValues != null && dtExtraValues.Rows.Count > 0)
@@ -1343,7 +1511,31 @@ WHERE e.`Month` = {ddlMonth.SelectedValue} AND e.`Year` = {ddlYear.SelectedValue
                         var shiftHours = con.QueryAsync<decimal>(@"SELECT TotalHours FROM `hr_shiftdetails` s WHERE s.`Code`  = 
 (SELECT ShiftCode FROM   `hr_employeeshifttimings`   WHERE  `Emp_No` = @emp  AND ToDate IS NULL LIMIT 1); ",
                                                    new { @emp = EX_EmpNO }, commandTimeout: int.MaxValue).Result.FirstOrDefault();
-                        perday = BasicSalary / 30;
+                        //decimal newBasicSalry = NewBasicSalary(EX_EmpNO);
+                        decimal newBasicSalry = 0;
+                        string NewBasicSalary = @"Select NewBasicSalary from  hr_employeepersonaldetail Where Emp_No=@EmpNo Limit 1;";
+                        List<MySqlParameter> parameters = new List<MySqlParameter> {
+                                 new MySqlParameter("@EmpNo",EX_EmpNO),
+
+                                };
+                        DataTable dta = DAL.ExecuteDataTable(con, CommandType.Text, NewBasicSalary, parameters.ToArray());
+
+                        if (dta.Rows.Count > 0)
+                        {
+
+                            newBasicSalry = Math.Round(Convert.ToDecimal(dta.Rows[0]["NewBasicSalary"]), 0);
+
+                        }
+                        var daysInMonth = DateTime.DaysInMonth(int.Parse(ddlYear.SelectedValue), int.Parse(ddlMonth.SelectedValue));
+                        //var daysInMonth = 31;
+                       // var daysInMonth = LCS.PayrollDaysInMonth(int.Parse(ddlYear.SelectedValue), int.Parse(ddlMonth.SelectedValue));
+
+                        perday = newBasicSalry / daysInMonth;
+
+                        if (perday < 500)
+                        {
+                            perday = 500;
+                        }
                         decimal extra_hours_amt = 0;
                         decimal extra_days_amt = 0;
                         decimal extra_days_fuel_amt = 0;
@@ -1380,21 +1572,21 @@ WHERE e.`Month` = {ddlMonth.SelectedValue} AND e.`Year` = {ddlYear.SelectedValue
                                 decimal fperday = Convert.ToDecimal(_drow[0]["Fuel_Pday"].ToString());
                                 string fuelMode = _drow[0]["Fuel_mode"].ToString();
 
-                                if (fuelMode == "FA")
-                                {
+                                //if (fuelMode == "FA")
+                                //{
 
-                                    extra_days_fuel_amt = (EX_Value * (fperday / 30));
-                                }
-                                else if (fuelMode == "PD")
+                                //    extra_days_fuel_amt = (EX_Value * (fperday / daysInMonth));
+                                //}
+                                if (fuelMode == "PD")
                                 {
 
                                     extra_days_fuel_amt = (EX_Value * fperday) * fPrice;
                                 }
-                                else if (fuelMode == "FL")
-                                {
+                                //else if (fuelMode == "FL")
+                                //{
 
-                                    extra_days_fuel_amt = ((fperday / 30) * fPrice) * EX_Value;
-                                }
+                                //    extra_days_fuel_amt = ((fperday / daysInMonth) * fPrice) * EX_Value;
+                                //}
 
                             }
 
@@ -1447,7 +1639,7 @@ WHERE e.`Month` = {ddlMonth.SelectedValue} AND e.`Year` = {ddlYear.SelectedValue
                         string EX_EmpNO = dtExtraAmountValues.Rows[i]["emp_no"].ToString();
                         int EX_Extra_type = Convert.ToInt32(dtExtraAmountValues.Rows[i]["Extra_type"]);
                         decimal EX_Value = Convert.ToDecimal(dtExtraAmountValues.Rows[i]["Value"]);
-                        decimal BasicSalary = LCS.GetCurrentSalary(con, EX_EmpNO, salarydate, out tax_deduct_on, out paymentmode);
+                        //decimal BasicSalary = LCS.GetCurrentSalary(con, EX_EmpNO, salarydate, out tax_deduct_on, out paymentmode);
                         var shiftHours = con.QueryAsync<decimal>(@"SELECT TotalHours FROM `hr_shiftdetails` s WHERE s.`Code`  = 
 (SELECT ShiftCode FROM   `hr_employeeshifttimings`   WHERE  `Emp_No` = @emp  AND ToDate IS NULL LIMIT 1); ",
                                                    new { @emp = EX_EmpNO }, commandTimeout: int.MaxValue).Result.FirstOrDefault();
@@ -1456,7 +1648,30 @@ WHERE e.`Month` = {ddlMonth.SelectedValue} AND e.`Year` = {ddlYear.SelectedValue
                         decimal extra_days = 0;
                         decimal extra_fuel = 0;
                         decimal extra_Amt_Value = 0;
-                        perday = BasicSalary / 30;
+
+                        decimal newBasicSalry = 0;
+                        string NewBasicSalary = @"Select NewBasicSalary from  hr_employeepersonaldetail Where Emp_No=@EmpNo Limit 1;";
+                        List<MySqlParameter> parameters = new List<MySqlParameter> {
+                                 new MySqlParameter("@EmpNo",EX_EmpNO),
+
+                                };
+                        DataTable dta = DAL.ExecuteDataTable(con, CommandType.Text, NewBasicSalary, parameters.ToArray());
+
+                        if (dta.Rows.Count > 0)
+                        {
+
+                            newBasicSalry = Math.Round(Convert.ToDecimal(dta.Rows[0]["NewBasicSalary"]), 0);
+
+                        }
+                        var daysInMonth = DateTime.DaysInMonth(int.Parse(ddlYear.SelectedValue), int.Parse(ddlMonth.SelectedValue));
+                      //  var daysInMonth = LCS.PayrollDaysInMonth(int.Parse(ddlYear.SelectedValue), int.Parse(ddlMonth.SelectedValue));
+                        // var daysInMonth = 31;
+
+                        perday = newBasicSalry / daysInMonth;
+                        if (perday < 500)
+                        {
+                            perday = 500;
+                        }
 
                         if (EX_Extra_type == (int)LCS.EExtraType.ExtraDayAmount)
                         {
@@ -1477,6 +1692,7 @@ WHERE e.`Month` = {ddlMonth.SelectedValue} AND e.`Year` = {ddlYear.SelectedValue
                         else if (EX_Extra_type == (int)LCS.EExtraType.ExtraFuelAmount)
                         {
                             extra_fuel = EX_Value / fPrice;
+
                             extra_Amt_Value = extra_fuel;
                         }
                         objProcessEAV.Add(new ProcessEmpExtraRecords { Code = EX_Code, EmpNO = EX_EmpNO, ExtraAmountValue = extra_Amt_Value });
@@ -1516,10 +1732,213 @@ WHERE e.`Month` = {ddlMonth.SelectedValue} AND e.`Year` = {ddlYear.SelectedValue
     }
 
 
+    public decimal NewBasicSalary(string empno)
+    {
+        // Validate the employee number length
+        if (empno.Length != 14)
+            throw new ArgumentException("The employee number must be exactly 14 characters long.", nameof(empno));
+
+        // Call the methods to get the current basic salary and the salary adjustments
+        decimal basicSalary = CurrentBasicSalary(Convert.ToInt32(empno));
+        decimal adjustment = SalaryAdjustmentExtraFixed(empno);
+
+        decimal totalSalary;
+        decimal totalFixedGross = TotalFixedGross(empno);
+
+        // Calculate total salary based on total fixed gross
+        if (totalFixedGross >= 40000)
+        {
+            //totalSalary = basicSalary + (adjustment * 65 / 100);
+            totalSalary = totalFixedGross * 65 / 100;
+        }
+        else
+        {
+            //totalSalary = basicSalary + (adjustment * 80 / 100);
+            totalSalary = basicSalary;
+        }
+
+        // Return the combined total
+        return totalSalary;
+    }
+
+    public decimal CurrentBasicSalary(int empno)
+    {
+        GLService service = new GLService();
+        var serviceResult = service.EmployeeBasicAndNetSalary(empno.ToString("00000000000000"), Convert.ToInt32(empno).ToString("00000000000000"), DateTime.Now.ToString());
+
+        if (serviceResult != "0")
+        {
+            var splitedValue = serviceResult.Split('~');
+            decimal NewbSal = Convert.ToDecimal(splitedValue[0]);
+            return NewbSal;
+        }
+
+        // Return 0 if serviceResult is "0" or if any issues occur
+        return 0m;
+    }
+    public decimal SalaryAdjustmentExtraFixed(string empno)
+    {
+        // Validate the employee number length
+        if (empno.Length != 14)
+            throw new ArgumentException("The employee number must be exactly 14 characters long.", nameof(empno));
+
+        decimal station = 0m;
+
+        using (var _connection = DAL.GetConnection())
+        {
+            // Define the query with a parameter placeholder
+            string query = @"
+            SELECT COALESCE(SUM(a.Amount), 0) 
+            FROM hr_employee_extras_fixed a
+            WHERE a.Emp_no = @EmpNo
+              AND a.Extra_TypeID = 33 
+              AND a.ToDate IS NULL";
+
+            // Define the parameter and its value
+            var parameters = new[]
+            {
+            new MySqlParameter("@EmpNo", MySqlDbType.VarChar) { Value = empno }
+        };
+
+            // Execute the query and convert the result to decimal
+            var result = DAL.ExecuteScalar(_connection, CommandType.Text, query, parameters);
+            if (result != null)
+            {
+                station = Convert.ToDecimal(result);
+            }
+        }
+
+        return station;
+    }
+    public decimal TotalFixedGross(string empno)
+    {
+        // Validate the employee number length
+        if (empno.Length != 14)
+            throw new ArgumentException("The employee number must be exactly 14 characters long.", nameof(empno));
+
+        decimal totalFixedGross = 0m;
+
+        using (var _connection = DAL.GetConnection())
+        {
+            // Define the query with parameter placeholders
+            string query = @"
+            SELECT 
+                (
+                    COALESCE(
+                        (SELECT SUM(a.Amount) 
+                         FROM hr_employee_extras_fixed a 
+                         WHERE a.Emp_no = hr.Emp_No AND a.Extra_TypeID = 33 AND a.ToDate IS NULL
+                        ), 0
+                    ) 
+                    + 
+                    COALESCE(
+                        (SELECT FixGrossSalary(hr.Emp_No)
+                        ), 0
+                    )
+                ) AS TotalAmount
+            FROM 
+                hr_employeepersonaldetail hr
+            WHERE 
+                hr.Emp_No = @EmpNo;";
+
+            // Define parameters
+            var parameters = new[]
+            {
+            new MySqlParameter("@EmpNo", MySqlDbType.VarChar) { Value = empno }
+        };
+
+            // Execute the query and convert the result to decimal
+            var result = DAL.ExecuteScalar(_connection, CommandType.Text, query, parameters);
+            if (result != null)
+            {
+                totalFixedGross = Convert.ToDecimal(result);
+            }
+
+            return totalFixedGross;
+        }
+    }
+
+    public decimal FixGrossSalary(string empno)
+    {
+        // Validate the employee number length
+        if (empno.Length != 14)
+            throw new ArgumentException("The employee number must be exactly 14 characters long.", nameof(empno));
+
+        decimal FixedGross = 0m;
+
+        using (var _connection = DAL.GetConnection())
+        {
+            // Define the query with parameter placeholders
+            string query = @"
+        SELECT GetCurrentSalary(@EmployeeNo, NOW()) 
+        + IFNULL(
+            (SELECT SUM(Fix_Amount) 
+             FROM hr_allow_ded_details ad
+             INNER JOIN hr_employeead_details ead 
+             ON ead.AD_Code = ad.Code
+             WHERE ead.Emp_no = @EmployeeNo 
+               AND ead.EffectiveTo IS NULL  
+               AND ad.Type = 'A'  
+               AND ead.AD_Code NOT IN ('000061','007234','008083','008143','009177','009178','009421','011934')
+            ), 0.00) 
+        + IFNULL(
+            (SELECT Amount 
+             FROM hr_employee_parttime 
+             WHERE Emp_no = @EmployeeNo 
+               AND TODate IS NULL 
+             LIMIT 1
+            ), 0.00) 
+        AS FGrossSalary";
+
+            // Define parameters
+            var parameters = new[]
+            {
+            new MySqlParameter("@EmployeeNo", MySqlDbType.VarChar) { Value = empno }
+        };
+
+            // Execute the query and convert the result to decimal
+            var result = DAL.ExecuteScalar(_connection, CommandType.Text, query, parameters);
+            if (result != null)
+            {
+                FixedGross = Convert.ToDecimal(result);
+            }
+
+            return FixedGross;
+        }
+    }
+    public decimal OtherFixedExtras(string empno)
+    {
+        // Validate the employee number length
+        if (empno.Length != 14)
+            throw new ArgumentException("The employee number must be exactly 14 characters long.", nameof(empno));
+
+        decimal OtherExtraFixed = 0m;
+
+        using (var _connection = DAL.GetConnection())
+        {
+            // Define the query with parameter placeholders
+            string query = @"Select GetOtherFixedExtras(@EmpNo)";
 
 
+            // Define parameters
+            var parameters = new[]
+            {
+            new MySqlParameter("@EmpNo", MySqlDbType.VarChar) { Value = empno }
+        };
 
+            // Execute the query and convert the result to decimal
+            var result = DAL.ExecuteScalar(_connection, CommandType.Text, query, parameters);
+            if (result != null)
+            {
+                OtherExtraFixed = Convert.ToDecimal(result);
+            }
+
+            return OtherExtraFixed;
+        }
+    }
 }
+
+
 class BulkInsertionEmpExtraRecords
 {
     public int RowNumber { get; set; }
@@ -1539,5 +1958,5 @@ class ProcessEmpExtraRecords
     public decimal Amount { get; set; }
     public decimal ExtraDaysFuelAmount { get; set; }
     public decimal ExtraAmountValue { get; set; }
-    
+
 }

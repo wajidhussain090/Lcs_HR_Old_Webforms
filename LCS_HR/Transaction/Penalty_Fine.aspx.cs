@@ -165,7 +165,7 @@ public partial class Penalty_Fine : Page
                     buttonscheck();
                     //trUploader.Visible = (StateHelper.isAdmin != null && StateHelper.isAdmin == "1") || StateHelper.userid == "135" || StateHelper.userid == "044" || StateHelper.userid == "127" || StateHelper.userid == "137" ? true : false;
                     //btnBulkUpload.Visible = (StateHelper.isAdmin != null && StateHelper.isAdmin == "1") || StateHelper.userid == "135" || StateHelper.userid == "044" || StateHelper.userid == "127" || StateHelper.userid == "137" ? true : false;
-                    btnBulkDelete.Visible = StateHelper.userid == "135" || StateHelper.userid == "125" || StateHelper.userid == "112" ? true : false;
+                    btnBulkDelete.Visible = StateHelper.userid == "135" || StateHelper.userid == "125" || StateHelper.userid == "112" || StateHelper.userid == "163" || StateHelper.userid == "191" ? true : false;
                 }
                 else
                 {

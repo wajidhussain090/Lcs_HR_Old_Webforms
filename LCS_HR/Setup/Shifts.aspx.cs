@@ -16,7 +16,7 @@ public partial class Shifts : Page
     {
         Label title = (Label)Master.FindControl("_pageTitle");
         title.Text = "Shifts";
-        DataRow dr = LCS.checkrights("002", "003", "003");page_id = "002003003";
+        DataRow dr = LCS.checkrights("002", "003", "003"); page_id = "002003003";
         if (dr != null)
         {
             StateHelper.Insert = dr[0].ToString();
@@ -83,7 +83,7 @@ public partial class Shifts : Page
             dg1.DataBind();
             //Session[page_id] = dv.ToTable();
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             ErrorLogger.LogError(ex);
             message("Error Occurred.", true);
@@ -150,7 +150,7 @@ public partial class Shifts : Page
             }
             catch (ArgumentException ex)
             {
-               message(ex.Message, true);
+                message(ex.Message, true);
             }
             catch (MySqlException ex)
             {
@@ -293,12 +293,12 @@ where Code=@Code;
     }
     protected void btnreset_Click(object sender, EventArgs e)
     {
-        Response.Redirect(Request.RawUrl,false);
-Context.ApplicationInstance.CompleteRequest();
+        Response.Redirect(Request.RawUrl, false);
+        Context.ApplicationInstance.CompleteRequest();
     }
     private void ValidateInputs()
     {
-        if(TimeSpan.Parse(txtStartTime.Text.Trim()) >= TimeSpan.Parse(txtendtime.Text.Trim()))
+        if (TimeSpan.Parse(txtStartTime.Text.Trim()) >= TimeSpan.Parse(txtendtime.Text.Trim()))
         {
             txtStartTime.Focus();
             throw new ArgumentException("Start Time should be less than End Time");
@@ -308,12 +308,12 @@ Context.ApplicationInstance.CompleteRequest();
         //    txtGraceTimeIn.Focus();
         //    throw new ArgumentException("Grace Time In should be less than or equal Grace Time Out");
         //}
-        if(TimeSpan.Parse(txtBeginIn.Text.Trim()) >= TimeSpan.Parse(txtEndIn.Text.Trim()))
+        if (TimeSpan.Parse(txtBeginIn.Text.Trim()) >= TimeSpan.Parse(txtEndIn.Text.Trim()))
         {
             txtBeginIn.Focus();
             throw new ArgumentException("Begin In should be less than Begin Out");
         }
-        if(TimeSpan.Parse(txtBeginOut.Text.Trim()) >= TimeSpan.Parse(txtEndOut.Text.Trim()))
+        if (TimeSpan.Parse(txtBeginOut.Text.Trim()) >= TimeSpan.Parse(txtEndOut.Text.Trim()))
         {
             txtBeginOut.Focus();
             throw new ArgumentException("Begin In should be less than Begin Out");
@@ -377,8 +377,8 @@ VALUES
     new MySqlParameter("@UpdatedBy",StateHelper.userid),
     new MySqlParameter("@Updated_Date",DateTime.Now),
     new MySqlParameter("@TotalHours",decimal.Parse(TotalHours.Hours.ToString()))
-                            
-                          
+
+
                         };
                     int i = DAL.ExecuteNonQuery(con, CommandType.Text, qry, paramaters);
 
@@ -460,8 +460,8 @@ WHERE Code = @Code ;
                         };
 
                     /* Recording Changes */
-                    LCS.AuditChanges(con,"hr_shiftdetails","U",
-                        new MySqlParameter[] { new MySqlParameter("@code",txtbid.Text.Trim()) });
+                    LCS.AuditChanges(con, "hr_shiftdetails", "U",
+                        new MySqlParameter[] { new MySqlParameter("@code", txtbid.Text.Trim()) });
                     int i = DAL.ExecuteNonQuery(con, CommandType.Text, qry, paramaters);
 
                     if (i == -1)
@@ -513,10 +513,10 @@ WHERE Code = @Code ;
                         {
                           new MySqlParameter("@CODE",txtbid.Text.Trim()),
                         };
-                /* Recording Changes */               
+                /* Recording Changes */
 
-                LCS.AuditChanges(con,"hr_shiftdetails","D",
-                        new MySqlParameter[] { new MySqlParameter("@code",txtbid.Text.Trim()) });
+                LCS.AuditChanges(con, "hr_shiftdetails", "D",
+                        new MySqlParameter[] { new MySqlParameter("@code", txtbid.Text.Trim()) });
                 int i = DAL.ExecuteNonQuery(con, CommandType.Text, qry, paramaters);
 
                 if (i == -1)

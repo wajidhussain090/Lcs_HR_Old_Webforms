@@ -23,7 +23,7 @@ using OfficeOpenXml.Style;
 using System.Drawing;
 using Dapper;
 using System.Threading.Tasks;
-using System.Net.Http;
+ //using System.Net.Http;
 using System.Net;
 /// <summary>
 /// Custom Helper Class for Custom CRUD operation and other tasks
@@ -169,38 +169,161 @@ public static class LCS
         return Convert.ToInt32(ConfigurationManager.AppSettings["CommandTimeOut"] ?? "60");
     }
 
+    public static decimal GetFuelAvrfPrice(MySqlConnection con, DateTime fromDate, DateTime toDate, int year, int month)
+    {
+        decimal totalPrice = 0;
+        int[] daysInMonth = LCS.GetListOfDayss(toDate, fromDate);
 
+        // Adjust month and year for days >= 26
+        var adjustedMonth = month;
+        var adjustedYear = year;
 
-    public static decimal GetFuelAvrfPrice(MySqlConnection con, DateTime fromDate, DateTime ToDate,int year,int month)
-    {// By Uzair
-        decimal price=0;  
-        int[] _DaysInMonth;
-        _DaysInMonth = LCS.GetListOfDayss(ToDate, fromDate);
-        var tempMonth = month;
-        var tempYear = year;
-        string fuelQuery = "";
-        for (int i = 0; i < _DaysInMonth.Count(); i++)
+        if (daysInMonth.Any(d => d >= 26))
         {
-            if (_DaysInMonth[i] == 26 || _DaysInMonth[i] == 27 || _DaysInMonth[i] == 28 || _DaysInMonth[i] == 29 || _DaysInMonth[i] == 30 || _DaysInMonth[i] == 31)
+            adjustedMonth = month - 1;
+            if (adjustedMonth == 0)
             {
-                tempMonth = month - 1;
-                tempMonth = tempMonth == 0 ? 12 : tempMonth;
-                tempYear = tempMonth == 0 ? year - 1 : year;
+                adjustedMonth = 12;
+                adjustedYear = year - 1;
             }
-            else { tempMonth = month; }
-            var __day = new DateTime(tempYear, tempMonth, _DaysInMonth[i]);
-            fuelQuery = $@"SELECT DATE(`FromDate`)AS FromDate, IF(`ToDate` IS NULL,'{ToDate.ToString("yyyy-MM-dd")}',DATE(ToDate)) AS ToDate,Price FROM hr_fuelprices  
-                                             WHERE  fromdate <= '{__day.ToString("yyyy-MM-dd")}' AND Todate >=  '{__day.ToString("yyyy-MM-dd")}' OR ToDate IS NULL AND `TYPE`='002' ORDER BY CODE;";
-            var dtt = DAL.ExecuteDataTable(con, CommandType.Text, fuelQuery);
-
-            price += Convert.ToDecimal(dtt.Rows[0][2].ToString());
-
-
         }
-        price =  Math.Round(price / _DaysInMonth.Count(),2);        
-        return price;
+
+        // Prepare a list of dates to check
+        var datesToCheck = daysInMonth
+            .Select(day => new DateTime(adjustedYear, adjustedMonth, day))
+            .Select(date => date.ToString("yyyy-MM-dd"))
+            .ToList();
+
+        // Combine all dates into a single query using IN clause
+        string dateConditions = string.Join(", ", datesToCheck.Select(d => $"'{d}'"));
+        string fuelQuery = $@"
+        SELECT DATE(`FromDate`) AS FromDate, 
+               IF(`ToDate` IS NULL, '{toDate:yyyy-MM-dd}', DATE(`ToDate`)) AS ToDate,
+               Price 
+        FROM hr_fuelprices  
+        WHERE (`FromDate` <= '{toDate:yyyy-MM-dd}' AND (`ToDate` >= '{fromDate:yyyy-MM-dd}' OR `ToDate` IS NULL))
+          AND `TYPE` = '002'
+        AND DATE(`FromDate`) IN ({dateConditions})
+        ORDER BY CODE;";
+
+        // Execute query with a timeout set to int.MaxValue
+        using (var cmd = new MySqlCommand(fuelQuery, con))
+        {
+            cmd.CommandTimeout = int.MaxValue;
+            using (var adapter = new MySqlDataAdapter(cmd))
+            {
+                DataTable dt = new DataTable();
+                adapter.Fill(dt);
+
+                if (dt.Rows.Count > 0)
+                {
+                    // Calculate total price
+                    foreach (DataRow row in dt.Rows)
+                    {
+                        totalPrice += Convert.ToDecimal(row["Price"]);
+                    }
+                }
+            }
+        }
+
+        // Calculate the average price
+        decimal averagePrice = Math.Round(totalPrice / daysInMonth.Length, 2);
+        return averagePrice;
     }
-     
+
+    public static decimal GetFuelAvrfPrice1(MySqlConnection con, DateTime fromDate, DateTime toDate, int year, int month)
+    {
+        decimal totalPrice = 0;
+        int[] daysInMonth = LCS.GetListOfDayss(toDate, fromDate);
+
+        // Adjust month and year for days >= 26
+        var adjustedMonth = month;
+        var adjustedYear = year;
+
+        if (daysInMonth.Any(d => d >= 26))
+        {
+            adjustedMonth = month - 1;
+            if (adjustedMonth == 0)
+            {
+                adjustedMonth = 12;
+                adjustedYear = year - 1;
+            }
+        }
+
+        // Prepare a list of dates to check
+        var datesToCheck = daysInMonth
+            .Select(day => new DateTime(adjustedYear, adjustedMonth, day))
+            .Select(date => date.ToString("yyyy-MM-dd"))
+            .ToList();
+
+        // Combine all dates into a single query using IN clause
+        string dateConditions = string.Join(", ", datesToCheck.Select(d => $"'{d}'"));
+        string fuelQuery = $@"
+        SELECT DATE(`FromDate`) AS FromDate, 
+               IF(`ToDate` IS NULL, '{toDate:yyyy-MM-dd}', DATE(`ToDate`)) AS ToDate,
+               Price 
+        FROM hr_fuelprices  
+        WHERE (`FromDate` <= '{toDate:yyyy-MM-dd}' AND (`ToDate` >= '{fromDate:yyyy-MM-dd}' OR `ToDate` IS NULL))
+          AND `TYPE` = '002'
+        AND DATE(`FromDate`) IN ({dateConditions})
+        ORDER BY CODE;";
+
+        // Execute query with a timeout set to int.MaxValue
+        using (var cmd = new MySqlCommand(fuelQuery, con))
+        {
+            cmd.CommandTimeout = int.MaxValue;
+            using (var adapter = new MySqlDataAdapter(cmd))
+            {
+                DataTable dt = new DataTable();
+                adapter.Fill(dt);
+
+                if (dt.Rows.Count > 0)
+                {
+                    // Calculate total price
+                    foreach (DataRow row in dt.Rows)
+                    {
+                        totalPrice += Convert.ToDecimal(row["Price"]);
+                    }
+                }
+            }
+        }
+
+        // Calculate the average price
+        decimal averagePrice = Math.Round(totalPrice, 2);
+        return averagePrice;
+    }
+
+
+    //public static decimal GetFuelAvrfPrice(MySqlConnection con, DateTime fromDate, DateTime ToDate, int year, int month)
+    //{// By Uzair
+    //    decimal price = 0;
+    //    int[] _DaysInMonth;
+    //    _DaysInMonth = LCS.GetListOfDayss(ToDate, fromDate);
+    //    var tempMonth = month;
+    //    var tempYear = year;
+    //    string fuelQuery = "";
+    //    for (int i = 0; i < _DaysInMonth.Count(); i++)
+    //    {
+    //        if (_DaysInMonth[i] == 26 || _DaysInMonth[i] == 27 || _DaysInMonth[i] == 28 || _DaysInMonth[i] == 29 || _DaysInMonth[i] == 30 || _DaysInMonth[i] == 31)
+    //        {
+    //            tempMonth = month - 1;
+    //            tempMonth = tempMonth == 0 ? 12 : tempMonth;
+    //            tempYear = tempMonth == 0 ? year - 1 : year;
+    //        }
+    //        else { tempMonth = month; }
+    //        var __day = new DateTime(tempYear, tempMonth, _DaysInMonth[i]);
+    //        fuelQuery = $@"SELECT DATE(`FromDate`)AS FromDate, IF(`ToDate` IS NULL,'{ToDate.ToString("yyyy-MM-dd")}',DATE(ToDate)) AS ToDate,Price FROM hr_fuelprices  
+    //                                         WHERE  fromdate <= '{__day.ToString("yyyy-MM-dd")}' AND Todate >=  '{__day.ToString("yyyy-MM-dd")}' OR ToDate IS NULL AND `TYPE`='002' ORDER BY CODE;";
+    //        var dtt = DAL.ExecuteDataTable(con, CommandType.Text, fuelQuery);
+
+    //        price += Convert.ToDecimal(dtt.Rows[0][2].ToString());
+
+
+    //    }
+    //    price = Math.Round(price / _DaysInMonth.Count(), 2);
+    //    return price;
+    //}
+
 
 
     public static List<int> GetListOfLeavesEmployeeWise(MySqlConnection con, int year, int month, string emp_no = "")
@@ -304,6 +427,33 @@ public static class LCS
         }
         return "";
     }
+
+
+    public static string EmployeeDetailGetID(string tableName, string columnName)
+    {
+        string ID = "";
+
+        string sqlQuery = $@"
+        SELECT LPAD(
+            IFNULL(MAX(CAST({columnName} AS UNSIGNED)), 0) + 1,
+            14,
+            '0'
+        ) AS NewID
+        FROM {tableName}
+        WHERE LENGTH({columnName}) = 14 AND IsTemperory in (0,2) ";
+
+        using (var con = DAL.GetConnection())
+        {
+            var result = DAL.ExecuteScalar(con, CommandType.Text, sqlQuery);
+            if (result != null && !string.IsNullOrEmpty(result.ToString()))
+            {
+                ID = result.ToString();  // Already padded to 14 digits
+            }
+        }
+
+        return ID;
+    }
+
     public static DataTable SetColumnsOrder(DataTable table, params String[] columnNames)
     {
         int columnIndex = 0;
@@ -442,7 +592,7 @@ public static class LCS
     /// <param name="fromDate">Start Date</param>
     /// <param name="dayOfWeek">Day Of Week e.g Saturday,Sunday etc</param>
     /// <returns>Total of Number Of days of the day of week mentioned</returns>
-    public static int GetNoOfDaysExcludingWeekDay(DateTime toDate, DateTime fromDate, DayOfWeek dayOfWeek)
+    public static int GetExcludingWeekDay(DateTime toDate, DateTime fromDate, DayOfWeek dayOfWeek)
     {
 
         int noOfDays = (toDate - fromDate).Days + 1;
@@ -1501,7 +1651,6 @@ FROM
             divList.Rows.InsertAt(row, 0);
         }
         return divList;
-
     }
 
 
@@ -1674,6 +1823,9 @@ WHERE e.`LEFT_DATE` IS NULL AND  ed.DeptCode='{dept}';";
         return divList;
 
     }
+
+
+
     public static DataTable GetBussinessUnit(MySqlConnection _connection, bool forDropDown = false, string _dropdownDescription = "Please Select")
     {
         string sqlQuery = @"SELECT bu.`BUID`,bu.`Name` FROM `lcs_setup`.`BusinessUnit` bu WHERE bu.`IsDeleted` =0 ORDER BY bu.`SOrder` ASC;";
@@ -2232,8 +2384,6 @@ GROUP BY YEAR,
 
         return fetchedHolidays;
     }
-
-
 
 
 
@@ -2850,6 +3000,7 @@ INNER JOIN hr_department dept ON deptDet.DeptCode = dept.Code where deptDet.ToDa
                 }
             }
         }
+        ifExists = true;
         return ifExists;
     }
     public static bool CheckAssetExistence(string assetDescription, string assetCode)
@@ -4275,7 +4426,7 @@ AND empatt.Month = @month AND empatt.emp_no = @emp_no;
 
     public static void ExportToExcel(DataTable resultSet, HttpResponse Response, string sheetName, HttpContext Context, string groupingColumn, string columnHeaderPrefix = "", int zoomLevel = 100, float fontsize = 12, string mainSheetHeading = "Main Sheet")
     {
-
+        ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
         using (ExcelPackage p = new ExcelPackage())
         {
             ExcelWorksheet ws_mainSheet = p.Workbook.Worksheets.Add(sheetName);//ws.Name = sheetName; //Setting Sheet's name
@@ -4510,7 +4661,7 @@ AND empatt.Month = @month AND empatt.emp_no = @emp_no;
             {
                 if (queryResult == null)
                 {
-                    throw new ArgumentException("You must close previous month first.");
+                     throw new ArgumentException("You must close previous month first.");
                 }
             }
 
@@ -4671,10 +4822,10 @@ AND perDet.P_CITY_CODE = @city ; ";
         {
             throw new ArgumentException("Employee No cannot be blank.");
         }
-        if (EmpNo.Length != 14)
-        {
-            throw new ArgumentException("Employee No should be 14 characters in length");
-        }
+        //if (EmpNo.Length != 14)
+        //{
+        //    throw new ArgumentException("Employee No should be 14 characters in length");
+        //}
         string sqlQuery = @"
 
 
@@ -4981,10 +5132,10 @@ AND deptDet.FromDate <= @currentDate AND deptDet.Code = (SELECT
             throw new ArgumentException("Employee no cannot be blank");
         }
 
-        if (EmpNo.Length != 14)
-        {
-            throw new ArgumentException("Employee No should be 14 characters in length");
-        }
+        //if (EmpNo.Length != 14)
+        //{
+        //    throw new ArgumentException("Employee No should be 14 characters in length");
+        //}
         string sqlQuery = @"SELECT
   adj.emp_no,
   adj.adjustmentType,
@@ -5291,10 +5442,10 @@ AND GetEmpDepartmentNameAll(perDet.Emp_No,@currntDate) IS NOT NULL;
             throw new ArgumentException("Employee No cannot be blank");
         }
 
-        if (EmpNo.Length != 14)
-        {
-            throw new ArgumentException("Employee No should be 14 characters in length");
-        }
+        //if (EmpNo.Length != 14)
+        //{
+        //    throw new ArgumentException("Employee No should be 14 characters in length");
+        //}
         DataTable _empWithShiftCode_dt = new DataTable();
 
         string sqlQuery = @"SELECT
@@ -6560,6 +6711,9 @@ WHERE YEAR=@year AND MONTH=@month AND Holiday_flag in ('All',@city)";
         //Note - You may change the format of date as required.  
         return GetDates(date1, date2).Select(x => x.ToString("yyyy-MM-01")).ToArray();
     }
+
+
+
     public static IEnumerable<DateTime> GetDates(DateTime date1, DateTime date2)
     {
         while (date1 < date2)
@@ -6571,6 +6725,7 @@ WHERE YEAR=@year AND MONTH=@month AND Holiday_flag in ('All',@city)";
         {
             // Include the last month  
             yield return date1;
+            // date1 = date1.AddMonths(-1);
         }
     }
 
@@ -6608,28 +6763,425 @@ WHERE YEAR=@year AND MONTH=@month AND Holiday_flag in ('All',@city)";
     }
 
 
-
-    public static string GetOddoDBSessionID(string URl,string jsonBody)
-    { 
-        
+    public static string GetOddoDBSessionID(string url, string jsonBody)
+    {
         try
         {
-            string SessionID;
-            HttpWebRequest request = (HttpWebRequest)WebRequest.Create(URl);
+            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+
+            HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
             request.Method = "POST";
-            request.ContentType = "application/json";         
-            byte[] requestBody =Encoding.UTF8.GetBytes(jsonBody);
+            request.ContentType = "application/json";
+
+            request.CookieContainer = new CookieContainer(); // 👈 Add this line
+
+            byte[] requestBody = Encoding.UTF8.GetBytes(jsonBody);
             request.ContentLength = requestBody.Length;
-            Stream requestStream = request.GetRequestStream(); 
-            requestStream.Write(requestBody, 0, requestBody.Length); 
-            HttpWebResponse response = (HttpWebResponse)request.GetResponse();
-            SessionID = response.Headers["Set-Cookie"];
-            var cook = SessionID.Split(';');
-            return cook[0].ToString();
+
+            using (Stream requestStream = request.GetRequestStream())
+            {
+                requestStream.Write(requestBody, 0, requestBody.Length);
+            }
+
+            using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
+            {
+                // Extract session_id from response cookies
+                CookieCollection cookies = request.CookieContainer.GetCookies(new Uri(url)); // 👈 Fix here
+
+                foreach (Cookie cookie in cookies)
+                {
+                    if (cookie.Name == "session_id")
+                    {
+                        return cookie.Value;
+                    }
+                }
+
+                throw new Exception("session_id cookie not found in the response.");
+            }
         }
         catch (Exception ex)
         {
-            throw ex;
+            throw new Exception("Error in GetOddoDBSessionID: " + ex.Message, ex);
         }
     }
+
+
+    //public static string GetOddoDBSessionID(string url, string jsonBody)
+    //{
+    //    try
+    //    {
+    //        ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+
+    //        HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
+    //        request.Method = "POST";
+    //        request.ContentType = "application/json";
+
+    //        byte[] requestBody = Encoding.UTF8.GetBytes(jsonBody);
+    //        request.ContentLength = requestBody.Length;
+
+    //        using (Stream requestStream = request.GetRequestStream())
+    //        {
+    //            requestStream.Write(requestBody, 0, requestBody.Length);
+    //        }
+
+    //        using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
+    //        {
+    //            // Extract session_id from response cookies
+    //            CookieCollection cookies = response.Cookies;
+    //            foreach (Cookie cookie in cookies)
+    //            {
+    //                if (cookie.Name == "session_id")
+    //                {
+    //                    return cookie.Value;
+    //                }
+    //            }
+
+    //            throw new Exception("session_id cookie not found in the response.");
+    //        }
+    //    }
+    //    catch (Exception ex)
+    //    {
+    //        throw new Exception("Error in GetOddoDBSessionID: " + ex.Message, ex);
+    //    }
+    //}
+
+
+
+    //public static string GetOddoDBSessionID(string URl,string jsonBody)
+    //{ 
+
+    //    try
+    //    {
+    //        ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+    //        string SessionID;
+    //        HttpWebRequest request = (HttpWebRequest)WebRequest.Create(URl);
+    //        request.Method = "POST";
+    //        request.ContentType = "application/json";         
+    //        byte[] requestBody =Encoding.UTF8.GetBytes(jsonBody);
+    //        request.ContentLength = requestBody.Length;
+    //        Stream requestStream = request.GetRequestStream(); 
+    //        requestStream.Write(requestBody, 0, requestBody.Length); 
+    //        HttpWebResponse response = (HttpWebResponse)request.GetResponse();
+    //        SessionID = response.Headers["Set-Cookie"];
+    //        var cook = SessionID.Split(';');
+    //        return cook[0].ToString();
+    //    }
+    //    catch (Exception ex)
+    //    {
+    //        throw ex;
+    //    }
+    //}
+
+
+
+
+    // FOR NEW BASIC SALARY WORK 2024-08-22
+
+    public static decimal CurrentBasicSalary(int empno)
+    {
+        GLService service = new GLService();
+        var serviceResult = service.EmployeeBasicAndNetSalary(empno.ToString("00000000000000"), Convert.ToInt32(empno).ToString("00000000000000"), DateTime.Now.ToString());
+
+        if (serviceResult != "0")
+        {
+            var splitedValue = serviceResult.Split('~');
+            decimal NewbSal = Convert.ToDecimal(splitedValue[0]);
+            return NewbSal;
+        }
+
+        // Return 0 if serviceResult is "0" or if any issues occur
+        return 0m;
+    }
+
+    public static decimal SalaryAdjustmentExtraFixed(int empno)
+    {
+        decimal station = 0m;
+
+        using (var _connection = DAL.GetConnection())
+        {
+            // Define the query with a parameter placeholder
+            string query = @"
+        SELECT COALESCE(SUM(a.Amount), 0) 
+        FROM hr_employee_extras_fixed a
+        WHERE a.Emp_no = @EmpNo
+          AND a.Extra_TypeID = 33 
+          AND a.ToDate IS NULL";
+
+            // Define the parameter and its value
+            var parameters = new[]
+            {
+            new MySqlParameter("@EmpNo", SqlDbType.Int) { Value = empno.ToString("00000000000000") }
+        };
+
+            // Execute the query and convert the result to decimal
+            var result = DAL.ExecuteScalar(_connection, CommandType.Text, query, parameters);
+            if (result != null)
+            {
+                station = Convert.ToDecimal(result);
+            }
+        }
+
+        return station;
+    }
+
+    public static decimal TotalFixedGross(int empno)
+    {
+        decimal totalFixedGross = 0m;
+
+        using (var _connection = DAL.GetConnection())
+        {
+            // Define the query with parameter placeholders
+            string query = @"
+        SELECT 
+    (
+        COALESCE(
+            (SELECT SUM(a.Amount) 
+             FROM hr_employee_extras_fixed a 
+             WHERE a.Emp_no = hr.Emp_No AND a.Extra_TypeID = 33 AND a.ToDate IS NULL
+            ), 0
+        ) 
+        + 
+        COALESCE(
+            (SELECT FixGrossSalary(hr.Emp_No)
+            ), 0
+        )
+    ) AS TotalAmount
+FROM 
+    hr_employeepersonaldetail hr
+WHERE 
+    hr.Emp_No = @EmpNo;
+
+
+
+        ";
+
+            // Define parameters
+            var parameters = new[]
+            {
+            new MySqlParameter("@EmpNo", SqlDbType.Int) { Value = empno }
+        };
+
+            // Execute the query and convert the result to decimal
+            var result = DAL.ExecuteScalar(_connection, CommandType.Text, query, parameters);
+            if (result != null)
+            {
+                totalFixedGross = Convert.ToDecimal(result);
+            }
+
+            return totalFixedGross;
+        }
+    }
+
+
+
+    public static decimal NewBasicSalary(int empno)
+    {
+        // Call the methods to get the current basic salary and the salary adjustments
+        decimal basicSalary = CurrentBasicSalary(empno);
+        decimal adjustment = SalaryAdjustmentExtraFixed(empno);
+
+        decimal totalSalary;
+        decimal totalfixedgross = TotalFixedGross(empno);
+        if (totalfixedgross >= 40000)
+        {
+            totalSalary = basicSalary + adjustment * 65 / 100;
+        }
+        // Add the two values together
+        else
+        {
+            totalSalary = basicSalary + adjustment * 80 / 100;
+
+        }
+
+        // Return the combined total
+        return totalSalary;
+    }
+
+    // Add Code for Expire Password
+    public static bool IsUpdatedPasswordThisMonth(int UserId)
+    {
+
+        string sqlQuery = @"SELECT u.Expiry_date + INTERVAL 30 DAY > CURDATE()  FROM lcs_hr.lcs_users u WHERE u.UserId= " + UserId + "";
+
+        using (var con = DAL.GetConnection())
+        {
+            var queryResult = DAL.ExecuteScalar(con, CommandType.Text, sqlQuery);
+            Console.WriteLine(queryResult);
+            return Convert.ToBoolean(queryResult);
+        }
+
+        return true;
+    }
+
+    public static string HashPassword(string password)
+    {
+        // Use a fixed salt (DO NOT DO THIS IN PRODUCTION!)
+        byte[] salt = Encoding.UTF8.GetBytes("FixedSaltValue@FSV110#");
+
+        using (var pbkdf2 = new Rfc2898DeriveBytes(password, salt, 100000))
+        {
+            byte[] hash = pbkdf2.GetBytes(32);
+            byte[] hashBytes = new byte[salt.Length + hash.Length];
+
+            Buffer.BlockCopy(salt, 0, hashBytes, 0, salt.Length);
+            Buffer.BlockCopy(hash, 0, hashBytes, salt.Length, hash.Length);
+
+            return Convert.ToBase64String(hashBytes);
+        }
+    }
+
+
+
+    // Verify entered password with stored hash
+    public static bool VerifyPassword(string enteredPassword, string storedHash)
+    {
+        byte[] hashBytes = Convert.FromBase64String(storedHash);
+
+        // Extract salt (first 16 bytes)
+        byte[] salt = new byte[16];
+        Buffer.BlockCopy(hashBytes, 0, salt, 0, salt.Length);
+
+        using (var pbkdf2 = new Rfc2898DeriveBytes(enteredPassword, salt, 100000))
+        {
+            byte[] hash = pbkdf2.GetBytes(32); // Compute hash with extracted salt
+
+            // Compare hash byte by byte
+            for (int i = 0; i < hash.Length; i++)
+            {
+                if (hashBytes[salt.Length + i] != hash[i])
+                    return false;
+            }
+        }
+
+        return true; // Password matches
+    }
+
+
+
+    public static bool CheckCurrentPassword(int UserId, string pass)
+    {
+        using (var con = DAL.GetConnection()) // Ensure connection is managed properly
+        {
+
+            var query = @"SELECT Password FROM lcs_hr.lcs_users WHERE UserId = @id";
+
+            using (var cmd = con.CreateCommand())
+            {
+                cmd.CommandText = query;
+                cmd.CommandType = CommandType.Text;
+                cmd.Parameters.AddWithValue("@id", UserId);
+
+                var storedPassword = cmd.ExecuteScalar() as string;
+
+                if (string.IsNullOrEmpty(storedPassword))
+                {
+                    return false;
+                }
+
+                return storedPassword == pass;
+            }
+        }
+    }
+
+
+
+
+    public static bool SaveNewPassword(int UserId, string pass)
+    {
+        using (var con = DAL.GetConnection()) // Ensure connection is managed properly
+        {
+            //con.Open();
+
+            var query = @"UPDATE lcs_hr.lcs_users 
+                      SET Password = @pass, Expiry_date = NOW()
+                      -- ,IsLogin = 0 
+                      WHERE UserId = @id";
+
+            using (var cmd = con.CreateCommand())
+            {
+                cmd.CommandText = query;
+                cmd.CommandType = CommandType.Text;
+                cmd.Parameters.AddWithValue("@id", UserId);
+                cmd.Parameters.AddWithValue("@pass", pass);
+
+                int affectedRows = cmd.ExecuteNonQuery(); // Returns number of affected rows
+
+                return affectedRows > 0; // True if the password was updated, false otherwise
+            }
+        }
+    }
+
+    //GetUserExpiry
+    public static DateTime? GetUserExpiry(int UserId)
+    {
+        string sqlQuery = @"SELECT u.Expiry_date FROM lcs_hr.lcs_users u WHERE u.UserId = @id";
+
+        using (var con = DAL.GetConnection())
+        {
+
+            using (var cmd = con.CreateCommand())
+            {
+                cmd.CommandText = sqlQuery;
+                cmd.CommandType = CommandType.Text;
+                cmd.Parameters.AddWithValue("@id", UserId);
+
+                var queryResult = cmd.ExecuteScalar(); // Get the first column of the first row
+
+                DateTime expiryDate;
+                if (queryResult != null && DateTime.TryParse(queryResult.ToString(), out expiryDate))
+                {
+                    return expiryDate;
+                }
+
+                return null; // Return null if no valid date is found
+            }
+        }
+    }
+
+    private static Dictionary<string, int> lastUsedIds = new Dictionary<string, int>();
+    public static string BulkUploadGetID(string tableName, string columnName)
+    {
+
+
+
+        string key = tableName + "." + columnName;
+        int colLength = 0;
+        int newId = 0;
+
+        using (var con = DAL.GetConnection())
+        {
+
+            string columnLengthQuery = $@"
+            SELECT CHARACTER_MAXIMUM_LENGTH
+            FROM INFORMATION_SCHEMA.COLUMNS
+            WHERE TABLE_NAME = '{tableName}' 
+              AND TABLE_SCHEMA = '{con.Database}' 
+              AND COLUMN_NAME = '{columnName}'";
+
+            var colResult = DAL.ExecuteScalar(con, CommandType.Text, columnLengthQuery);
+            if (!string.IsNullOrEmpty(colResult?.ToString()))
+            {
+                colLength = Convert.ToInt32(colResult);
+            }
+
+
+            if (!lastUsedIds.ContainsKey(key))
+            {
+                string sqlQuery = $@"SELECT IFNULL(MAX(CAST({columnName} AS UNSIGNED)), 0) + 1 FROM {tableName}";
+                var result = DAL.ExecuteScalar(con, CommandType.Text, sqlQuery);
+                newId = Convert.ToInt32(result);
+            }
+            else
+            {
+
+                newId = lastUsedIds[key] + 1;
+            }
+
+            lastUsedIds[key] = newId;
+        }
+
+
+        return newId.ToString().PadLeft(colLength, '0');
+    }
+
 }

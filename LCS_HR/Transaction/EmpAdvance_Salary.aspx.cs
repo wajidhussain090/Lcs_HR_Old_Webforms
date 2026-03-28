@@ -17,7 +17,7 @@ public partial class Advance_Salary : Page
     {
         Label title = (Label)Master.FindControl("_pageTitle");
         title.Text = "Employee Advance Salary";
-        DataRow dr = LCS.checkrights("003", "006", "004");page_id = "003006004";
+        DataRow dr = LCS.checkrights("003", "006", "004"); page_id = "003006004";
         if (dr != null)
         {
             StateHelper.Insert = dr[0].ToString();
@@ -82,14 +82,14 @@ public partial class Advance_Salary : Page
             {
                 sb.Append(" 1=1 and( ");
                 int counter = 1;
-                foreach(DataColumn col in dv.Table.Columns)
+                foreach (DataColumn col in dv.Table.Columns)
                 {
-                    if(counter > 1)
+                    if (counter > 1)
                     {
                         sb.Append(" or ");
                     }
-                    sb.Append(string.Concat(" CONVERT(",col.ColumnName,", System.String)"));
-                    sb.Append(string.Concat(" LIKE '%",txtsearch.Text.Trim(),"%'"));
+                    sb.Append(string.Concat(" CONVERT(", col.ColumnName, ", System.String)"));
+                    sb.Append(string.Concat(" LIKE '%", txtsearch.Text.Trim(), "%'"));
                     counter++;
                 }
                 sb.Append(" )");
@@ -135,7 +135,7 @@ public partial class Advance_Salary : Page
         {
             if (StateHelper.Insert == "1")
             {
-                btnsave.Enabled = true;
+                btnsave.Enabled = false;
             }
         }
         else
@@ -174,8 +174,8 @@ public partial class Advance_Salary : Page
                     getdata();
                     SetColumns();
                     buttonscheck();
-                 /*   trUploader.Visible = (StateHelper.isAdmin != null && StateHelper.isAdmin == "1") || StateHelper.userid == "135" || StateHelper.userid == "044" || StateHelper.userid == "127" || StateHelper.userid == "149" || StateHelper.userid == "148" ? true : false;
-                    btnBulkUpload.Visible = (StateHelper.isAdmin != null && StateHelper.isAdmin == "1") || StateHelper.userid == "135" || StateHelper.userid == "044" || StateHelper.userid == "127" || StateHelper.userid == "149" || StateHelper.userid == "148" ? true : false;*/
+                    /*   trUploader.Visible = (StateHelper.isAdmin != null && StateHelper.isAdmin == "1") || StateHelper.userid == "135" || StateHelper.userid == "044" || StateHelper.userid == "127" || StateHelper.userid == "149" || StateHelper.userid == "148" ? true : false;
+                       btnBulkUpload.Visible = (StateHelper.isAdmin != null && StateHelper.isAdmin == "1") || StateHelper.userid == "135" || StateHelper.userid == "044" || StateHelper.userid == "127" || StateHelper.userid == "149" || StateHelper.userid == "148" ? true : false;*/
                     btnBulkDelete.Visible = StateHelper.userid == "135" || StateHelper.userid == "125" || StateHelper.userid == "112" ? true : false;
                 }
 
@@ -183,7 +183,7 @@ public partial class Advance_Salary : Page
             }
             catch (ArgumentException ex)
             {
-                
+
                 message(ex.Message, true);
             }
             catch (MySqlException ex)
@@ -202,7 +202,7 @@ public partial class Advance_Salary : Page
         {
             string redirectPath = LCS.GetRedirectUrl("~/login.aspx", Request);
             Session.Abandon();
-            Response.Redirect(redirectPath,true);
+            Response.Redirect(redirectPath, true);
             Context.ApplicationInstance.CompleteRequest();
         }
 
@@ -211,7 +211,7 @@ public partial class Advance_Salary : Page
     }
     private static DataTable GetGridData(MySqlConnection con)
     {
-        DataTable dt = DAL.ExecuteDataTable(con,CommandType.Text, @"
+        DataTable dt = DAL.ExecuteDataTable(con, CommandType.Text, @"
                    SELECT
                    e.Code,
                    e.emp_no,
@@ -293,7 +293,7 @@ WHERE lul.userid='" + StateHelper.userid + "' ORDER BY e.Code DESC");
             Label amount = (Label)_code.FindControl("lblextravalue");
             Label status = (Label)_code.FindControl("lblstatus");
             GLService service = new GLService();
-            var serviceResult = service.EmployeeBasicAndNetSalary(emp_name.Text.Trim(), emp_no.Text.Trim(),DateTime.Now.ToString());
+            var serviceResult = service.EmployeeBasicAndNetSalary(emp_name.Text.Trim(), emp_no.Text.Trim(), DateTime.Now.ToString());
             if (serviceResult != "0")
             {
                 //return cursalary + "~" + netsalary
@@ -329,31 +329,31 @@ WHERE lul.userid='" + StateHelper.userid + "' ORDER BY e.Code DESC");
                 btnupdate.Enabled = false;
                 btndelete.Enabled = false;
             }
-          
+
             else
             {
                 buttonscheck();
             }
-            if (StateHelper.user_role=="006" && StateHelper.Update == "1")
+            if (StateHelper.user_role == "006" && StateHelper.Update == "1")
             {
                 btnupdate.Enabled = true;
             }
-          
+
         }
-        catch(ArgumentException ex)
+        catch (ArgumentException ex)
         {
-            
-            message(ex.Message,true);
+
+            message(ex.Message, true);
         }
-        catch(MySqlException ex)
+        catch (MySqlException ex)
         {
             ErrorLogger.LogError(ex);
-            message("Database Error",true);
+            message("Database Error", true);
         }
         catch (Exception ex)
         {
             ErrorLogger.LogError(ex);
-            message("Unknown Error",true);
+            message("Unknown Error", true);
         }
     }
     protected void btnreset_Click(object sender, EventArgs e)
@@ -378,8 +378,8 @@ WHERE lul.userid='" + StateHelper.userid + "' ORDER BY e.Code DESC");
 
         /* Checking Whether employee exists or not */
         var employeeExistence = LCS.Exists(
-                                               new List<Tuple<string, string>>() { 
-                                                   Tuple.Create<string, string>("hr_employeepersonaldetail", "EMP_NO=@EMP_NO and NAME=@NAME and EMP_STATUS <> 'I'")                                                     
+                                               new List<Tuple<string, string>>() {
+                                                   Tuple.Create<string, string>("hr_employeepersonaldetail", "EMP_NO=@EMP_NO and NAME=@NAME and EMP_STATUS <> 'I'")
                                                }, con, new MySqlParameter[] { new MySqlParameter("@EMP_NO", txtEmployeeCode.Text.Trim()), new MySqlParameter("@NAME", txtEmployeeDescription.Text.Trim())
                                                }
                                                );
@@ -390,8 +390,8 @@ WHERE lul.userid='" + StateHelper.userid + "' ORDER BY e.Code DESC");
         }
 
         employeeExistence = LCS.Exists(
-                                               new List<Tuple<string, string>>() { 
-                                                   Tuple.Create<string, string>("hr_advance_salary", "EMP_NO=@EMP_NO and year=@year and month=@month")                                                     
+                                               new List<Tuple<string, string>>() {
+                                                   Tuple.Create<string, string>("hr_advance_salary", "EMP_NO=@EMP_NO and year=@year and month=@month")
                                                }, con, new MySqlParameter[] { new MySqlParameter("@EMP_NO", txtEmployeeCode.Text.Trim()), new MySqlParameter("@year", ddlYear.SelectedValue.Trim()), new MySqlParameter("@month", ddlMonth.SelectedValue.Trim())
                                                }
                                                );
@@ -423,7 +423,7 @@ WHERE lul.userid='" + StateHelper.userid + "' ORDER BY e.Code DESC");
                 /* Validation checking */
                 ValidateInuptsForInsertion(con);
                 SalaryCheck(con);
-             //   noofadvances(con, txtEmployeeCode.Text.Trim());
+                //   noofadvances(con, txtEmployeeCode.Text.Trim());
                 string ID = LCS.GetID("hr_advance_salary", "Code");
                 string _sqlQuery = @"
 INSERT INTO hr_advance_salary
@@ -449,8 +449,8 @@ VALUES
                          new MySqlParameter("@emp_no",txtEmployeeCode.Text.Trim()),
                          new MySqlParameter("@year",ddlYear.SelectedValue),
                          new MySqlParameter("@month",ddlMonth.SelectedValue),
-                         new MySqlParameter("@Amount",txtamount.Text.Trim()), 
-                         new MySqlParameter("@status","P"), 
+                         new MySqlParameter("@Amount",txtamount.Text.Trim()),
+                         new MySqlParameter("@status","P"),
                          new MySqlParameter("@createdby",StateHelper.userid),
                          new MySqlParameter("@Created_Date",DateTime.Now),
                          new MySqlParameter("@updatedby",StateHelper.userid),
@@ -482,26 +482,26 @@ VALUES
 
             try
             {
-                if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                _transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
                 ErrorLogger.LogError(exx);
             }
-            
+
             message(ex.Message, true);
         }
         catch (MySqlException ex)
         {
             try
             {
-                if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                _transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -515,10 +515,10 @@ VALUES
         {
             try
             {
-                if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                _transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -550,8 +550,8 @@ VALUES
         }
         /* Checking Whether employee exists or not */
         var employeeExistence = LCS.Exists(
-                                               new List<Tuple<string, string>>() { 
-                                                   Tuple.Create<string, string>("hr_employeepersonaldetail", "EMP_NO=@EMP_NO and NAME=@NAME and EMP_STATUS <> 'I'")                                              
+                                               new List<Tuple<string, string>>() {
+                                                   Tuple.Create<string, string>("hr_employeepersonaldetail", "EMP_NO=@EMP_NO and NAME=@NAME and EMP_STATUS <> 'I'")
                                                }, con, new MySqlParameter[] { new MySqlParameter("@EMP_NO", txtEmployeeCode.Text.Trim()), new MySqlParameter("@NAME", txtEmployeeDescription.Text.Trim())
                                                }
                                                );
@@ -572,7 +572,7 @@ VALUES
 
                 _transaction = con.BeginTransaction();
                 ValidateInputsForUpdate(con);
-                  SalaryCheck(con);
+                SalaryCheck(con);
 
 
                 string _sqlQuery = @"UPDATE 
@@ -584,17 +584,17 @@ Updated_Date = @Updated_Date
 WHERE Code = @Code";
                 List<MySqlParameter> paramaters = new List<MySqlParameter>
                         {
-                            new MySqlParameter("@Code", txtcode.Text.Trim()),    
+                            new MySqlParameter("@Code", txtcode.Text.Trim()),
                             new MySqlParameter("@Amount",txtamount.Text.Trim()),
-                        
+
                            new MySqlParameter("@updatedby",StateHelper.userid),
                            new MySqlParameter("@Updated_Date",DateTime.Now)
                         };
                 /* Recording Changes before update */
 
-                var _params = new MySqlParameter[] { new MySqlParameter("@Code",txtcode.Text.Trim()) };
+                var _params = new MySqlParameter[] { new MySqlParameter("@Code", txtcode.Text.Trim()) };
 
-                LCS.AuditChanges(con,"hr_advance_salary","U",_params);
+                LCS.AuditChanges(con, "hr_advance_salary", "U", _params);
                 int updatedRecords = DAL.ExecuteNonQuery(con, CommandType.Text, _sqlQuery, paramaters.ToArray());
 
                 if (updatedRecords == -1)
@@ -613,10 +613,10 @@ WHERE Code = @Code";
 
                 try
                 {
-                    if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction != null)
+                        if (_transaction.Connection != null)
+                            if (_transaction.Connection.State == ConnectionState.Open)
+                                _transaction.Rollback();
                 }
                 catch (Exception exx)
                 {
@@ -628,10 +628,10 @@ WHERE Code = @Code";
             {
                 try
                 {
-                    if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction != null)
+                        if (_transaction.Connection != null)
+                            if (_transaction.Connection.State == ConnectionState.Open)
+                                _transaction.Rollback();
                 }
                 catch (Exception exx)
                 {
@@ -645,10 +645,10 @@ WHERE Code = @Code";
             {
                 try
                 {
-                    if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction != null)
+                        if (_transaction.Connection != null)
+                            if (_transaction.Connection.State == ConnectionState.Open)
+                                _transaction.Rollback();
                 }
                 catch (Exception exx)
                 {
@@ -678,13 +678,13 @@ WHERE Code = @Code";
                 MySqlParameter[] paramaters = new MySqlParameter[]
                         {
                           new MySqlParameter("@code", txtcode.Text.Trim()),
-                          
+
                         };
                 /* Recording Changes before delete */
 
-                var _params = new MySqlParameter[] { new MySqlParameter("@Code",txtcode.Text.Trim()) };
+                var _params = new MySqlParameter[] { new MySqlParameter("@Code", txtcode.Text.Trim()) };
 
-                LCS.AuditChanges(con,"hr_advance_salary","D",_params);
+                LCS.AuditChanges(con, "hr_advance_salary", "D", _params);
                 int noOfRecordsDeleted = DAL.ExecuteNonQuery(con, CommandType.Text, qry, paramaters);
 
                 if (noOfRecordsDeleted == -1)
@@ -702,10 +702,10 @@ WHERE Code = @Code";
 
             try
             {
-                if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                _transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -717,10 +717,10 @@ WHERE Code = @Code";
         {
             try
             {
-                if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                _transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -734,10 +734,10 @@ WHERE Code = @Code";
         {
             try
             {
-                if(_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                _transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -816,7 +816,7 @@ WHERE Code = @Code";
             cursalary = 3000;
         }
         if (Convert.ToDecimal(txtamount.Text.Trim()) > cursalary)
-        {  
+        {
             if (StateHelper.userid != "135" && StateHelper.userid != "163")
             {
                 throw new ArgumentException("Amount must be less or equal to " + Math.Round(cursalary, 2));
@@ -825,7 +825,7 @@ WHERE Code = @Code";
     }
     protected void noofadvances(MySqlConnection con, string emp_no)
     {
-        string query = "SELECT COUNT(has.emp_no)  FROM hr_advance_salary has WHERE has.Year='"+ddlYear.SelectedValue+"' AND has.emp_no='"+emp_no+"' ";
+        string query = "SELECT COUNT(has.emp_no)  FROM hr_advance_salary has WHERE has.Year='" + ddlYear.SelectedValue + "' AND has.emp_no='" + emp_no + "' ";
         var result = DAL.ExecuteScalar(con, CommandType.Text, query);
         if (result != null && result != DBNull.Value)
         {
@@ -833,20 +833,20 @@ WHERE Code = @Code";
             {
                 throw new ArgumentException("Employee Already avail 2 Salary advances.");
             }
-            
+
         }
     }
-    protected void btnClearSearch_Click(object sender,EventArgs e)
+    protected void btnClearSearch_Click(object sender, EventArgs e)
     {
         try
         {
             getdata();
             txtsearch.Clear();
             ddlsearch.SelectedIndex = 0;
-            Editmode.Value="0";
+            Editmode.Value = "0";
             buttonscheck();
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             ErrorLogger.LogError(ex);
 
@@ -968,31 +968,31 @@ WHERE Code = @Code";
                             bool ISEmpExist = queryResult == DBNull.Value ? true : false;
                             if (ISEmpExist)
                             {
-                             DataSet   employeeExistence = LCS.Exists(
-                                           new List<Tuple<string, string>>() {
+                                DataSet employeeExistence = LCS.Exists(
+                                              new List<Tuple<string, string>>() {
                                                    Tuple.Create<string, string>("hr_advance_salary", "EMP_NO=@EMP_NO and year=@year and month=@month")
-                                           }, con, new MySqlParameter[] { new MySqlParameter("@EMP_NO", EmpAdvanceSalaryList[i].EmpNO), new MySqlParameter("@year", EmpAdvanceSalaryList[i].Year), new MySqlParameter("@month", EmpAdvanceSalaryList[i].Month)
-                                           }
-                                           );
-                              
+                                              }, con, new MySqlParameter[] { new MySqlParameter("@EMP_NO", EmpAdvanceSalaryList[i].EmpNO), new MySqlParameter("@year", EmpAdvanceSalaryList[i].Year), new MySqlParameter("@month", EmpAdvanceSalaryList[i].Month)
+                                              }
+                                              );
+
                                 if (employeeExistence.Tables[0].Rows[0][0].ToString().Equals("0", StringComparison.InvariantCultureIgnoreCase))
                                 {
                                     // Get BasicSalary
                                     decimal test;
                                     decimal cursalary = LCS.GetCurrentSalary(con, EmpAdvanceSalaryList[i].EmpNO, DateTime.Now, out test);
 
-                                     cursalary = cursalary / 3;
-                                     if (cursalary < 3000)
-                                     {
-                                         cursalary = 3000;
-                                     }
-                                 
+                                    cursalary = cursalary / 3;
+                                    if (cursalary < 3000)
+                                    {
+                                        cursalary = 3000;
+                                    }
+
                                     //Temp Check Comment For Slary Advance EID
                                     if (Convert.ToDecimal(EmpAdvanceSalaryList[i].Amount) <= cursalary)
-                                  
+
                                     {
-                                     
-                                            string _sqlQuery = @"
+
+                                        string _sqlQuery = @"
 
 SET @CID = (SELECT RIGHT(CONCAT('000000',MAX(Code)+ 1),6) AS Code FROM `hr_advance_salary`);
 INSERT INTO hr_advance_salary " +
@@ -1000,13 +1000,13 @@ INSERT INTO hr_advance_salary " +
 "'" + StateHelper.userid + "','" + tranDateTime + "', '" + StateHelper.userid + "','" + tranDateTime + "', '" + StateHelper.userid + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:MM:ss") + "',NULL) ;";
 
 
-                                            sb.Append(_sqlQuery);
-                                      
-                                     
+                                        sb.Append(_sqlQuery);
+
+
                                     }
                                     else
                                     {
-                                        if(StateHelper.userid=="135" || StateHelper.userid=="163")
+                                        if (StateHelper.userid == "135" || StateHelper.userid == "163")
                                         {
                                             string _sqlQuery = @"
 
@@ -1016,23 +1016,23 @@ INSERT INTO hr_advance_salary " +
 "'" + StateHelper.userid + "','" + tranDateTime + "', '" + StateHelper.userid + "','" + tranDateTime + "', '" + StateHelper.userid + "','" + DateTime.Now.ToString("yyyy-MM-dd HH:MM:ss") + "',NULL) ;";
 
                                             sb.Append(_sqlQuery);
-                                        
+
                                         }
                                     }
-                                   
 
-                             
+
+
                                 }
-                               // ValidateInuptsForInsertion(con);
-                             //   SalaryCheck(con);
+                                // ValidateInuptsForInsertion(con);
+                                //   SalaryCheck(con);
 
-                                
+
                             }
                         }
                         int noOfRowsInserted = 0;
                         if (!string.IsNullOrEmpty(sb.ToString()))
                         {
-                         noOfRowsInserted = DAL.ExecuteNonQuery(_transaction, CommandType.Text, sb.ToString());
+                            noOfRowsInserted = DAL.ExecuteNonQuery(_transaction, CommandType.Text, sb.ToString());
                         }
 
                         if (noOfRowsInserted == -1)

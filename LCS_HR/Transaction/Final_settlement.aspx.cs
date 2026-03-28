@@ -105,8 +105,6 @@ public partial class Final_Settlement : System.Web.UI.Page
         }
         pnlmessage.Visible = true;
     }
-
-
     #endregion
     protected void Page_Load(object sender, EventArgs e)
     {
@@ -160,7 +158,6 @@ public partial class Final_Settlement : System.Web.UI.Page
 
 
     }
-
     protected void getdata()
     {
         var workingDate = StateHelper.workingdate;
@@ -170,7 +167,6 @@ public partial class Final_Settlement : System.Web.UI.Page
 
 
     }
-
     protected void btnreset_Click(object sender, EventArgs e)
     {
 
@@ -295,9 +291,6 @@ public partial class Final_Settlement : System.Web.UI.Page
         Response.Redirect(Request.RawUrl, false);
         Context.ApplicationInstance.CompleteRequest();
     }
-
-
-
     protected void txtEmployeeDescription_TextChanged(object sender, EventArgs e)
     {
         try

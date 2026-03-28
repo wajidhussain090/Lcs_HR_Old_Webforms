@@ -432,7 +432,6 @@ WHERE 1=1
             }
 
 
-
             List<string> listOfEmployees = new List<string>();
 
             if(!allEmployeesSelection)

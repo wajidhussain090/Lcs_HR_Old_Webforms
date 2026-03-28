@@ -303,8 +303,6 @@ WHERE hsh.Emp_No=@emp_no GROUP BY hsh.`Emp_No`,MonthYear ORDER BY hsh.SalaryYear
     }
 
 
-
-
     protected void btnExport_Click(object sender, EventArgs e)
     {
         string query = $@"SELECT 

@@ -85,6 +85,7 @@
                                                     <asp:DropDownList ID="ddlCommissionType" runat="server" CssClass="ddl" Width="180px">
                                                         <asp:ListItem Text="Commission Process" Selected="True" Value="0" />
                                                         <asp:ListItem Text="OLE Commission" Value="1" />
+                                                        <asp:ListItem Text="Return COD Commission" Value="2" />
                                                        
                                                        
                                                     </asp:DropDownList>

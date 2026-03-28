@@ -40,7 +40,6 @@ public partial class Departments_Strength
     }
     #region Common Function
 
-
     protected void message(string msg, bool error)
     {
         string color = "";
@@ -80,7 +79,6 @@ public partial class Departments_Strength
             }
         }
     }
-
     #endregion
     protected void Page_Load(object sender, EventArgs e)
     {
@@ -445,11 +443,6 @@ WHERE Code = @Code ";
         }
 
     }
-
-
-
-
-
     private void BindCityCombo()
     {
 
@@ -465,11 +458,6 @@ WHERE Code = @Code ";
             }
         }
     }
-
-
- 
-
-
     protected void OnRowDataBound(object sender, GridViewRowEventArgs e)
     {
         //if (e.Row.RowType == DataControlRowType.DataRow && e.Row.RowState == DataControlRowState.Edit)

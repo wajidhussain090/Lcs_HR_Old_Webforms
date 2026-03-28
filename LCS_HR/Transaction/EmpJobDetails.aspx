@@ -14,7 +14,7 @@
 
         function pageLoad() {
 
-
+            debugger;
             $('#txtEmployeeDescription').blur(function () {
                 debugger
                 var result = $('#txtEmployeeDescription').val().split('|');

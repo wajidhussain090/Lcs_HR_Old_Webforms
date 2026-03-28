@@ -114,124 +114,117 @@
                                 }
                             }
                         });
-                        
-                      
-                          $.ajax({
-                            url: "../WebServices/GLService.asmx/ReportedToEmployee",
-                              data: "{  'id':'" + result[1] + "','deptId':" + deptID + ",'subDeptID':" + SubdeptID+" }",
-                            dataType: "json",
-                            type: "POST",
-                            contentType: "application/json; charset=utf-8",
-                              success: function (data)
-                              {
-                                  
-                                  var resultant = JSON.parse(data.d.Result);
-                                  $("#tblReportTo").find("tr:gt(0)").remove();
-                                 //  $("#cblemps > tbody > tr").remove();
-                                  $("#cblemps").remove();
-                                   $("#rowEmp").css("display", "none");
-                                 printCheckBoxList(resultant.obj2);
-                                  //  for (var i = 0; i < resultant.obj2.length; i++)
-                                 // {
-                                      //  var parentRow2 = $("<tr><td> <input id='cblemps_" + i + "' type='checkbox' name='ctl00$ContentPlaceHolder1$cblemps$cblemps_"+i+"'  value='"+resultant.obj2[i].EmpNo + "'/> <label id='lblEmpNo2" + i + "'  class='empNO2'>"+resultant.obj2[i].empName+" "+resultant.obj2[i].EmpNo + "</label></td ></tr>");
-                                      //$("#cblemps").append(parentRow2);
-                                       
 
-                                 // }
-                                  for (var i = 0; i < resultant.obj1.length; i++)
-                                  {
-                                      
-                                      var parentRow1 = $("<tr class='gridRow' id='row" + i + "'><td> <span id='lblEmpNo" + i + "'  class='empNO' style='width:100%'>" + resultant.obj1[i].empName + "-" + resultant.obj1[i].EmpNo + "</span></td>" +
-                                          "<td><input type='text' id='txtemail" + i + "' name='EmpyInfo[" + i + "].Email' maxlength='50' class='form-control empEmail' value='" + resultant.obj1[i].Email + "' /></td>" +
-                                          "<td><input type='text' id='txtCellNo" + i + "' name='EmpInfo[" + i + "].Cell' maxlength='12' placeholder='xxxx-xxxxxxx' class='form-control cell' value='" + resultant.obj1[i].Cell + "'/></td>" +
-                                          "<td style = 'width: 45px;' > <button type='button' style='background:url(../images/deleteicon.png);height:25px;background-repeat: no-repeat;background-position: center;' class='btn  RemoveMSRecord' id='btnremoveMS' href='' value='Delete' title='Delete'></button></td ></tr > ");
-                                      $("#tblReportTo").append(parentRow1);
 
-                                  }
-
-                                  
-                                    $('#ContentPlaceHolder1_pnlDepartments').find('input[type="checkbox"]').each(function ()
-                                      {
-                                        
-                                        if (resultant.obj1.find(x => x.EmpNo == $(this).val()))
-                                        {
-                                            $(this).prop('checked', true);
-                                        }
-
-                                         
-
-                                    });
-                                     
-                                    if ( $('.chkbx:checked').length == $('.chkbx').length)
-                                    {
-                                       $('#chkHeaderAll').prop('checked', true);
-                                    }
-
-                            }
-                        });
-
-                    }
-                    else {
-                        var description = $('#txtHODEmployeeDescription').val();
-
-                        if (description.indexOf('Use wildcard') == -1) {
                             $.ajax({
-                                url: "../WebServices/GLService.asmx/EmployeeExists",
-                                data: "{ 'description': '" + description +
-                                    "', 'id': '" + $('#txtHODEmployeeCode').val() + "' }",
+                                url: "../WebServices/GLService.asmx/ReportedToEmployee",
+                                data: "{  'id':'" + result[1] + "','deptId':" + deptID + ",'subDeptID':" + SubdeptID + " }",
                                 dataType: "json",
                                 type: "POST",
                                 contentType: "application/json; charset=utf-8",
                                 success: function (data) {
-                                    if (data.d == '0') {
-                                        $('#txtHODEmployeeCode').val('');
-                                        $('#txtHODEmployeeDescription').val('');
+
+                                    var resultant = JSON.parse(data.d.Result);
+                                    $("#tblReportTo").find("tr:gt(0)").remove();
+                                    //  $("#cblemps > tbody > tr").remove();
+                                    $("#cblemps").remove();
+                                    $("#rowEmp").css("display", "none");
+                                    printCheckBoxList(resultant.obj2);
+                                    //  for (var i = 0; i < resultant.obj2.length; i++)
+                                    // {
+                                    //  var parentRow2 = $("<tr><td> <input id='cblemps_" + i + "' type='checkbox' name='ctl00$ContentPlaceHolder1$cblemps$cblemps_"+i+"'  value='"+resultant.obj2[i].EmpNo + "'/> <label id='lblEmpNo2" + i + "'  class='empNO2'>"+resultant.obj2[i].empName+" "+resultant.obj2[i].EmpNo + "</label></td ></tr>");
+                                    //$("#cblemps").append(parentRow2);
+
+
+                                    // }
+                                    for (var i = 0; i < resultant.obj1.length; i++) {
+
+                                        var parentRow1 = $("<tr class='gridRow' id='row" + i + "'><td> <span id='lblEmpNo" + i + "'  class='empNO' style='width:100%'>" + resultant.obj1[i].empName + "-" + resultant.obj1[i].EmpNo + "</span></td>" +
+                                            "<td><input type='text' id='txtemail" + i + "' name='EmpyInfo[" + i + "].Email' maxlength='50' class='form-control empEmail' value='" + resultant.obj1[i].Email + "' /></td>" +
+                                            "<td><input type='text' id='txtCellNo" + i + "' name='EmpInfo[" + i + "].Cell' maxlength='12' placeholder='xxxx-xxxxxxx' class='form-control cell' value='" + resultant.obj1[i].Cell + "'/></td>" +
+                                            "<td style = 'width: 45px;' > <button type='button' style='background:url(../images/deleteicon.png);height:25px;background-repeat: no-repeat;background-position: center;' class='btn  RemoveMSRecord' id='btnremoveMS' href='' value='Delete' title='Delete'></button></td ></tr > ");
+                                        $("#tblReportTo").append(parentRow1);
 
                                     }
+
+
+                                    $('#ContentPlaceHolder1_pnlDepartments').find('input[type="checkbox"]').each(function () {
+
+                                        if (resultant.obj1.find(x => x.EmpNo == $(this).val())) {
+                                            $(this).prop('checked', true);
+                                        }
+
+
+
+                                    });
+
+                                    if ($('.chkbx:checked').length == $('.chkbx').length) {
+                                        $('#chkHeaderAll').prop('checked', true);
+                                    }
+
                                 }
                             });
-                        } else {
-                            $('#txtHODEmployeeCode').val('');
-                            $('#txtHODEmployeeDescription').val('');
 
                         }
+                        else {
+                            var description = $('#txtHODEmployeeDescription').val();
+
+                            if (description.indexOf('Use wildcard') == -1) {
+                                $.ajax({
+                                    url: "../WebServices/GLService.asmx/EmployeeExists",
+                                    data: "{ 'description': '" + description +
+                                        "', 'id': '" + $('#txtHODEmployeeCode').val() + "' }",
+                                    dataType: "json",
+                                    type: "POST",
+                                    contentType: "application/json; charset=utf-8",
+                                    success: function (data) {
+                                        if (data.d == '0') {
+                                            $('#txtHODEmployeeCode').val('');
+                                            $('#txtHODEmployeeDescription').val('');
+
+                                        }
+                                    }
+                                });
+                            } else {
+                                $('#txtHODEmployeeCode').val('');
+                                $('#txtHODEmployeeDescription').val('');
+
+                            }
+                        }
+
                     }
+
 
                 }
 
 
- }
-
-
-                else
-                {
+                else {
                     $('#txtHODEmployeeCode').val('');
                     $('#txtHODEmployeeDescription').val('');
                     if (deptID == '00') {
                         $("#ContentPlaceHolder1_ddlDepartment").css({ "border": "1px solid red" });
                     }
-                  
+
                 }
             });
 
-           
+
             $("#tblReportTo").on('click', '.RemoveMSRecord', function (e) {
                 debugger;
-               //  var rowsCount = $('#tblReportTo tbody tr').length;
-              //  if (rowsCount > 1)
-               // {
+                //  var rowsCount = $('#tblReportTo tbody tr').length;
+                //  if (rowsCount > 1)
+                // {
                 $(this).closest("tr").remove();
-                
+
                 var empNo = $(this).closest("tr").find('.empNO')[0].innerHTML.split('-')[1];
                 delEmpIDS += empNo + ",";
                 $("#DeleteEmpIds").val(delEmpIDS);
-                    $('#ContentPlaceHolder1_pnlDepartments').find('input[type="checkbox"]').each(function (){
-                        
-                        if (empNo == $(this).val())
-                        {
-                          $(this).prop('checked', false);
-                        }
-                     });
+                $('#ContentPlaceHolder1_pnlDepartments').find('input[type="checkbox"]').each(function () {
+
+                    if (empNo == $(this).val()) {
+                        $(this).prop('checked', false);
+                    }
+                });
 
 
 
@@ -239,10 +232,10 @@
 
             });
 
-//            document.getElementById('phone').addEventListener('input', function (e) {
-//  var x = e.target.value.replace(/\D/g, '').match(/(\d{0,4})(\d{0,7})/);
-//  e.target.value = !x[2] ? x[1] : '' + x[1] + '-' + x[2] + (x[3] ? '-' + x[3] : '');
-//});
+            //            document.getElementById('phone').addEventListener('input', function (e) {
+            //  var x = e.target.value.replace(/\D/g, '').match(/(\d{0,4})(\d{0,7})/);
+            //  e.target.value = !x[2] ? x[1] : '' + x[1] + '-' + x[2] + (x[3] ? '-' + x[3] : '');
+            //});
 
         }
 
@@ -250,156 +243,145 @@
         function printCheckBoxList(data) {
 
 
-            
-           
-        var table = $('<table id="cblemps" class="chkEmp"></table>');
+
+
+            var table = $('<table id="cblemps" class="chkEmp"></table>');
             var counter = 0;
-            $(data).each(function ()
-            {
-               
+            $(data).each(function () {
+
                 table.append($('<tr></tr>').append($('<td></td>').append($('<input>').attr({
-                    type: 'checkbox', class:'chkbx', name: 'ctl00$ContentPlaceHolder1$cblemps$cblemps_'+ counter, value: this.EmpNo, id: 'cblemps_' + counter
+                    type: 'checkbox', class: 'chkbx', name: 'ctl00$ContentPlaceHolder1$cblemps$cblemps_' + counter, value: this.EmpNo, id: 'cblemps_' + counter
                 })).append(
-                $('<label>').attr({
-                    for: 'cblemps_' + counter++
-                }).text(this.empName + '-' + this.EmpNo),
+                    $('<label>').attr({
+                        for: 'cblemps_' + counter++
+                    }).text(this.empName + '-' + this.EmpNo),
 
                     $('<span style="display:none">').attr({
                         for: 'cblempsInfo_' + counter++
                     }).text(this.Email + '|' + this.Cell)
                 )));
             });
- 
+
             $('#ContentPlaceHolder1_pnlDepartments').append(table);
-  
+
             $("#rowEmp").css("display", "block");
-           
-           
 
-          
 
-            $('.chkbx').unbind('click').bind('click', function (e)
-            {
+
+
+
+            $('.chkbx').unbind('click').bind('click', function (e) {
                 debugger;
-                                if ($(this).is(":checked"))
-                {
-                    
-                    var tblRecordsCount = $('#tblReportTo>tbody>tr').length>0?$('#tblReportTo>tbody>tr').length+1:0;
-                                    var empInfo = $(this).closest('tr').find('label').text().split('-');
-                                    delEmpIDS= delEmpIDS.replace(empInfo[1]+',', '');
-                                    var empExtraInfo = $(this).closest('tr').find('span').text().split('|');
-                                    var empExtraInfoEmail = empExtraInfo[0] == 'null' ? '' : empExtraInfo[0];
-                                    var empExtraInfoCell = empExtraInfo[1] == 'null' ? '' : empExtraInfo[1];
-                                    
-                                    var parentRow1 = $("<tr class='gridRow' id='row" + tblRecordsCount + "'><td> <span id='lblEmpNo" + tblRecordsCount + "'  class='empNO' style='width:100%'>" + empInfo[0] + "-" + empInfo[1] + "</span></td>" +
-                                        "<td><input type='text' id='txtemail" + tblRecordsCount + "' name='EmpyInfo[" + tblRecordsCount + "].Email' value='"+empExtraInfoEmail+"' maxlength='50' class='form-control empEmail' /></td>" +
-                                        "<td><input type='text' id='txtCellNo" + tblRecordsCount + "' name='EmpInfo[" + tblRecordsCount + "].Cell' value='"+empExtraInfoCell+"' maxlength='12' placeholder='xxxx-xxxxxxx' class='form-control cell' /></td>" +
-                                        "<td style = 'width: 45px;' > <button type='button' style='background:url(../images/deleteicon.png);background-repeat: no-repeat;background-position: center;height:25px;' class='btn  RemoveMSRecord' id='btnremoveMS' href='' value='Delete' title='Delete'></button></td ></tr > ");
+                if ($(this).is(":checked")) {
+
+                    var tblRecordsCount = $('#tblReportTo>tbody>tr').length > 0 ? $('#tblReportTo>tbody>tr').length + 1 : 0;
+                    var empInfo = $(this).closest('tr').find('label').text().split('-');
+                    delEmpIDS = delEmpIDS.replace(empInfo[1] + ',', '');
+                    var empExtraInfo = $(this).closest('tr').find('span').text().split('|');
+                    var empExtraInfoEmail = empExtraInfo[0] == 'null' ? '' : empExtraInfo[0];
+                    var empExtraInfoCell = empExtraInfo[1] == 'null' ? '' : empExtraInfo[1];
+
+                    var parentRow1 = $("<tr class='gridRow' id='row" + tblRecordsCount + "'><td> <span id='lblEmpNo" + tblRecordsCount + "'  class='empNO' style='width:100%'>" + empInfo[0] + "-" + empInfo[1] + "</span></td>" +
+                        "<td><input type='text' id='txtemail" + tblRecordsCount + "' name='EmpyInfo[" + tblRecordsCount + "].Email' value='" + empExtraInfoEmail + "' maxlength='50' class='form-control empEmail' /></td>" +
+                        "<td><input type='text' id='txtCellNo" + tblRecordsCount + "' name='EmpInfo[" + tblRecordsCount + "].Cell' value='" + empExtraInfoCell + "' maxlength='12' placeholder='xxxx-xxxxxxx' class='form-control cell' /></td>" +
+                        "<td style = 'width: 45px;' > <button type='button' style='background:url(../images/deleteicon.png);background-repeat: no-repeat;background-position: center;height:25px;' class='btn  RemoveMSRecord' id='btnremoveMS' href='' value='Delete' title='Delete'></button></td ></tr > ");
                     $("#tblReportTo").append(parentRow1);
-                    
+
 
 
                 }
-                else
-                {
-                                    debugger;
-                                    var empInfo = $(this).closest('tr').find('label').text();
-                                    delEmpIDS += empInfo.split('-')[1] + ",";
-                                    $("#DeleteEmpIds").val(delEmpIDS);
-                                    $('#chkHeaderAll').prop('checked', false);
-                     $('#tblReportTo').find('tbody>tr>td').each(function ()
-                       {
-                         
-                         
-                         $(this).context.innerText;
-                         if ($(this).context.innerText == empInfo)
-                         {
-                             $(this).parent().remove();
-                              return false;
-                         }
+                else {
+                    debugger;
+                    var empInfo = $(this).closest('tr').find('label').text();
+                    delEmpIDS += empInfo.split('-')[1] + ",";
+                    $("#DeleteEmpIds").val(delEmpIDS);
+                    $('#chkHeaderAll').prop('checked', false);
+                    $('#tblReportTo').find('tbody>tr>td').each(function () {
 
-                                        
 
-                     });
-      
-                  }
+                        $(this).context.innerText;
+                        if ($(this).context.innerText == empInfo) {
+                            $(this).parent().remove();
+                            return false;
+                        }
+
+
+
+                    });
+
+                }
             });
 
-            $("body").on("keyup", ".cell",   function (e) {
+            $("body").on("keyup", ".cell", function (e) {
 
-  var x = e.target.value.replace(/\D/g, '').match(/(\d{0,4})(\d{0,7})/);
-  e.target.value = !x[2] ? x[1] : '' + x[1] + '-' + x[2] + (x[3] ? '-' + x[3] : '');
-});
+                var x = e.target.value.replace(/\D/g, '').match(/(\d{0,4})(\d{0,7})/);
+                e.target.value = !x[2] ? x[1] : '' + x[1] + '-' + x[2] + (x[3] ? '-' + x[3] : '');
+            });
 
-          
+
         }
 
-        function SaveDefineHierarchy()
-        {
-            
+        function SaveDefineHierarchy() {
+
             var IsValidate = validateEmpInfo();
-            if (IsValidate)
-            {
-
-           
+            if (IsValidate) {
 
 
 
 
-            var EmpDetail = [];
-            var reportTo = $("#txtHODEmployeeCode").val();
-            $('#tblReportTo > tbody  > tr').each(function (i, row)
-            {
-                var row = $(row);
-                var empId = row.find(".empNO").text().split('-')[1];
+
+
+                var EmpDetail = [];
+                var reportTo = $("#txtHODEmployeeCode").val();
+                $('#tblReportTo > tbody  > tr').each(function (i, row) {
+                    var row = $(row);
+                    var empId = row.find(".empNO").text().split('-')[1];
                     var email = row.find(".empEmail").val();
-                    var cell   = row.find(".cell").val();
-               
-                EmpDetail.push({
-                    EmpNo: empId,
-                    Email: email,
-                    CellNo: cell,
-                    ReportTo: reportTo,
-                    DeleteHirerchyEmpIDS: delEmpIDS,
+                    var cell = row.find(".cell").val();
+
+                    EmpDetail.push({
+                        EmpNo: empId,
+                        Email: email,
+                        CellNo: cell,
+                        ReportTo: reportTo,
+                        DeleteHirerchyEmpIDS: delEmpIDS,
+                    });
                 });
-            });
 
-            var data = { empHierarchyInfo: EmpDetail, };
+                var data = { empHierarchyInfo: EmpDetail, };
 
-             $("#ContentPlaceHolder1_PageUpdateProgress").css("display", "block");
-            
-                    $.ajax({
+                $("#ContentPlaceHolder1_PageUpdateProgress").css("display", "block");
+
+                $.ajax({
                     url: "DefineHRHierarchy.aspx/InsertEmpHierarchy",
                     type: "POST",
                     async: true,
                     data: JSON.stringify(data),
                     contentType: "application/json; charset=utf-8",
-                    dataType:'json',
-                    success: function (ReturnMsg)
-                    {
-                        
+                    dataType: 'json',
+                    success: function (ReturnMsg) {
+
                         $("#ContentPlaceHolder1_PageUpdateProgress").css("display", "none");
-                      //  location.reload();
-                          $("#tblReportTo").find("tr:gt(0)").remove();
-                                 //  $("#cblemps > tbody > tr").remove();
-                                  $("#cblemps").remove();
+                        //  location.reload();
+                        $("#tblReportTo").find("tr:gt(0)").remove();
+                        //  $("#cblemps > tbody > tr").remove();
+                        $("#cblemps").remove();
                         $("#rowEmp").css("display", "none");
-                          $('#txtHODEmployeeCode').val('');
+                        $('#txtHODEmployeeCode').val('');
                         $('#txtHODEmployeeDescription').val('');
                         $("#ContentPlaceHolder1_ddlDepartment").val('00').trigger('change');
                         $("#ContentPlaceHolder1_pnlmessage")[0].innerHTML = "<div class='success'><div class='message-box-wrap'><strong>Success! </strong>Record Save Successfully!</div></div>";
                         delEmpIDS = "";
                     },
-                    error: function (xhr, error, status)
-                    {
-                       
+                    error: function (xhr, error, status) {
+
                         $("#ContentPlaceHolder1_PageUpdateProgress").css("display", "none");
                         $("#ContentPlaceHolder1_pnlmessage")[0].innerHTML = "<div class='error'><div class='message-box-wrap'><strong>Error! </strong>Record Save Not Successfully!</div></div>";
                     }
                 });
 
 
-           }
+            }
 
 
 
@@ -421,37 +403,32 @@
 
 
 
-              
+
         }
-        function validateEmpInfo()
-    {
-       var flag = true;
+        function validateEmpInfo() {
+            var flag = true;
             var cityId = $("#ContentPlaceHolder1_dropDownCity").val();
             var deptId = $("#ContentPlaceHolder1_ddlDepartment").val();
             var reportToId = $("#txtHODEmployeeCode").val();
             var tblCount = $('#tblReportTo>tbody>tr').length;
-            if (cityId == '00')
-            {
+            if (cityId == '00') {
                 $("#ContentPlaceHolder1_dropDownCity").css({ "border": "1px solid red" });
                 flag = false;
             }
-             if (deptId == '00')
-            {
+            if (deptId == '00') {
                 $("#ContentPlaceHolder1_ddlDepartment").css({ "border": "1px solid red" });
                 flag = false;
             }
-            if (reportToId=='')
-            {
+            if (reportToId == '') {
                 $("#txtHODEmployeeCode").css({ "border": "1px solid red" });
                 flag = false;
             }
-            if (tblCount==0)
-            {
+            if (tblCount == 0) {
                 $("#ContentPlaceHolder1_pnlmessage")[0].innerHTML = "<div class='error'><div class='message-box-wrap'><strong>Error! </strong>must be at least one record!</div></div>";
-             flag = false;
+                flag = false;
             }
-         return flag;
-    }
+            return flag;
+        }
     </script>
     <style>
         .fixed_header{
@@ -618,6 +595,25 @@
                         </fieldset>
 
                     </div>
+                <tr>
+                  <td class="fCaption">
+        <span class="heading_black_thin">Upload Bulk Employee Hierarchy </span>
+    </td>
+    <td>
+        <asp:UpdatePanel ID="UpdatePanel3" runat="server">
+            <ContentTemplate>
+                <asp:Panel ID="pnlUploader" runat="server" Visible="true">
+                    <asp:FileUpload ID="bulkEmployeeHierarchy" runat="server" />
+                    <%--<asp:Button ID="btnupdatesalarybreakups" runat="server" Text="Update Salary Breakups" OnClick="btnupdatesalarybreakups_Click" />--%>
+                </asp:Panel>
+            </ContentTemplate>
+            <Triggers>
+                <asp:PostBackTrigger ControlID="btnUpload" />
+            </Triggers>
+        </asp:UpdatePanel>
+           <asp:Label ID="lblMessage" runat="server" ForeColor="Green" Visible="false" />
+    </td>
+</tr>
 
                                 <div class="buttonWrapper">
                                     <asp:HiddenField ID="ModeUpdate" Value="0" runat="server" />
@@ -625,6 +621,7 @@
                                    <%-- <asp:Button ID="btnupdate" runat="server" Text="Update" Enabled="true" ValidationGroup="vg" />
                                     <asp:Button ID="btndelete" runat="server" Text="Delete" OnClientClick="return confirm('Do you want to delete?')" Enabled="true" />--%>
                                     <asp:Button ID="btnreset" runat="server" Text="Reset" Enabled="true" />
+                                       <asp:Button ID="btnUpload" runat="server" Text="BulkEmployeeinsertion" Enabled="true" OnClick="btnBulkUpload_Click" />
                                 </div>
                            <%-- </td>
                         </tr>

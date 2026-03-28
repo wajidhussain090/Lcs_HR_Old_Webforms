@@ -99,7 +99,7 @@
                                                 </td>
                                                 <td>
                                                     <asp:TextBox ID="txtEmployeeDescription" Width="150px" runat="server" CssClass="req" AutoPostBack="true" OnTextChanged="txtEmployeeDescription_TextChanged"></asp:TextBox>
-                                                         <cc1:AutoCompleteExtender ID="AutoCompleteExtender2" TargetControlID="txtEmployeeDescription" ServiceMethod="getemployeecitywise" CompletionSetCount="100"
+                                                         <cc1:AutoCompleteExtender ID="AutoCompleteExtender2" TargetControlID="txtEmployeeDescription" ServiceMethod="getemployeecitywiseactiveandleft" CompletionSetCount="100"
                                                         runat="server" MinimumPrefixLength="1" CompletionInterval="100" EnableCaching="false"
                                                         ServicePath="~/WebServices/GLService.asmx" CompletionListCssClass="CompletionListCssClass" CompletionListItemCssClass="CompletionListItemCssClass"
                                                         CompletionListHighlightedItemCssClass="CompletionListHighlightedItemCssClass">

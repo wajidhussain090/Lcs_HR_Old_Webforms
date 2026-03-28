@@ -266,9 +266,23 @@ FROM
  + xb.CODDelivery + xb.OverlandDelivery + xb.Overnight + xb.LeopardsBox1KG + xb.LeopardsBox2KG + xb.LeopardsBox5KG 
  + xb.LeopardsBox10KG + xb.LeopardsBox15KG + xb.LeopardsBox25KG + xb.Flyer + xb.Economy + xb.Overland + xb.PrePaid + xb.Giftwift 
  + xb.International + xb.OverlandDispatchProper + xb.OverlandDispatchTransit + xb.OverlandArrival +  xb.MOFA + xb.Rms_Cod_Booking
- + xb.CEB_UpTo_2Kg + xb.CEB_Above_2Kg + xb.Cor_Economy_Booking + xb.Cor_Ole_Booking + xb.CASH_EXP_BKG_UpTo_2Kg 
+
+ + xb.AllInOne + xb.DocumnetCare + xb.MTD + xb.VAS + xb.IntlDox + xb.IntlEconomy  + xb.IntlParcel + xb.ONUpto1kg + xb.ONAbove1kg + xb.ONUpto1kgRetailCOD + xb.ONAbove1kgRetailCOD 
+ + xb.EconomyRetail  + xb.YB1KGRetail  + xb.YB2KGRetail  + xb.YB5KGRetail  + xb.YB10KGRetail 
+ + xb.YB15KGRetail  + xb.YB25KGRetail + xb.MyCollect  + xb.Attestation
+
+ + xb.CEB_UpTo_2Kg + xb.CEB_Above_2Kg + xb.Cor_Economy_Booking + xb.Cor_Ole_Booking
+ + xb.CEB_Upto_2KG_Exis + xb.CEB_Upto_2KG_New + xb.CEB_Above_2Kg_Exis + xb.CEB_Above_2Kg_New + xb.ECON_Credit_Booking_Exis + xb.ECON_Credit_Booking_New
+ + xb.OLE_CORP_Booking_Exis + xb.OLE_CORP_Booking_New + xb.Project_Local_Exis + xb.Project_Local_New + xb.Project_Domestic_Exis + xb.Project_Domestic_New
+ + xb.CASH_EXP_BKG_UpTo_2Kg 
  + xb.CASH_EXP_BKG_Above_2Kg + xb.CASH_Leop_BOX_Above_2Kg + xb.CASH_Economy_Booking + xb.CASH_OLE_Booking 
- + xb.Adjustment+xb.Insurance_Incentive ) AS Total_Comm  FROM (
+ + xb.Adjustment+xb.Insurance_Incentive 
+
+ + xb.Credit_Debit_Card + xb.ECommerce_Zero_COD + xb.Passport + xb.CNIC_Card +xb.Return_E_Com + xb.Pickup_Leopard
+
++ xb.COD_Bonus + xb.COD_Deduction 
+
+) AS Total_Comm  FROM (
 
 SELECT
 di.`Name` AS Division,
@@ -314,10 +328,47 @@ SUM(cp.OLE_Transit_Dispatch) AS `OverlandDispatchTransit`,
 SUM(cp.OLE_Delivery_OPS) AS `OverlandArrival`,
 SUM(IFNULL(cp.MOFA_OTO,0.00)+IFNULL(cp.MOFA_OTD,0.00)) AS MOFA,
 SUM(cp.Rms_Cod_Booking) AS `Rms_Cod_Booking`,
+
+SUM(cp.AllInOne) AS AllInOne,
+SUM(cp.DocumnetCare ) AS DocumnetCare ,
+SUM(cp.MTD) AS MTD,
+SUM(cp.VAS) AS VAS,
+SUM(cp.IntlDox) AS IntlDox,
+SUM(cp.IntlEconomy) AS IntlEconomy,
+SUM(cp.IntlParcel) AS IntlParcel,
+SUM(cp.ONUpto1kg) AS ONUpto1kg,
+SUM(cp.ONAbove1kg) AS ONAbove1kg,
+SUM(cp.ONUpto1kgRetailCOD) AS ONUpto1kgRetailCOD,
+SUM(cp.ONAbove1kgRetailCOD) AS ONAbove1kgRetailCOD,
+SUM(cp.EconomyRetail) AS EconomyRetail,
+SUM(cp.YB1KGRetail) AS YB1KGRetail,
+SUM(cp.YB2KGRetail) AS YB2KGRetail,
+SUM(cp.YB5KGRetail) AS YB5KGRetail,
+SUM(cp.YB10KGRetail) AS YB10KGRetail,
+SUM(cp.YB15KGRetail) AS YB15KGRetail,
+SUM(cp.YB25KGRetail) AS YB25KGRetail,
+SUM(cp.MyCollect) AS MyCollect,
+SUM(cp.Attestation) AS Attestation,
+
+
 SUM(cp.`CEB_UpTo_2Kg`) AS CEB_UpTo_2Kg,
 SUM(cp.`CEB_Above_2Kg`) AS CEB_Above_2Kg,
 SUM(cp.`Cor_Economy_Booking`) AS Cor_Economy_Booking,
 SUM(cp.`Cor_Ole_Booking`) AS Cor_Ole_Booking,
+
+SUM(cp.`CEB_Upto_2KG_Exis`) AS CEB_Upto_2KG_Exis,
+SUM(cp.`CEB_Upto_2KG_New`) AS CEB_Upto_2KG_New,
+SUM(cp.`CEB_Above_2Kg_Exis`) AS CEB_Above_2Kg_Exis,
+SUM(cp.`CEB_Above_2Kg_New`) AS CEB_Above_2Kg_New,
+SUM(cp.`ECON_Credit_Booking_Exis`) AS ECON_Credit_Booking_Exis,
+SUM(cp.`ECON_Credit_Booking_New`) AS ECON_Credit_Booking_New,
+SUM(cp.`OLE_CORP_Booking_Exis`) AS OLE_CORP_Booking_Exis,
+SUM(cp.`OLE_CORP_Booking_New`) AS OLE_CORP_Booking_New,
+SUM(cp.`Project_Local_Exis`) AS Project_Local_Exis,
+SUM(cp.`Project_Local_New`) AS Project_Local_New,
+SUM(cp.`Project_Domestic_Exis`) AS Project_Domestic_Exis,
+SUM(cp.`Project_Domestic_New`) AS Project_Domestic_New,
+
 SUM(cp.`CASH_EXP_BKG_UpTo_2Kg`) AS CASH_EXP_BKG_UpTo_2Kg,
 SUM(cp.`CASH_EXP_BKG_Above_2Kg`) AS CASH_EXP_BKG_Above_2Kg,
 SUM(cp.`CASH_Leop_BOX_Above_2Kg`) AS CASH_Leop_BOX_Above_2Kg,
@@ -327,6 +378,16 @@ SUM(cp.`CASH_OLE_Booking`) AS CASH_OLE_Booking,
 , IFNULL((SELECT adj.Amount  FROM hr_empcommadjdtl adj WHERE adj.YEAR = cp.Year AND adj.MONTH = cp.Month AND adj.Emp_No = a.EMP_NO LIMIT 1),0) AS Adjustment
 ,SUM(cp.Insurance_Com) AS Insurance_Incentive
 ,SUM(cp.Retail_Deduction) AS Deduction
+
+,SUM(cp.Credit_Debit_Card) AS Credit_Debit_Card
+,SUM(cp.ECommerce_Zero_COD) AS ECommerce_Zero_COD
+,SUM(cp.Passport) AS Passport
+,SUM(cp.CNIC_Card) AS CNIC_Card
+,SUM(cp.Return_E_Com) AS Return_E_Com
+,SUM(cp.Pickup_Leopard) AS Pickup_Leopard
+,SUM(cp.COD_Bonus) AS COD_Bonus
+,(cp.COD_Deduction * -1) AS COD_Deduction
+
 FROM hr_commissionprocess cp  
 INNER JOIN lcs_hr.hr_employeepersonaldetail a ON a.EMP_NO = cp.emp_no
 LEFT JOIN lcs_hr.hr_employeedepartmentdetails ed ON a.EMP_NO = ed.Emp_No AND ed.ToDate IS NULL
@@ -345,8 +406,16 @@ WHERE
  a.`IsExecutive` = @exec AND
  {0}
 cp.Month = @month AND cp.Year = @year
-AND(cp.DOM_CREDIT + cp.LOCAL_CREDIT + cp.LOCAL_DLD + cp.DomesticDelivery + cp.INTL_CREDIT + cp.COD + cp.OVERNIGHT + cp.YB1KG + cp.YB2KG + cp.YB5KG + cp.YB10KG + cp.YB25KG + cp.FLAYER + cp.DETAIN + cp.OVERLAND + cp.PREPAID + cp.LOVELINE + cp.INTL_CASH + cp.OLE_Credit_Booking + cp.OLE_Dispatch_Proper + cp.OLE_Transit_Dispatch + cp.OLE_Delivery_OPS + cp.OLE_Delivery + cp.`MOFA_OTD` + cp.`MOFA_OTO`+Rms_Cod_Booking +
-cp.`CEB_UpTo_2Kg` + cp.`CEB_Above_2Kg` + cp.`Cor_Economy_Booking` + cp.`Cor_Ole_Booking` + cp.`CASH_EXP_BKG_UpTo_2Kg` + cp.`CASH_EXP_BKG_Above_2Kg` + cp.`CASH_Leop_BOX_Above_2Kg` + cp.`CASH_Economy_Booking` + cp.`CASH_OLE_Booking`+cp.Insurance_Com ) <> 0
+AND(cp.DOM_CREDIT + cp.LOCAL_CREDIT + cp.LOCAL_DLD + cp.DomesticDelivery + cp.INTL_CREDIT + cp.COD + cp.OVERNIGHT + cp.YB1KG + cp.YB2KG + cp.YB5KG + cp.YB10KG + cp.YB25KG + cp.FLAYER + cp.DETAIN + cp.OVERLAND + cp.PREPAID + cp.LOVELINE + cp.INTL_CASH + cp.OLE_Credit_Booking + cp.OLE_Dispatch_Proper + cp.OLE_Transit_Dispatch + cp.OLE_Delivery_OPS + cp.OLE_Delivery + cp.`MOFA_OTD` + cp.`MOFA_OTO`+cp.Rms_Cod_Booking +
+
+cp.`AllInOne` + cp.DocumnetCare + cp.MTD + cp.VAS + cp.IntlDox + cp.IntlEconomy  + cp.IntlParcel + cp.ONUpto1kg + cp.ONAbove1kg + cp.ONUpto1kgRetailCOD + cp.ONAbove1kgRetailCOD +
+cp.EconomyRetail  + cp.YB1KGRetail  + cp.YB2KGRetail  + cp.YB5KGRetail  + cp.YB10KGRetail +
+cp.YB15KGRetail  + cp.YB25KGRetail + cp.MyCollect  + cp.Attestation +
+
+cp.`CEB_UpTo_2Kg` + cp.`CEB_Above_2Kg` + cp.`Cor_Economy_Booking` + cp.`Cor_Ole_Booking` +
+cp.`CEB_Upto_2KG_Exis` + cp.`CEB_Upto_2KG_New` + cp.`CEB_Above_2Kg_Exis` + cp.`CEB_Above_2Kg_New` + cp.`ECON_Credit_Booking_Exis` + cp.`ECON_Credit_Booking_New` +
+cp.`OLE_CORP_Booking_Exis` + cp.`OLE_CORP_Booking_New` + cp.`Project_Local_Exis` + cp.`Project_Local_New` + cp.`Project_Domestic_Exis` + cp.`Project_Domestic_New` +
+cp.`CASH_EXP_BKG_UpTo_2Kg` + cp.`CASH_EXP_BKG_Above_2Kg` + cp.`CASH_Leop_BOX_Above_2Kg` + cp.`CASH_Economy_Booking` + cp.`CASH_OLE_Booking`+cp.Insurance_Com +cp.Credit_Debit_Card + cp.ECommerce_Zero_COD + cp.Passport + cp.CNIC_Card +cp.Return_E_Com + cp.Pickup_Leopard +  cp.COD_Bonus -  cp.COD_Deduction) <> 0
 GROUP BY cp.EMP_NO) AS xb ) AS xbb  ; ";
 
 

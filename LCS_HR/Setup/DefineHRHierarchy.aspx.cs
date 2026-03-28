@@ -10,6 +10,8 @@ using System.Web.Services;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 using Dapper;
+using OfficeOpenXml;
+
 public partial class Setup_DefineHRHierarchy : System.Web.UI.Page
 {
     static string StationId = string.Empty;
@@ -19,14 +21,21 @@ public partial class Setup_DefineHRHierarchy : System.Web.UI.Page
     {
         if (Session["userid"] != null && LCS.checkappsession(Session["userid"].ToString()))
         {
-         //  pnlmessage.Visible = false;
+            //  pnlmessage.Visible = false;
             try
             {
                 if (!IsPostBack)
                 {
+                    if (Session["UploadSuccessMessage"] != null)
+                    {
+                        lblMessage.Text = Session["UploadSuccessMessage"].ToString();
+                        lblMessage.Visible = true;
 
-                  
-                   // BindCityCombo();
+                        Session.Remove("UploadSuccessMessage");
+                    }
+
+
+                    // BindCityCombo();
 
 
                 }
@@ -64,38 +73,38 @@ public partial class Setup_DefineHRHierarchy : System.Web.UI.Page
 
 
 
-//    public static List<string> getemployeecityAndDeptwise(string prefixText, int count)
-//    {
-        
-//        using (var con = DAL.GetConnection())
-//        {
-//            using (MySqlCommand cmd = new MySqlCommand())
-//            {
-//                //cmd.CommandText = "SELECT concat(Name,'|',emp_no) Result FROM hr_employeepersonaldetail " +
-//                //"WHERE Name LIKE '" + prefixText + "%' OR emp_no LIKE '" + prefixText + "%' limit " + count + "";
+    //    public static List<string> getemployeecityAndDeptwise(string prefixText, int count)
+    //    {
 
-//                //** Employee City wise by dept city id **//
-//                cmd.CommandText = @"SELECT
-//  CONCAT(Hc.ShortName,'#',dept.ShortName,'~',name, '|', e.emp_no) Result
-//FROM hr_employeepersonaldetail e INNER JOIN hr_employeedepartmentdetails deptDet ON e.EMP_NO = deptDet.Emp_No 
-//INNER JOIN hr_department dept ON deptDet.DeptCode = dept.Code INNER JOIN hr_city hc ON dept.city_id=hc.Code  where deptDet.ToDate IS NULL and e.EMP_STATUS <> 'I' AND e.P_CITY_CODE = '" + StationId + "' AND deptDet.DeptCode = '"+ DeptId + "' " +
-//                "AND (e.Name LIKE '" + prefixText + "%' OR e.emp_no LIKE '" + prefixText + "%') limit " + count + "";
-//                //cmd.Parameters.AddWithValue("@SearchText", prefixText);
-//                cmd.Connection = con;
+    //        using (var con = DAL.GetConnection())
+    //        {
+    //            using (MySqlCommand cmd = new MySqlCommand())
+    //            {
+    //                //cmd.CommandText = "SELECT concat(Name,'|',emp_no) Result FROM hr_employeepersonaldetail " +
+    //                //"WHERE Name LIKE '" + prefixText + "%' OR emp_no LIKE '" + prefixText + "%' limit " + count + "";
 
-//                List<string> banks = new List<string>();
-//                using (MySqlDataReader sdr = cmd.ExecuteReader())
-//                {
-//                    while (sdr.Read())
-//                    {
-//                        banks.Add(sdr["Result"].ToString());
-//                    }
-//                }
-//                con.Close();
-//                return banks;
-//            }
-//        }
-//    }
+    //                //** Employee City wise by dept city id **//
+    //                cmd.CommandText = @"SELECT
+    //  CONCAT(Hc.ShortName,'#',dept.ShortName,'~',name, '|', e.emp_no) Result
+    //FROM hr_employeepersonaldetail e INNER JOIN hr_employeedepartmentdetails deptDet ON e.EMP_NO = deptDet.Emp_No 
+    //INNER JOIN hr_department dept ON deptDet.DeptCode = dept.Code INNER JOIN hr_city hc ON dept.city_id=hc.Code  where deptDet.ToDate IS NULL and e.EMP_STATUS <> 'I' AND e.P_CITY_CODE = '" + StationId + "' AND deptDet.DeptCode = '"+ DeptId + "' " +
+    //                "AND (e.Name LIKE '" + prefixText + "%' OR e.emp_no LIKE '" + prefixText + "%') limit " + count + "";
+    //                //cmd.Parameters.AddWithValue("@SearchText", prefixText);
+    //                cmd.Connection = con;
+
+    //                List<string> banks = new List<string>();
+    //                using (MySqlDataReader sdr = cmd.ExecuteReader())
+    //                {
+    //                    while (sdr.Read())
+    //                    {
+    //                        banks.Add(sdr["Result"].ToString());
+    //                    }
+    //                }
+    //                con.Close();
+    //                return banks;
+    //            }
+    //        }
+    //    }
 
 
 
@@ -176,7 +185,7 @@ public partial class Setup_DefineHRHierarchy : System.Web.UI.Page
             using (var con = DAL.GetConnection())
             {
                 var trans = await con.BeginTransactionAsync();
-                if (empHierarchyInfo!=null && empHierarchyInfo.Count>0)
+                if (empHierarchyInfo != null && empHierarchyInfo.Count > 0)
                 {
                     string deleteEmpIDS = empHierarchyInfo[0].DeleteHirerchyEmpIDS.ToString();
                     if (!string.IsNullOrEmpty(deleteEmpIDS))
@@ -187,9 +196,9 @@ public partial class Setup_DefineHRHierarchy : System.Web.UI.Page
                         await con.ExecuteScalarAsync(Deletequery, transaction: trans);
                     }
                 }
-               
-               
-              
+
+
+
 
                 query = string.Format(@"
 
@@ -213,14 +222,14 @@ public partial class Setup_DefineHRHierarchy : System.Web.UI.Page
                 }).ToList(), transaction: trans);
 
 
-             
+
 
                 trans.Commit();
                 await con.CloseAsync();
             }
             return affectedRows;
-           
-        }  
+
+        }
         catch (Exception ex)
         {
             return 0;
@@ -302,17 +311,131 @@ ORDER BY pd.`PDName` ASC";
         return _SubdepartmentsList.ToArray();
 
     }
+
+    protected void btnBulkUpload_Click(object sender, EventArgs e)
+    {
+
+        if (!bulkEmployeeHierarchy.HasFile)
+        {
+            message("Please select an Excel file to upload.", true);
+            return;
+        }
+
+        MySqlTransaction _transaction = null;
+
+        try
+        {
+            using (var con = DAL.GetConnection())
+            {
+
+                _transaction = con.BeginTransaction();
+                ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+
+                using (var package = new ExcelPackage(bulkEmployeeHierarchy.FileContent))
+                {
+                    if (package.Workbook.Worksheets.Count == 0)
+                        throw new Exception("The uploaded Excel file does not contain any worksheets.");
+
+                    ExcelWorksheet worksheet = package.Workbook.Worksheets.First();
+                    DataTable dt = new DataTable();
+
+                    for (int col = 1; col <= worksheet.Dimension.Columns; col++)
+                        dt.Columns.Add(worksheet.Cells[1, col].Text.Trim());
+
+                    for (int row = 2; row <= worksheet.Dimension.Rows; row++)
+                    {
+                        DataRow dataRow = dt.NewRow();
+                        for (int col = 1; col <= dt.Columns.Count; col++)
+                            dataRow[col - 1] = worksheet.Cells[row, col].Text.Trim();
+                        dt.Rows.Add(dataRow);
+                    }
+
+                    foreach (DataRow row in dt.Rows)
+                    {
+                        string empCode = row["EmpCode"].ToString().Trim();
+                        string managerCode = row["MgrEmpCode"].ToString().Trim();
+                        string CellNo = row["Cell_No"].ToString().Trim();
+                        string Email = row["Email"].ToString().ToLower().Trim();
+
+                        if (empCode.Length == 13)
+                        {
+                            empCode = empCode.PadLeft(14, '0');
+                        }
+
+                        if (!string.IsNullOrEmpty(empCode))
+                        {
+                            if (empCode.Length <= 5)
+                            {
+                                empCode = empCode.PadLeft(14, '0');
+                            }
+                        }
+
+                        string insertquery = string.Empty;
+                        insertquery = @"
+    INSERT INTO definehierarchy (Emp_no, email, Cell, ReportToEmpNo, CreatedBy, CreatedDate)
+    VALUES (@empNO, @email, @cell, @reportTo, @createby, @createdDate)
+    ON DUPLICATE KEY UPDATE 
+        email = @email, 
+        Cell = @cell, 
+        ReportToEmpNo = @reportTo, 
+        ModifiedBy = @createby, 
+        ModifiedDate = @createdDate;
+
+    UPDATE hr_employeepersonaldetail 
+    SET CELL_CONTACT_1 = @cell, EMAIL_ADD = @email 
+    WHERE Emp_no = @empNO;";
+
+
+                        List<MySqlParameter> insertParams = new List<MySqlParameter>
+{
+    new MySqlParameter("@empNO", empCode),
+    new MySqlParameter("@email", Email),
+    new MySqlParameter("@cell", CellNo),
+    new MySqlParameter("@reportTo", managerCode),
+    new MySqlParameter("@createby", Session["userid"]),
+    new MySqlParameter("@createdDate", DateTime.Now)
+};
+
+                        try
+                        {
+                            int insertResult = DAL.ExecuteNonQuery(con, CommandType.Text, insertquery, insertParams.ToArray());
+                            if (insertResult <= 0)
+                                throw new Exception($"Insert failed for EmpCode: {empCode}");
+
+                        }
+                        catch (MySqlException ex)
+                        {
+                            ErrorLogger.LogError(ex);
+                            message("Database Error", true);
+                        }
+                    }
+                }
+
+                _transaction.Commit();
+                Session["UploadSuccessMessage"] = "Bulk Upload Complated Sucessfully";
+                Response.Redirect(Request.RawUrl);
+                //  message("Bulk upload completed successfully.", false);
+
+            }
+        }
+        catch (Exception ex)
+        {
+            if (_transaction != null && _transaction.Connection?.State == ConnectionState.Open)
+                _transaction.Rollback();
+
+            ErrorLogger.LogError(ex);
+            message("Bulk upload failed: " + ex.Message, true);
+        }
+    }
 }
 
 public class EmpHierarchyInfo
 {
-
-
     public string EmpNo { get; set; }
     public string Email { get; set; }
     public string CellNo { get; set; }
     public string ReportTo { get; set; }
     public string DeleteHirerchyEmpIDS { get; set; }
- 
+
 
 }

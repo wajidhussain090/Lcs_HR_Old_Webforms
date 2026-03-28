@@ -115,16 +115,12 @@ public partial class Advsalarydetail : Page
 
     }
 
-
-
-
     private void GetData()
     {
         LCS.BindYearDropDown(ddlYear);
         LCS.BindMonthDropDown(ddlMonth, StateHelper.workingdate.Month);
         BindParentDept();
     }
-
 
     protected void btnsave_Click(object sender, EventArgs e)
     {

@@ -719,7 +719,6 @@ VALUES
 
         }
     }
-
     private void ValidateInputsForUpdate(MySqlConnection con, string cityid)
     {
 
@@ -1114,7 +1113,6 @@ AND empRc.RouteCode=@RouteCode and empRc.citycode=@citycode LIMIT 1;";
         }
 
     }
-
     protected void dg1_PageIndexChanging(object sender, GridViewPageEventArgs e)
     {
         try
@@ -1140,7 +1138,6 @@ AND empRc.RouteCode=@RouteCode and empRc.citycode=@citycode LIMIT 1;";
             message("Unknown Error.", true);
         }
     }
-
 
     protected void dg1_RowDataBound(object sender, GridViewRowEventArgs e)
     {
@@ -1168,8 +1165,6 @@ AND empRc.RouteCode=@RouteCode and empRc.citycode=@citycode LIMIT 1;";
             }
         }
     }
-    
-
     protected void btnClearSearch_Click(object sender,EventArgs e)
     {
         try
@@ -1229,8 +1224,6 @@ WHERE l.`BILLINGCITYID` = (SELECT c.`station_id` FROM `hr_city` c WHERE c.`Code`
         return _LocationList.ToArray();
 
     }
-
-
     protected void CheckBox1_CheckedChanged(object sender, EventArgs e)
     {
        

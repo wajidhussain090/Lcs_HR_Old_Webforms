@@ -366,11 +366,29 @@
                                 <span id="spanComments" class="heading_black_thin">Comments</span>
                             </td>
                             <td>
-                                <asp:TextBox ID="txtComments" runat="server" Width="270px" MaxLength="45" AutoPostBack="false"></asp:TextBox>
+                                <asp:TextBox ID="txtComments" runat="server" Width="270px" MaxLength="90" AutoPostBack="false"></asp:TextBox>
 
                             </td>
                         </tr>
-
+                                            <tr>
+                              <td class="fCaption">
+        <span class="heading_black_thin">Upload Bulk Employee Extra Fixed </span>
+    </td>
+    <td>
+        <asp:UpdatePanel ID="UpdatePanel3" runat="server">
+            <ContentTemplate>
+                <asp:Panel ID="pnlUploader" runat="server" Visible="true">
+                    <asp:FileUpload ID="bulkEmployeeExtraFixed" runat="server" />
+                    <%--<asp:Button ID="btnupdatesalarybreakups" runat="server" Text="Update Salary Breakups" OnClick="btnupdatesalarybreakups_Click" />--%>
+                </asp:Panel>
+            </ContentTemplate>
+            <Triggers>
+                <asp:PostBackTrigger ControlID="btnUpload" />
+            </Triggers>
+        </asp:UpdatePanel>
+           <asp:Label ID="lblMessage" runat="server" ForeColor="Green" Visible="false" />
+    </td>
+</tr>
 
                         </tbody>
                     </table>
@@ -383,6 +401,7 @@
                                     <asp:Button ID="btnupdate" runat="server" Text="Update" OnClick="btnupdate_Click" Enabled="true" ValidationGroup="vg" />
                                     <asp:Button ID="btndelete" runat="server" Text="Delete" OnClick="btndelete_Click" OnClientClick="return confirm('Do you want to delete?')" Enabled="true" />
                                     <asp:Button ID="btnreset" runat="server" Text="Reset" Enabled="true" OnClick="btnreset_Click" />
+                                      <asp:Button ID="btnUpload" runat="server" Text="Employee Bulk Upload Extra" Enabled="true" OnClick="btnBulkUpload_Click" />
                                 </div>
 
                     <table>

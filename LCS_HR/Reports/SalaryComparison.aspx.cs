@@ -11,6 +11,7 @@ using System.Globalization;
 using OfficeOpenXml;
 using OfficeOpenXml.Style;
 using System.Drawing;
+using System.IO;
 
 public partial class Reports_SalaryComparison : System.Web.UI.Page
 {
@@ -239,7 +240,7 @@ public partial class Reports_SalaryComparison : System.Web.UI.Page
                                                                   );
                                   exExport.MainSheetName = "Basic_Salary_Comparison Report";
                               }
-                              else
+                              else-
                               {
 
                               }
@@ -256,16 +257,23 @@ public partial class Reports_SalaryComparison : System.Web.UI.Page
                                                                false
                                                                );
                         exExport.MainSheetName = "Salary_Comparison Report";
-                       // exExport.ExportToHttpResponse(resultSet, Response, Context, "Salary Comparison Report");
-
+                        // exExport.ExportToHttpResponse(resultSet, Response, Context, "Salary Comparison Report");
+                        ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
                         ExcelPackage excelPackage = exExport.GetExcelPackageFromDataTable(resultSet);
-                        foreach (var workSheet in excelPackage.Workbook.Worksheets)
+                        //foreach (var workSheet in excelPackage.Workbook.Worksheets)
+                        //{
+                        //    ApplyFormulas(workSheet);
+                        //}
+
+                        using (var memoryStream = new MemoryStream())
                         {
-                            ApplyFormulas(workSheet);
+                            excelPackage.SaveAs(memoryStream);
+                            Response.Clear();
+                            Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+                            Response.AddHeader("Content-Disposition", $"attachment; filename=Salary_Comparison_Report_{DateTime.Now:yyyyMMddHHmmss}.xlsx");
+                            Response.BinaryWrite(memoryStream.ToArray());
+                            Response.End();
                         }
-
-                        exExport.ExportToHttpResponse(excelPackage, Response, Context, "Wrong_Attendance_Adjustments".GetCustomFileName());
-
 
                     }
                 }
@@ -295,34 +303,70 @@ public partial class Reports_SalaryComparison : System.Web.UI.Page
 
 
     }
+
     private void ApplyFormulas(ExcelWorksheet subSheet)
     {
-        var salAdformulaAddress = new ExcelAddress(1, 1, subSheet.Dimension.Rows , 4);
+        if (subSheet.Dimension == null || subSheet.Dimension.Rows == 0 || subSheet.Dimension.Columns == 0)
+        {
+            throw new ArgumentException("Worksheet is empty or has invalid dimensions.");
+        }
 
+        int totalRows = subSheet.Dimension.Rows;
+        int totalColumns = subSheet.Dimension.Columns;
+
+        // Define ranges for conditional formatting
+        var salAdformulaAddress = new ExcelAddress(1, 1, totalRows, Math.Min(4, totalColumns));
         var _nullValues = subSheet.ConditionalFormatting.AddEqual(salAdformulaAddress);
 
-        _nullValues.Formula = @"".ToDQuote();
+        _nullValues.Formula = @""".ToDQuote()";
         _nullValues.Style.Fill.PatternType = ExcelFillStyle.Solid;
         _nullValues.Style.Fill.BackgroundColor.Color = Color.Red;
 
+        if (totalColumns >= 7) // Ensure we only apply formatting if there are enough columns
+        {
+            var salAd = new ExcelAddress(3, 7, totalRows, Math.Min(12, totalColumns)); // Adjust to valid range
+            var _nullSalaries = subSheet.ConditionalFormatting.AddGreaterThan(salAd);
 
+            _nullSalaries.Formula = "0";
+            _nullSalaries.Style.Fill.PatternType = ExcelFillStyle.Solid;
+            _nullSalaries.Style.Fill.BackgroundColor.Color = Color.Red;
+            _nullSalaries.StopIfTrue = true;
 
-        var salAd = new ExcelAddress(3, 7, subSheet.Dimension.Rows , 6);
-
-        var _nullSalaries = subSheet.ConditionalFormatting.AddGreaterThan(salAd);
-
-        _nullSalaries.Formula = @"0";
-        _nullSalaries.Style.Fill.PatternType = ExcelFillStyle.Solid;
-        _nullSalaries.Style.Fill.BackgroundColor.Color = Color.Red;
-        _nullSalaries.StopIfTrue = true;
-
-        _nullSalaries.Priority = 1;
-        _nullValues.Priority = 2;
-
-
-
-
+            // Assign priorities
+            _nullSalaries.Priority = 1;
+            _nullValues.Priority = 2;
+        }
     }
+
+
+    //private void ApplyFormulas(ExcelWorksheet subSheet)
+    //{
+    //    var salAdformulaAddress = new ExcelAddress(1, 1, subSheet.Dimension.Rows , 4);
+
+    //    var _nullValues = subSheet.ConditionalFormatting.AddEqual(salAdformulaAddress);
+
+    //    _nullValues.Formula = @"".ToDQuote();
+    //    _nullValues.Style.Fill.PatternType = ExcelFillStyle.Solid;
+    //    _nullValues.Style.Fill.BackgroundColor.Color = Color.Red;
+
+
+
+    //    var salAd = new ExcelAddress(3, 7, subSheet.Dimension.Rows , 6);
+
+    //    var _nullSalaries = subSheet.ConditionalFormatting.AddGreaterThan(salAd);
+
+    //    _nullSalaries.Formula = @"0";
+    //    _nullSalaries.Style.Fill.PatternType = ExcelFillStyle.Solid;
+    //    _nullSalaries.Style.Fill.BackgroundColor.Color = Color.Red;
+    //    _nullSalaries.StopIfTrue = true;
+
+    //    _nullSalaries.Priority = 1;
+    //    _nullValues.Priority = 2;
+
+
+
+
+    //}
     private void BindParentDept()
     {
         using (var con = DAL.GetConnection())

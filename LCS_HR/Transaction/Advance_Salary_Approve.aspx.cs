@@ -210,10 +210,6 @@ FROM
         Response.Redirect(Request.RawUrl,false);
 Context.ApplicationInstance.CompleteRequest();
     }
-
-
-
-
     protected void dg1_PageIndexChanging(object sender, GridViewPageEventArgs e)
     {
         try

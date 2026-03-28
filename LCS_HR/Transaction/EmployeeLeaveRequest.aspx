@@ -832,7 +832,27 @@
 
                                                 </td>
                                             </tr>
+                                             <tr>
+           <td class="fCaption">
+        <span class="heading_black_thin">Upload Bulk Employee Leave Request </span>
+    </td>
+    <td>
+        <asp:UpdatePanel ID="UpdatePanel3" runat="server">
+            <ContentTemplate>
+                <asp:Panel ID="pnlUploader" runat="server" Visible="true">
+                    <asp:FileUpload ID="LeaveRequestFile" runat="server" />
+                    <%--<asp:Button ID="btnupdatesalarybreakups" runat="server" Text="Update Salary Breakups" OnClick="btnupdatesalarybreakups_Click" />--%>
+                </asp:Panel>
+            </ContentTemplate>
+            <Triggers>
+                <asp:PostBackTrigger ControlID="btnUpload" />
+            </Triggers>
+        </asp:UpdatePanel>
+        <asp:Label ID="lblMessage" runat="server" ForeColor="Green" Visible="false" />
 
+
+    </td>
+</tr>
 
                                         </tbody>
                                     </table>
@@ -845,6 +865,7 @@
                                     <asp:Button ID="btnupdate" runat="server" Text="Update" OnClick="btnupdate_Click" Enabled="true" ValidationGroup="vg" />
                                     <asp:Button ID="btndelete" runat="server" Text="Delete" OnClick="btndelete_Click" OnClientClick="return confirm('Do you want to delete?')" Enabled="true" />
                                     <asp:Button ID="btnreset" runat="server" Text="Reset" Enabled="true" OnClick="btnreset_Click" />
+                                     <asp:Button ID="btnUpload" runat="server" Text="Bulk Insertion Leave Request" Enabled="true" OnClick="btnBulkUpload_Click" />
                                 </div>
 
 

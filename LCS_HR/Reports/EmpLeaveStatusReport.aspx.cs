@@ -79,7 +79,7 @@ public partial class Reports_EmpLeaveStatusReport : System.Web.UI.Page
         tempDataTable.Columns.Add("Availed_Leaves", typeof(int));
         tempDataTable.Columns.Add("Total_Leaves", typeof(int));
         tempDataTable.Columns.Add("Balance_Leaves", typeof(int));
-       
+
     }
 
     private void genrateMonthWiseDataTable()
@@ -98,7 +98,7 @@ public partial class Reports_EmpLeaveStatusReport : System.Web.UI.Page
                              .TakeWhile(e => e <= end)
                              .Select(e => e.ToString("MMMM"));
 
-      
+
 
 
         tempDataTable.Columns.Add("EMP_NO", typeof(string));
@@ -122,7 +122,7 @@ public partial class Reports_EmpLeaveStatusReport : System.Web.UI.Page
         tempDataTable.Columns.Add("May", typeof(int));
         tempDataTable.Columns.Add("June", typeof(int)); */
         tempDataTable.Columns.Add("Total", typeof(int));
-        
+
     }
 
 
@@ -276,409 +276,570 @@ public partial class Reports_EmpLeaveStatusReport : System.Web.UI.Page
     //}
 
 
-
-    private void employeeLeaveBalance(DataTable dt,string fiscaldat1, string fiscaldate2)
+    private void EmployeeLeaveBalance(
+    DataTable dt,
+    DateTime fiscalFrom,
+    DateTime fiscalTo)
     {
-        float EmpSalary = 0;
-        float perdaySalry = 0;
-        int cashableLeave = 0;
-        int totalleaved = 0;
-        int balanceLeave = 0;
-        int CashAbleQouta = 0;
-        string query = "";
-        string jan = StartFiscalYear[1]+ "-01-01";
-        if(dt.Rows.Count>0)
+        using (var con = DAL.GetConnection())
         {
-            using (var con = DAL.GetConnection())
+            // =====================================================
+            // 1. Load Salaries (ONE TIME)
+            // =====================================================
+            DataTable salaryDT = DAL.ExecuteDataTable(
+                con,
+                CommandType.Text,
+                "SELECT EMP_NO, FixGrossSalary as GrossSalary FROM hr_employeepersonaldetail where left_date is null;"
+            );
+
+            Dictionary<string, float> salaryDict = salaryDT.AsEnumerable()
+                .ToDictionary(
+                    r => r["EMP_NO"].ToString(),
+                    r => Convert.ToSingle(r["GrossSalary"])
+                );
+
+            // =====================================================
+            // 2. Selected Leave Codes
+            // =====================================================
+            string leaveCodes = string.Join(",",
+                cblemps.Items.Cast<ListItem>()
+                .Where(i => i.Selected)
+                .Select(i => i.Value));
+
+            if (string.IsNullOrEmpty(leaveCodes))
+                return;
+
+            // =====================================================
+            // 3. Load Leaves (ONE TIME)
+            // =====================================================
+            string leaveQuery = string.Format(@"
+    SELECT
+        e.EMP_NO,
+        e.NAME,
+        ls.Code AS LeaveCode,
+        ls.FullName AS LeaveType,
+        ls.Total_Leaves,
+        IFNULL(SUM(DATEDIFF(elr.LeaveToDate, elr.LeaveFromDate) + 1), 0) AS Availed_Leaves,
+        ls.Total_Leaves 
+            - IFNULL(SUM(DATEDIFF(elr.LeaveToDate, elr.LeaveFromDate) + 1), 0) AS Balance_Leaves
+    FROM hr_employeepersonaldetail e
+    CROSS JOIN hr_leavestructure ls
+    LEFT JOIN hr_employeeleaverequest elr
+        ON elr.Emp_No = e.EMP_NO
+       AND elr.LeaveCode = ls.Code
+       AND elr.LeaveFromDate BETWEEN @from AND @to
+    WHERE ls.Code IN ({0})
+      AND e.left_date IS NULL
+    GROUP BY e.EMP_NO, ls.Code
+", leaveCodes);
+
+
+            DataTable leaveDT = DAL.ExecuteDataTable(
+                con,
+                CommandType.Text,
+                leaveQuery,
+                new MySqlParameter("@from", fiscalFrom),
+                new MySqlParameter("@to", fiscalTo)
+            );
+
+            Dictionary<string, List<DataRow>> leaveLookup =
+                leaveDT.AsEnumerable()
+                    .GroupBy(r => r["EMP_NO"].ToString())
+                    .ToDictionary(g => g.Key, g => g.ToList());
+
+            // =====================================================
+            // 4. Process Employees
+            // =====================================================
+            foreach (DataRow emp in dt.Rows)
             {
-                for (int i = 0; i < dt.Rows.Count; i++)
+                string empNo = emp["EMP_NO"].ToString();
+                if (!leaveLookup.ContainsKey(empNo))
+                    continue;
+
+                DateTime appointDate = Convert.ToDateTime(emp["APPOINT_DATE"]);
+                bool confirmed = emp["IsConfirmed"].ToString() == "1";
+                bool permanent = emp["JobTypeId"].ToString() == "1";
+                bool married = emp["MARITAL_STATUS"].ToString() == "M";
+                string gender = emp["GENDER"].ToString();
+
+                float salary = salaryDict.ContainsKey(empNo)
+                    ? salaryDict[empNo]
+                    : 0;
+
+                int monthsApart = (fiscalTo.Year - appointDate.Year) * 12
+                                + fiscalTo.Month - appointDate.Month;
+
+                if (appointDate.Day <= 15)
+                    monthsApart++;
+
+                foreach (DataRow leave in leaveLookup[empNo])
                 {
-                    DataTable salary = new DataTable();
-                    salary = DAL.ExecuteDataTable(con, CommandType.Text, "SELECT FixGrossSalary('"+ dt.Rows[i]["EMP_NO"] + "') AS 'gross Salary' "); 
-                    EmpSalary = float.Parse(salary.Rows[0][0].ToString());
-                    
-                    query = @"SELECT
-                            ab.EMP_NO
-                            ,ab.NAME 
-                            ,ls.Code AS LeaveCode
-                            ,ls.`FullName` AS LeaveType
-                            ,ls.`Total_Leaves`
-                            ,IFNULL(ab.Availed_Leaves,0) AS Availed_Leaves
-                            ,IFNULL((ls.`Total_Leaves`- Availed_Leaves),Total_Leaves) AS Balance_Leaves 
-                            FROM hr_leavestructure ls 
-                             LEFT JOIN  
-                             (
-                            SELECT DISTINCT emd.`EMP_NO`,emd.NAME,depart.FullName AS Dept,elr.LeaveCode 
-                            -- ,elr.LeaveFromDate,elr.LeaveToDate
-                            ,SUM(DATEDIFF(elr.`LeaveToDate`,elr.`LeaveFromDate`)+1) AS Availed_Leaves 
-                            FROM hr_employeepersonaldetail emd
-                            INNER JOIN hr_employeeleaverequest elr ON emd.`EMP_NO` =elr.`Emp_No`
-                             INNER JOIN hr_employeedepartmentdetails em ON em.`Emp_No`=emd.`EMP_NO` AND em.`ToDate` IS NULL
-                            INNER JOIN hr_subdepartment depart ON depart.`SDID`=em.`DeptCode`
-                            WHERE 
-                            elr.Emp_No = '" + dt.Rows[i]["EMP_NO"] + "' AND elr.`LeaveFromDate` BETWEEN '"+fiscaldat1+"' AND '"+fiscaldate2+"'  GROUP BY elr.Emp_No, elr.LeaveCode ) AS ab ON ab.LeaveCode = ls.Code WHERE ls.Code IN ( ";
-                    
-                    foreach (ListItem item in cblemps.Items)
+                    string code = leave["LeaveCode"].ToString();
+                    string type = leave["LeaveType"].ToString();
+                    int total = Convert.ToInt32(leave["Total_Leaves"]);
+                    int availed = Convert.ToInt32(leave["Availed_Leaves"]);
+                    int balance = total - availed;
+                    int quota = 0;
+                    int cashable = 0;
+
+                    switch (code)
                     {
-                       
-                        if(item.Selected)
-                        {
-                            query += item.Value + ",";
-                        }
-                       
-                    }
-                    query=query.Remove(query.Length - 1);
+                        case "001": // Annual
+                            total = appointDate < fiscalFrom ? total : monthsApart * 2;
+                            balance = total - availed;
 
-                    query += " ) ;";
-                         
-                    DataTable leaves = new DataTable();
-                    leaves = DAL.ExecuteDataTable(con, CommandType.Text,query);
-
-                    if (leaves.Rows.Count > 0)
-                    {
-                        for (int a = 0; a < leaves.Rows.Count; a++)
-                        {
-                            if (EmpSalary >= 50000)
+                            if (confirmed && permanent)
                             {
-                                if (leaves.Rows[a]["LeaveCode"].ToString() == "001")
-                                {
-                                    if (Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]) < Convert.ToDateTime(fiscaldat1))
-                                    {
-                                        totalleaved = int.Parse(leaves.Rows[a]["Total_Leaves"].ToString());
-                                        balanceLeave = totalleaved - int.Parse(leaves.Rows[a]["Availed_Leaves"].ToString());
-
-                                        if (dt.Rows[i]["IsConfirmed"].ToString() == "1" && dt.Rows[i]["JobTypeId"].ToString() == "1" )
-                                        {
-                                            CashAbleQouta = totalleaved / 2;
-                                            if (int.Parse(leaves.Rows[a]["Balance_Leaves"].ToString()) >= 12)
-                                            { cashableLeave = 12; }
-                                            else { cashableLeave = int.Parse(leaves.Rows[a]["Balance_Leaves"].ToString()); }
-                                        }
-                                        else
-                                        {
-                                            cashableLeave = 0;
-                                            CashAbleQouta = 0;
-                                        }
-                                    }
-                                    else
-                                    {
-
-
-                                        int monthsApart = 12 * (Convert.ToDateTime(fiscaldate2).Year - Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]).Year ) +  Convert.ToDateTime(fiscaldate2).Month - Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]).Month;
-                                        if (Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]) <= Convert.ToDateTime("2022-01-01"))
-                                        {
-                                            monthsApart = Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]).Day > 15 ? monthsApart : monthsApart + 1;
-                                        }
-                                        totalleaved = 2 * monthsApart;
-                                       // totalleaved = 2 * monthsApart;
-                                        if(dt.Rows[i]["IsConfirmed"].ToString()=="1" && dt.Rows[i]["JobTypeId"].ToString()=="1" )
-                                        {
-                                            CashAbleQouta = monthsApart < 6 ? 0 : totalleaved / 2;
-                                            // CashAbleQouta = totalleaved / 2;
-                                            balanceLeave = totalleaved - int.Parse(leaves.Rows[a]["Availed_Leaves"].ToString());
-                                            if (balanceLeave >= CashAbleQouta)
-                                            { cashableLeave = CashAbleQouta; }
-
-                                            else { cashableLeave = balanceLeave; }
-
-                                        }
-                                        else
-                                        {
-                                            CashAbleQouta = 0 ;
-                                            balanceLeave = totalleaved - int.Parse(leaves.Rows[a]["Availed_Leaves"].ToString());
-                                            cashableLeave = 0;
-                                        }
-
-                                        
-                                    
-                                    }
-
-
-                                    tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
-                                       leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], totalleaved, CashAbleQouta
-                                        , leaves.Rows[a]["Availed_Leaves"], balanceLeave, cashableLeave);
-                                }
-                                else if (leaves.Rows[a]["LeaveCode"].ToString() == "002")
-                                {
-                                    if (Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]) < Convert.ToDateTime(fiscaldat1))
-                                    {
-                                        totalleaved = int.Parse(leaves.Rows[a]["Total_Leaves"].ToString());
-                                        balanceLeave = totalleaved - int.Parse(leaves.Rows[a]["Availed_Leaves"].ToString());
-
-                                    }
-                                    else
-                                    {
-                                        float countLeave = 8 / 12F;
-                                        int monthsApart = 12 * (Convert.ToDateTime(fiscaldate2).Year - Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]).Year) + Convert.ToDateTime(fiscaldate2).Month - Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]).Month;
-                                      
-                                        monthsApart = Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]).Day > 15 ? monthsApart : monthsApart + 1;
-                                        totalleaved = int.Parse(Math.Round(monthsApart * countLeave,0).ToString());
-                                        balanceLeave = totalleaved - int.Parse(leaves.Rows[a]["Availed_Leaves"].ToString());
-
-
-                                    }
-
-
-                                        tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
-                                        leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], totalleaved, 0
-                                        , leaves.Rows[a]["Availed_Leaves"], balanceLeave , 0);
-                                }
-                                else if (leaves.Rows[a]["LeaveCode"].ToString() == "003")
-                                {
-                                    if (dt.Rows[i]["MARITAL_STATUS"].ToString() == "M" && dt.Rows[i]["GENDER"].ToString()=="M")
-                                    {
-                                        tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
-                                            leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
-                                            , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
-                                    }
-                                    else
-                                    {
-                                         tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
-                                            leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], 0, 0
-                                            , 0, 0, 0);
-                                    }
-                                }
-                                else if (leaves.Rows[a]["LeaveCode"].ToString() == "004")
-                                {
-                                    if (dt.Rows[i]["MARITAL_STATUS"].ToString() == "M" && dt.Rows[i]["GENDER"].ToString() == "F")
-                                    {
-                                        tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
-                                        leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
-                                        , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
-                                    }
-                                    else
-                                    {
-                                        tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
-                                           leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], 0, 0
-                                           , 0, 0, 0);
-                                    }
-                                }
-                                else if (leaves.Rows[a]["LeaveCode"].ToString() == "005")
-                                {
-                                    tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
-                                        leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
-                                        , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
-                                }
-                                else if (leaves.Rows[a]["LeaveCode"].ToString() == "006")
-                                {
-                                    tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
-                                        leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
-                                        , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
-                                }
-                                else if (leaves.Rows[a]["LeaveCode"].ToString() == "007")
-                                {
-                                    tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
-                                        leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
-                                        , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
-                                }
-                                else if (leaves.Rows[a]["LeaveCode"].ToString() == "008")
-                                {
-                                    tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
-                                       leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
-                                        , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
-                                }
-                                else if (leaves.Rows[a]["LeaveCode"].ToString() == "009")
-                                {
-                                    if (dt.Rows[i]["MARITAL_STATUS"].ToString() == "M" && dt.Rows[i]["GENDER"].ToString() == "F")
-                                    {
-                                        tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
-                                        leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
-                                        , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
-                                    }
-                                    else
-                                    {
-                                        tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
-                                        leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], 0, 0
-                                        , 0, 0, 0);
-                                    }
-                                }
+                                quota = salary >= 50000 ? total / 2 : total;
+                                cashable = Math.Max(0, Math.Min(balance, quota));
                             }
+                            break;
 
-                            else
-                            {
-                             
-                                if (leaves.Rows[a]["LeaveCode"].ToString() == "001")
-                                {
-                                    if (Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]) < Convert.ToDateTime(fiscaldat1))
-                                    {
-                                        totalleaved = int.Parse(leaves.Rows[a]["Total_Leaves"].ToString());
-                                        balanceLeave = totalleaved - int.Parse(leaves.Rows[a]["Availed_Leaves"].ToString());
-                                        if (dt.Rows[i]["IsConfirmed"].ToString() == "1" && dt.Rows[i]["JobTypeId"].ToString() == "1" )
-                                        {
-                                            
-                                            CashAbleQouta = totalleaved;
-                                            cashableLeave = int.Parse(leaves.Rows[a]["Balance_Leaves"].ToString());
-                                        }
-                                        else
-                                        {
-                                            cashableLeave = 0;
-                                            CashAbleQouta = 0;
-                                        }
-                                    }
-                                    else
-                                    {
-                                        int monthsApart = 12 * (Convert.ToDateTime(fiscaldate2).Year - Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]).Year) + Convert.ToDateTime(fiscaldate2).Month - Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]).Month;
+                        case "002": // Casual
+                            if (appointDate >= fiscalFrom)
+                                total = (int)Math.Round(monthsApart * (8f / 12f));
+                            balance = total - availed;
+                            break;
 
-                                        if (Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]) <= Convert.ToDateTime(jan))
-                                        {
-                                            monthsApart = Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]).Day > 15 ? monthsApart : monthsApart + 1;
-                                        }
-                                        
-                                        totalleaved = 2 * monthsApart;
-                                        // totalleaved = 2 * monthsApart;
-                                        balanceLeave = totalleaved - int.Parse(leaves.Rows[a]["Availed_Leaves"].ToString());
-                                        if (dt.Rows[i]["IsConfirmed"].ToString() == "1" && dt.Rows[i]["JobTypeId"].ToString() == "1" )
-                                        {
-                                            if (monthsApart < 6)
-                                            {
-                                                CashAbleQouta = 0;
-                                                cashableLeave = 0;
-                                            }
-                                            else
-                                            {
-                                                CashAbleQouta = totalleaved;
-                                                cashableLeave = balanceLeave;
-                                            }
-                                        }
-                                        else
-                                        {
-                                            CashAbleQouta = 0;
-                                            cashableLeave = 0;
-                                        }
-                                    }
+                        case "003": // Paternity
+                            if (!(married && gender == "M"))
+                                total = availed = balance = 0;
+                            break;
 
+                        case "004":
+                        case "009": // Maternity
+                            if (!(married && gender == "F"))
+                                total = availed = balance = 0;
+                            break;
 
-                                    tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"] , dt.Rows[i]["Department"], 
-                                        leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], totalleaved, CashAbleQouta
-                                        , leaves.Rows[a]["Availed_Leaves"], balanceLeave, cashableLeave);
-                                }
-                                else if (leaves.Rows[a]["LeaveCode"].ToString() == "002")
-                                {
-                                    if (Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]) < Convert.ToDateTime(fiscaldat1))
-                                    {
-                                        totalleaved = int.Parse(leaves.Rows[a]["Total_Leaves"].ToString());
-                                        balanceLeave = totalleaved - int.Parse(leaves.Rows[a]["Availed_Leaves"].ToString());
-
-                                    }
-                                    else
-                                    {
-                                        float countLeave = 8 / 12F;
-                                       // int count = Convert.ToInt32(Math.Round(countLeave, 0));
-                                        int monthsApart = 12 * (Convert.ToDateTime(fiscaldate2).Year - Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]).Year) + Convert.ToDateTime(fiscaldate2).Month - Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]).Month;
-                                        monthsApart= Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]).Day > 15 ? monthsApart : monthsApart + 1;
-                                        totalleaved = int.Parse( Math.Round(monthsApart * countLeave).ToString());
-                                        balanceLeave = totalleaved - int.Parse(leaves.Rows[a]["Availed_Leaves"].ToString());
-
-
-                                    }
-
-
-                                    tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
-                                          leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], totalleaved, 0
-                                        , leaves.Rows[a]["Availed_Leaves"], balanceLeave, 0);
-                                }
-                                else if (leaves.Rows[a]["LeaveCode"].ToString() == "003")
-                                {
-                                    if (dt.Rows[i]["MARITAL_STATUS"].ToString() == "M" && dt.Rows[i]["GENDER"].ToString() == "M")
-                                    {
-                                        tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
-                                            leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
-                                            , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
-                                    }
-                                    else
-                                    {
-                                        tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
-                                           leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], 0, 0
-                                           , 0, 0, 0);
-                                    }
-                                }
-                                else if (leaves.Rows[a]["LeaveCode"].ToString() == "004")
-                                {
-                                    if (dt.Rows[i]["MARITAL_STATUS"].ToString() == "M" && dt.Rows[i]["GENDER"].ToString() == "F")
-                                    {
-                                        tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
-                                        leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
-                                        , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
-                                    }
-                                    else
-                                    {
-                                        tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
-                                           leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], 0, 0
-                                           , 0, 0, 0);
-                                    }
-                                }
-                                else if (leaves.Rows[a]["LeaveCode"].ToString() == "005")
-                                {
-                                    tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
-                                        leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
-                                        , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
-                                }
-                                else if (leaves.Rows[a]["LeaveCode"].ToString() == "006")
-                                {
-                                    tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
-                                         leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
-                                        , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
-                                }
-                                else if (leaves.Rows[a]["LeaveCode"].ToString() == "007")
-                                {
-                                    tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"]
-                                      , leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
-                                        , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
-                                }
-                                else if (leaves.Rows[a]["LeaveCode"].ToString() == "008")
-                                {
-                                    tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
-                                        leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
-                                        , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
-                                }
-                                else if (leaves.Rows[a]["LeaveCode"].ToString() == "009")
-                                {
-                                    if (dt.Rows[i]["MARITAL_STATUS"].ToString() == "M" && dt.Rows[i]["GENDER"].ToString() == "F")
-                                    {
-                                        tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
-                                        leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
-                                        , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
-                                    }
-                                    else
-                                    {
-                                        tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
-                                        leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], 0, 0
-                                        , 0, 0, 0);
-                                    }
-                                }
-                            }
-                        }
-
-                      
-                       
+                        default:
+                            balance = total - availed;
+                            break;
                     }
-                 
 
-                    
+                    tempDataTable.Rows.Add(
+                        emp["Zone"],
+                        emp["City"],
+                        empNo,
+                        emp["NAME"],
+                        emp["Department"],
+                        code,
+                        type,
+                        total,
+                        quota,
+                        availed,
+                        balance,
+                        cashable
+                    );
                 }
             }
         }
-
-
-        
     }
+
+
+    //private void employeeLeaveBalance(DataTable dt,string fiscaldat1, string fiscaldate2)
+    //{
+    //    float EmpSalary = 0;
+    //    float perdaySalry = 0;
+    //    int cashableLeave = 0;
+    //    int totalleaved = 0;
+    //    int balanceLeave = 0;
+    //    int CashAbleQouta = 0;
+    //    string query = "";
+    //    string jan = StartFiscalYear[1]+ "-01-01";
+    //    if(dt.Rows.Count>0)
+    //    {
+    //        using (var con = DAL.GetConnection())
+    //        {
+    //            for (int i = 0; i < dt.Rows.Count; i++)
+    //            {
+    //                DataTable salary = new DataTable();
+    //                salary = DAL.ExecuteDataTable(con, CommandType.Text, "SELECT FixGrossSalary('"+ dt.Rows[i]["EMP_NO"] + "') AS 'gross Salary' "); 
+    //                EmpSalary = float.Parse(salary.Rows[0][0].ToString());
+
+    //                query = @"SELECT
+    //                        ab.EMP_NO
+    //                        ,ab.NAME 
+    //                        ,ls.Code AS LeaveCode
+    //                        ,ls.`FullName` AS LeaveType
+    //                        ,ls.`Total_Leaves`
+    //                        ,IFNULL(ab.Availed_Leaves,0) AS Availed_Leaves
+    //                        ,IFNULL((ls.`Total_Leaves`- Availed_Leaves),Total_Leaves) AS Balance_Leaves 
+    //                        FROM hr_leavestructure ls 
+    //                         LEFT JOIN  
+    //                         (
+    //                        SELECT DISTINCT emd.`EMP_NO`,emd.NAME,depart.FullName AS Dept,elr.LeaveCode 
+    //                        -- ,elr.LeaveFromDate,elr.LeaveToDate
+    //                        ,SUM(DATEDIFF(elr.`LeaveToDate`,elr.`LeaveFromDate`)+1) AS Availed_Leaves 
+    //                        FROM hr_employeepersonaldetail emd
+    //                        INNER JOIN hr_employeeleaverequest elr ON emd.`EMP_NO` =elr.`Emp_No`
+    //                         INNER JOIN hr_employeedepartmentdetails em ON em.`Emp_No`=emd.`EMP_NO` AND em.`ToDate` IS NULL
+    //                        INNER JOIN hr_subdepartment depart ON depart.`SDID`=em.`DeptCode`
+    //                        WHERE 
+    //                        elr.Emp_No = '" + dt.Rows[i]["EMP_NO"] + "' AND elr.`LeaveFromDate` BETWEEN '"+fiscaldat1+"' AND '"+fiscaldate2+"'  GROUP BY elr.Emp_No, elr.LeaveCode ) AS ab ON ab.LeaveCode = ls.Code WHERE ls.Code IN ( ";
+
+    //                foreach (ListItem item in cblemps.Items)
+    //                {
+
+    //                    if(item.Selected)
+    //                    {
+    //                        query += item.Value + ",";
+    //                    }
+
+    //                }
+    //                query=query.Remove(query.Length - 1);
+
+    //                query += " ) ;";
+
+    //                DataTable leaves = new DataTable();
+    //                leaves = DAL.ExecuteDataTable(con, CommandType.Text,query);
+
+    //                if (leaves.Rows.Count > 0)
+    //                {
+    //                    for (int a = 0; a < leaves.Rows.Count; a++)
+    //                    {
+    //                        if (EmpSalary >= 50000)
+    //                        {
+    //                            if (leaves.Rows[a]["LeaveCode"].ToString() == "001")
+    //                            {
+    //                                if (Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]) < Convert.ToDateTime(fiscaldat1))
+    //                                {
+    //                                    totalleaved = int.Parse(leaves.Rows[a]["Total_Leaves"].ToString());
+    //                                    balanceLeave = totalleaved - int.Parse(leaves.Rows[a]["Availed_Leaves"].ToString());
+
+    //                                    if (dt.Rows[i]["IsConfirmed"].ToString() == "1" && dt.Rows[i]["JobTypeId"].ToString() == "1" && dt.Rows[i]["EMPLOYEE_TYPE"].ToString() == "001" && dt.Rows[i]["EMPLOYEE_TYPE"].ToString() == "003")
+    //                                    {
+    //                                        CashAbleQouta = totalleaved / 2;
+    //                                        if (int.Parse(leaves.Rows[a]["Balance_Leaves"].ToString()) >= 12)
+    //                                        { cashableLeave = 12; }
+    //                                        else { cashableLeave = int.Parse(leaves.Rows[a]["Balance_Leaves"].ToString()); }
+    //                                    }
+    //                                    else
+    //                                    {
+    //                                        cashableLeave = 0;
+    //                                        CashAbleQouta = 0;
+    //                                    }
+    //                                }
+    //                                else
+    //                                {
+
+
+    //                                    int monthsApart = 12 * (Convert.ToDateTime(fiscaldate2).Year - Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]).Year ) +  Convert.ToDateTime(fiscaldate2).Month - Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]).Month;
+    //                                    if (Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]) <= Convert.ToDateTime("2022-01-01"))
+    //                                    {
+    //                                        monthsApart = Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]).Day > 15 ? monthsApart : monthsApart + 1;
+    //                                    }
+    //                                    totalleaved = 2 * monthsApart;
+    //                                   // totalleaved = 2 * monthsApart;
+    //                                    if(dt.Rows[i]["IsConfirmed"].ToString()=="1" && dt.Rows[i]["JobTypeId"].ToString()=="1" )
+    //                                    {
+    //                                        CashAbleQouta = monthsApart < 6 ? 0 : totalleaved / 2;
+    //                                        // CashAbleQouta = totalleaved / 2;
+    //                                        balanceLeave = totalleaved - int.Parse(leaves.Rows[a]["Availed_Leaves"].ToString());
+    //                                        if (balanceLeave >= CashAbleQouta)
+    //                                        { cashableLeave = CashAbleQouta; }
+
+    //                                        else { cashableLeave = balanceLeave; }
+
+    //                                    }
+    //                                    else
+    //                                    {
+    //                                        CashAbleQouta = 0 ;
+    //                                        balanceLeave = totalleaved - int.Parse(leaves.Rows[a]["Availed_Leaves"].ToString());
+    //                                        cashableLeave = 0;
+    //                                    }
+
+
+
+    //                                }
+
+
+    //                                tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
+    //                                   leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], totalleaved, CashAbleQouta
+    //                                    , leaves.Rows[a]["Availed_Leaves"], balanceLeave, cashableLeave);
+    //                            }
+    //                            else if (leaves.Rows[a]["LeaveCode"].ToString() == "002")
+    //                            {
+    //                                if (Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]) < Convert.ToDateTime(fiscaldat1))
+    //                                {
+    //                                    totalleaved = int.Parse(leaves.Rows[a]["Total_Leaves"].ToString());
+    //                                    balanceLeave = totalleaved - int.Parse(leaves.Rows[a]["Availed_Leaves"].ToString());
+
+    //                                }
+    //                                else
+    //                                {
+    //                                    float countLeave = 8 / 12F;
+    //                                    int monthsApart = 12 * (Convert.ToDateTime(fiscaldate2).Year - Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]).Year) + Convert.ToDateTime(fiscaldate2).Month - Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]).Month;
+
+    //                                    monthsApart = Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]).Day > 15 ? monthsApart : monthsApart + 1;
+    //                                    totalleaved = int.Parse(Math.Round(monthsApart * countLeave,0).ToString());
+    //                                    balanceLeave = totalleaved - int.Parse(leaves.Rows[a]["Availed_Leaves"].ToString());
+
+
+    //                                }
+
+
+    //                                    tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
+    //                                    leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], totalleaved, 0
+    //                                    , leaves.Rows[a]["Availed_Leaves"], balanceLeave , 0);
+    //                            }
+    //                            else if (leaves.Rows[a]["LeaveCode"].ToString() == "003")
+    //                            {
+    //                                if (dt.Rows[i]["MARITAL_STATUS"].ToString() == "M" && dt.Rows[i]["GENDER"].ToString()=="M")
+    //                                {
+    //                                    tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
+    //                                        leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
+    //                                        , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
+    //                                }
+    //                                else
+    //                                {
+    //                                     tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
+    //                                        leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], 0, 0
+    //                                        , 0, 0, 0);
+    //                                }
+    //                            }
+    //                            else if (leaves.Rows[a]["LeaveCode"].ToString() == "004")
+    //                            {
+    //                                if (dt.Rows[i]["MARITAL_STATUS"].ToString() == "M" && dt.Rows[i]["GENDER"].ToString() == "F")
+    //                                {
+    //                                    tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
+    //                                    leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
+    //                                    , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
+    //                                }
+    //                                else
+    //                                {
+    //                                    tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
+    //                                       leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], 0, 0
+    //                                       , 0, 0, 0);
+    //                                }
+    //                            }
+    //                            else if (leaves.Rows[a]["LeaveCode"].ToString() == "005")
+    //                            {
+    //                                tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
+    //                                    leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
+    //                                    , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
+    //                            }
+    //                            else if (leaves.Rows[a]["LeaveCode"].ToString() == "006")
+    //                            {
+    //                                tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
+    //                                    leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
+    //                                    , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
+    //                            }
+    //                            else if (leaves.Rows[a]["LeaveCode"].ToString() == "007")
+    //                            {
+    //                                tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
+    //                                    leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
+    //                                    , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
+    //                            }
+    //                            else if (leaves.Rows[a]["LeaveCode"].ToString() == "008")
+    //                            {
+    //                                tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
+    //                                   leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
+    //                                    , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
+    //                            }
+    //                            else if (leaves.Rows[a]["LeaveCode"].ToString() == "009")
+    //                            {
+    //                                if (dt.Rows[i]["MARITAL_STATUS"].ToString() == "M" && dt.Rows[i]["GENDER"].ToString() == "F")
+    //                                {
+    //                                    tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
+    //                                    leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
+    //                                    , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
+    //                                }
+    //                                else
+    //                                {
+    //                                    tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
+    //                                    leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], 0, 0
+    //                                    , 0, 0, 0);
+    //                                }
+    //                            }
+    //                        }
+
+    //                        else
+    //                        {
+
+    //                            if (leaves.Rows[a]["LeaveCode"].ToString() == "001")
+    //                            {
+    //                                if (Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]) < Convert.ToDateTime(fiscaldat1))
+    //                                {
+    //                                    totalleaved = int.Parse(leaves.Rows[a]["Total_Leaves"].ToString());
+    //                                    balanceLeave = totalleaved - int.Parse(leaves.Rows[a]["Availed_Leaves"].ToString());
+    //                                    if (dt.Rows[i]["IsConfirmed"].ToString() == "1" && dt.Rows[i]["JobTypeId"].ToString() == "1" )
+    //                                    {
+
+    //                                        CashAbleQouta = totalleaved;
+    //                                        cashableLeave = int.Parse(leaves.Rows[a]["Balance_Leaves"].ToString());
+    //                                    }
+    //                                    else
+    //                                    {
+    //                                        cashableLeave = 0;
+    //                                        CashAbleQouta = 0;
+    //                                    }
+    //                                }
+    //                                else
+    //                                {
+    //                                    int monthsApart = 12 * (Convert.ToDateTime(fiscaldate2).Year - Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]).Year) + Convert.ToDateTime(fiscaldate2).Month - Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]).Month;
+
+    //                                    if (Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]) <= Convert.ToDateTime(jan))
+    //                                    {
+    //                                        monthsApart = Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]).Day > 15 ? monthsApart : monthsApart + 1;
+    //                                    }
+
+    //                                    totalleaved = 2 * monthsApart;
+    //                                    // totalleaved = 2 * monthsApart;
+    //                                    balanceLeave = totalleaved - int.Parse(leaves.Rows[a]["Availed_Leaves"].ToString());
+    //                                    if (dt.Rows[i]["IsConfirmed"].ToString() == "1" && dt.Rows[i]["JobTypeId"].ToString() == "1" )
+    //                                    {
+    //                                        if (monthsApart < 6)
+    //                                        {
+    //                                            CashAbleQouta = 0;
+    //                                            cashableLeave = 0;
+    //                                        }
+    //                                        else
+    //                                        {
+    //                                            CashAbleQouta = totalleaved;
+    //                                            cashableLeave = balanceLeave;
+    //                                        }
+    //                                    }
+    //                                    else
+    //                                    {
+    //                                        CashAbleQouta = 0;
+    //                                        cashableLeave = 0;
+    //                                    }
+    //                                }
+
+
+    //                                tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"] , dt.Rows[i]["Department"], 
+    //                                    leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], totalleaved, CashAbleQouta
+    //                                    , leaves.Rows[a]["Availed_Leaves"], balanceLeave, cashableLeave);
+    //                            }
+    //                            else if (leaves.Rows[a]["LeaveCode"].ToString() == "002")
+    //                            {
+    //                                if (Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]) < Convert.ToDateTime(fiscaldat1))
+    //                                {
+    //                                    totalleaved = int.Parse(leaves.Rows[a]["Total_Leaves"].ToString());
+    //                                    balanceLeave = totalleaved - int.Parse(leaves.Rows[a]["Availed_Leaves"].ToString());
+
+    //                                }
+    //                                else
+    //                                {
+    //                                    float countLeave = 8 / 12F;
+    //                                   // int count = Convert.ToInt32(Math.Round(countLeave, 0));
+    //                                    int monthsApart = 12 * (Convert.ToDateTime(fiscaldate2).Year - Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]).Year) + Convert.ToDateTime(fiscaldate2).Month - Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]).Month;
+    //                                    monthsApart= Convert.ToDateTime(dt.Rows[i]["APPOINT_DATE"]).Day > 15 ? monthsApart : monthsApart + 1;
+    //                                    totalleaved = int.Parse( Math.Round(monthsApart * countLeave).ToString());
+    //                                    balanceLeave = totalleaved - int.Parse(leaves.Rows[a]["Availed_Leaves"].ToString());
+
+
+    //                                }
+
+
+    //                                tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
+    //                                      leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], totalleaved, 0
+    //                                    , leaves.Rows[a]["Availed_Leaves"], balanceLeave, 0);
+    //                            }
+    //                            else if (leaves.Rows[a]["LeaveCode"].ToString() == "003")
+    //                            {
+    //                                if (dt.Rows[i]["MARITAL_STATUS"].ToString() == "M" && dt.Rows[i]["GENDER"].ToString() == "M")
+    //                                {
+    //                                    tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
+    //                                        leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
+    //                                        , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
+    //                                }
+    //                                else
+    //                                {
+    //                                    tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
+    //                                       leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], 0, 0
+    //                                       , 0, 0, 0);
+    //                                }
+    //                            }
+    //                            else if (leaves.Rows[a]["LeaveCode"].ToString() == "004")
+    //                            {
+    //                                if (dt.Rows[i]["MARITAL_STATUS"].ToString() == "M" && dt.Rows[i]["GENDER"].ToString() == "F")
+    //                                {
+    //                                    tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
+    //                                    leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
+    //                                    , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
+    //                                }
+    //                                else
+    //                                {
+    //                                    tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
+    //                                       leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], 0, 0
+    //                                       , 0, 0, 0);
+    //                                }
+    //                            }
+    //                            else if (leaves.Rows[a]["LeaveCode"].ToString() == "005")
+    //                            {
+    //                                tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
+    //                                    leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
+    //                                    , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
+    //                            }
+    //                            else if (leaves.Rows[a]["LeaveCode"].ToString() == "006")
+    //                            {
+    //                                tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
+    //                                     leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
+    //                                    , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
+    //                            }
+    //                            else if (leaves.Rows[a]["LeaveCode"].ToString() == "007")
+    //                            {
+    //                                tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"]
+    //                                  , leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
+    //                                    , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
+    //                            }
+    //                            else if (leaves.Rows[a]["LeaveCode"].ToString() == "008")
+    //                            {
+    //                                tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
+    //                                    leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
+    //                                    , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
+    //                            }
+    //                            else if (leaves.Rows[a]["LeaveCode"].ToString() == "009")
+    //                            {
+    //                                if (dt.Rows[i]["MARITAL_STATUS"].ToString() == "M" && dt.Rows[i]["GENDER"].ToString() == "F")
+    //                                {
+    //                                    tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
+    //                                    leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], leaves.Rows[a]["Total_Leaves"], 0
+    //                                    , leaves.Rows[a]["Availed_Leaves"], leaves.Rows[a]["Balance_Leaves"], 0);
+    //                                }
+    //                                else
+    //                                {
+    //                                    tempDataTable.Rows.Add(dt.Rows[i]["Zone"], dt.Rows[i]["City"], dt.Rows[i]["Emp_No"], dt.Rows[i]["NAME"], dt.Rows[i]["Department"],
+    //                                    leaves.Rows[a]["LeaveCode"], leaves.Rows[a]["LeaveType"], 0, 0
+    //                                    , 0, 0, 0);
+    //                                }
+    //                            }
+    //                        }
+    //                    }
+
+
+
+    //                }
+
+
+
+    //            }
+    //        }
+    //    }
+
+
+
+    //}
 
     string[] StartFiscalYear;
     protected void btnsave_Click(object sender, EventArgs e)
     {   //code by Muhammad Uzair
         DataTable reportdt = new DataTable();
-       
+
         int anual = 0;
         int casual = 0;
-        int MLP = 0, MLM = 0, HL = 0, UL = 0,SL=0,MLA=0,IL=0 ;
+        int MLP = 0, MLM = 0, HL = 0, UL = 0, SL = 0, MLA = 0, IL = 0;
         DataTable summaryDt = new DataTable();
-        StartFiscalYear = ddlYear.SelectedItem.Text.Split('-');
-        string fiscalSDate = StartFiscalYear[0].ToString()+"-07-01";
-        string fiscalESDate = StartFiscalYear[1].ToString()+"-06-30";
-        string yeardiffer =  (int.Parse(DateTime.Now.Year.ToString()) - 1).ToString();
-        string monthwiseYear =  "2023-07-01";
+        string[] StartFiscalYear = ddlYear.SelectedItem.Text.Split('-');
+
+        DateTime fiscalSDate = new DateTime(Convert.ToInt32(StartFiscalYear[0]), 7, 1);
+        DateTime fiscalESDate = new DateTime(Convert.ToInt32(StartFiscalYear[1]), 6, 30);
+        string yeardiffer = (int.Parse(DateTime.Now.Year.ToString()) - 1).ToString();
+        string monthwiseYear = "2023-07-01";
         string sqlQuery = string.Empty;
-            sqlQuery = @"SELECT p.`EMP_NO`,p.`NAME`,lr.`ELReq_No`,lr.`LeaveCode`,ls.`FullName` AS LEAVES ,
+        sqlQuery = @"SELECT p.`EMP_NO`,p.`NAME`,lr.`ELReq_No`,lr.`LeaveCode`,ls.`FullName` AS LEAVES ,
                         DATE_FORMAT(DATE(lr.`RequestDate`),'%m/%d/%Y') AS RequestDate,
                         DATE_FORMAT(DATE(lr.`LeaveFromDate`),'%m/%d/%Y') AS LeaveFromDate,
                         DATE_FORMAT(DATE(lr.`LeaveToDate`),'%m/%d/%Y') AS LeaveToDate,lr.`Reason`,
@@ -698,7 +859,7 @@ public partial class Reports_EmpLeaveStatusReport : System.Web.UI.Page
                         LEFT JOIN `lcs_setup`.`divisions` di ON di.`DivisionID` = emdiv.`Divisionid`
                         LEFT JOIN `lcs_setup`.`businessunit` bu ON bu.`BUID` = pd.`BUID`
                         WHERE  p.LEFT_DATE IS NULL AND p.`EMP_STATUS`='A' AND lr.LeaveFromDate 
-                        BETWEEN '"+fiscalSDate+"' AND '"+fiscalESDate+"' AND lr.LeaveCode IN (SELECT CODE FROM `hr_leavestructure`) ";
+                        BETWEEN '" + fiscalSDate + "' AND '" + fiscalESDate + "' AND lr.LeaveCode IN (SELECT CODE FROM `hr_leavestructure`) ";
         string criteria = "''";
 
         try
@@ -735,7 +896,7 @@ INNER JOIN `hr_regionalzones` rz ON rz.`Code`=c.`RZoneCode`
 LEFT JOIN   `hr_employeedivisiondetails`emdiv ON emdiv.`Emp_No` = emd.`EMP_NO` AND emdiv.`ToDate` IS NULL
 LEFT JOIN `lcs_setup`.`divisions` di ON di.`DivisionID` = emdiv.`Divisionid`
 LEFT JOIN `lcs_setup`.`businessunit` bu ON bu.`BUID` = pd.`BUID`
-WHERE elr.`LeaveCode` IN (SELECT CODE FROM hr_leavestructure) AND elr.`LeaveFromDate` BETWEEN '"+fiscalSDate+"' AND '"+ fiscalESDate + "'  ";
+WHERE elr.`LeaveCode` IN (SELECT CODE FROM hr_leavestructure) AND elr.`LeaveFromDate` BETWEEN '" + fiscalSDate + "' AND '" + fiscalESDate + "'  ";
                         if (emp.Checked)
                         { sqlQuery += " AND elr.`Emp_No = '" + txtempcode.Text + "' "; }
                         else if (dept.Checked)
@@ -745,7 +906,7 @@ WHERE elr.`LeaveCode` IN (SELECT CODE FROM hr_leavestructure) AND elr.`LeaveFrom
                             {
                                 sqlQuery += " AND rz.`Code`='" + ddlZone.SelectedValue + "'";
                             }
-                            if(!string.IsNullOrEmpty(ddlCity.SelectedValue) && ddlCity.SelectedValue!="0")
+                            if (!string.IsNullOrEmpty(ddlCity.SelectedValue) && ddlCity.SelectedValue != "0")
                             {
                                 sqlQuery += " AND c.`Code`='" + ddlCity.SelectedValue + "'";
                             }
@@ -784,12 +945,12 @@ WHERE elr.`LeaveCode` IN (SELECT CODE FROM hr_leavestructure) AND elr.`LeaveFrom
                         }
                         else if (dept.Checked)
                         {
-                            if(!string.IsNullOrEmpty(ddlZone.SelectedValue) && ddlZone.SelectedValue!="0")
+                            if (!string.IsNullOrEmpty(ddlZone.SelectedValue) && ddlZone.SelectedValue != "0")
                             {
                                 sqlQuery += " AND z.Code='" + ddlZone.SelectedValue + "'";
                             }
-                           
-                            if(!string.IsNullOrEmpty(ddlCity.SelectedValue) && ddlCity.SelectedValue!="0")
+
+                            if (!string.IsNullOrEmpty(ddlCity.SelectedValue) && ddlCity.SelectedValue != "0")
                             {
                                 sqlQuery += " AND c.Code='" + ddlCity.SelectedValue + "'";
                             }
@@ -797,15 +958,15 @@ WHERE elr.`LeaveCode` IN (SELECT CODE FROM hr_leavestructure) AND elr.`LeaveFrom
                             {
                                 sqlQuery += " AND  c.`Code` in (SELECT city_code FROM `lcs_user_location` WHERE Userid = '" + StateHelper.userid + "')";
                             }
-                            if (!string.IsNullOrEmpty(ddlBU.SelectedValue) && ddlBU.SelectedValue!="0")
+                            if (!string.IsNullOrEmpty(ddlBU.SelectedValue) && ddlBU.SelectedValue != "0")
                             {
-                                sqlQuery += " AND bu.BUID ='"+ddlBU.SelectedValue+"'";
+                                sqlQuery += " AND bu.BUID ='" + ddlBU.SelectedValue + "'";
                             }
-                            if(!string.IsNullOrEmpty(ddlDepartment.SelectedValue) && ddlDepartment.SelectedValue!="0")
+                            if (!string.IsNullOrEmpty(ddlDepartment.SelectedValue) && ddlDepartment.SelectedValue != "0")
                             {
                                 sqlQuery += " AND pd.PDID='" + ddlDepartment.SelectedValue + "' ";
                             }
-                            if(!string.IsNullOrEmpty(ddlSubDepartments.SelectedValue) && ddlSubDepartments.SelectedValue!="0")
+                            if (!string.IsNullOrEmpty(ddlSubDepartments.SelectedValue) && ddlSubDepartments.SelectedValue != "0")
                             {
                                 sqlQuery += " AND dept.SDID='" + ddlSubDepartments.SelectedValue + "' ";
                             }
@@ -1075,19 +1236,19 @@ WHERE p.`LEFT_DATE` IS NULL";
                                 query += " AND dept.`SDID`='" + ddlSubDepartments.SelectedValue + "' ";
                             }
                         }
-                            DataTable dt = new DataTable();
-                            dt = DAL.ExecuteDataTable(con, CommandType.Text, query);
-                            var empdata = dt.AsEnumerable().GroupBy(a => a.Field<string>("EMP_NO"));
-                            if (empdata.IsAny())
+                        DataTable dt = new DataTable();
+                        dt = DAL.ExecuteDataTable(con, CommandType.Text, query);
+                        var empdata = dt.AsEnumerable().GroupBy(a => a.Field<string>("EMP_NO"));
+                        if (empdata.IsAny())
+                        {
+                            genrateMonthWiseDataTable();
+                            foreach (var leaveMonthWise in empdata)
                             {
-                                genrateMonthWiseDataTable();
-                                foreach (var leaveMonthWise in empdata)
-                                {
-                                    var newDataRow = tempDataTable.NewRow();
-                                    newDataRow["EMP_NO"] = leaveMonthWise.Key;
-                                    newDataRow["NAME"] = leaveMonthWise.FirstOrDefault()["NAME"].ToString();
+                                var newDataRow = tempDataTable.NewRow();
+                                newDataRow["EMP_NO"] = leaveMonthWise.Key;
+                                newDataRow["NAME"] = leaveMonthWise.FirstOrDefault()["NAME"].ToString();
 
-                                    string q = @"SELECT 
+                                string q = @"SELECT 
                                         emd.`EMP_NO`,
                                         emd.`NAME`,
                                         YEAR(elr.`LeaveFromDate`) AS YEAR,
@@ -1102,69 +1263,69 @@ WHERE p.`LEFT_DATE` IS NULL";
                                         INNER JOIN `hr_city` c ON c.`CODE`=depart.`city_id`
                                         INNER JOIN `hr_regionalzones` rz ON rz.`Code`=c.`RZoneCode` */
                                         WHERE elr.`LeaveCode` IN (SELECT CODE FROM hr_leavestructure) AND elr.`LeaveFromDate` BETWEEN '" + monthwiseYear + "' AND '" + DateTime.Now.ToString("yyyy-MM-dd") + "' AND elr.`Emp_No`= '" + leaveMonthWise.Key + "'  GROUP BY emd.EMP_NO,emd.`NAME`, Month_Name ORDER BY  emd.`EMP_NO` ,  elr.`Created_Date`";
-                                    DataTable dtt = new DataTable();
-                                    dtt = DAL.ExecuteDataTable(con, CommandType.Text, q);
-                                    int total = 0;
-                                    if (dtt.Rows.Count > 0)
+                                DataTable dtt = new DataTable();
+                                dtt = DAL.ExecuteDataTable(con, CommandType.Text, q);
+                                int total = 0;
+                                if (dtt.Rows.Count > 0)
+                                {
+
+                                    for (int i = 0; i < dtt.Rows.Count; i++)
                                     {
 
-                                        for (int i = 0; i < dtt.Rows.Count; i++)
-                                        {
+                                        if (dtt.Rows[i]["monthNo"].ToString() == "7")
+                                        { newDataRow["July"] = dtt.Rows[i]["Total_Avail_Leave"]; }
 
-                                            if (dtt.Rows[i]["monthNo"].ToString() == "7")
-                                            { newDataRow["July"] = dtt.Rows[i]["Total_Avail_Leave"]; }
+                                        if (dtt.Rows[i]["monthNo"].ToString() == "8")
+                                        { newDataRow["August"] = dtt.Rows[i]["Total_Avail_Leave"]; }
 
-                                            if (dtt.Rows[i]["monthNo"].ToString() == "8")
-                                            { newDataRow["August"] = dtt.Rows[i]["Total_Avail_Leave"]; }
+                                        if (dtt.Rows[i]["monthNo"].ToString() == "9")
+                                        { newDataRow["September"] = dtt.Rows[i]["Total_Avail_Leave"]; }
 
-                                            if (dtt.Rows[i]["monthNo"].ToString() == "9")
-                                            { newDataRow["September"] = dtt.Rows[i]["Total_Avail_Leave"]; }
+                                        if (dtt.Rows[i]["monthNo"].ToString() == "10")
+                                        { newDataRow["October"] = dtt.Rows[i]["Total_Avail_Leave"]; }
 
-                                            if (dtt.Rows[i]["monthNo"].ToString() == "10")
-                                            { newDataRow["October"] = dtt.Rows[i]["Total_Avail_Leave"]; }
+                                        if (dtt.Rows[i]["monthNo"].ToString() == "11")
+                                        { newDataRow["November"] = dtt.Rows[i]["Total_Avail_Leave"]; }
 
-                                            if (dtt.Rows[i]["monthNo"].ToString() == "11")
-                                            { newDataRow["November"] = dtt.Rows[i]["Total_Avail_Leave"]; }
+                                        if (dtt.Rows[i]["monthNo"].ToString() == "12")
+                                        { newDataRow["December"] = dtt.Rows[i]["Total_Avail_Leave"]; }
 
-                                            if (dtt.Rows[i]["monthNo"].ToString() == "12")
-                                            { newDataRow["December"] = dtt.Rows[i]["Total_Avail_Leave"]; }
+                                        if (dtt.Rows[i]["monthNo"].ToString() == "1")
+                                        { newDataRow["January"] = dtt.Rows[i]["Total_Avail_Leave"]; }
 
-                                            if (dtt.Rows[i]["monthNo"].ToString() == "1")
-                                            { newDataRow["January"] = dtt.Rows[i]["Total_Avail_Leave"]; }
+                                        if (dtt.Rows[i]["monthNo"].ToString() == "2")
+                                        { newDataRow["February"] = dtt.Rows[i]["Total_Avail_Leave"]; }
 
-                                            if (dtt.Rows[i]["monthNo"].ToString() == "2")
-                                            { newDataRow["February"] = dtt.Rows[i]["Total_Avail_Leave"]; }
+                                        if (dtt.Rows[i]["monthNo"].ToString() == "3")
+                                        { newDataRow["March"] = dtt.Rows[i]["Total_Avail_Leave"]; }
 
-                                            if (dtt.Rows[i]["monthNo"].ToString() == "3")
-                                            { newDataRow["March"] = dtt.Rows[i]["Total_Avail_Leave"]; }
+                                        if (dtt.Rows[i]["monthNo"].ToString() == "4")
+                                        { newDataRow["April"] = dtt.Rows[i]["Total_Avail_Leave"]; }
 
-                                            if (dtt.Rows[i]["monthNo"].ToString() == "4")
-                                            { newDataRow["April"] = dtt.Rows[i]["Total_Avail_Leave"]; }
+                                        if (dtt.Rows[i]["monthNo"].ToString() == "5")
+                                        { newDataRow["May"] = dtt.Rows[i]["Total_Avail_Leave"]; }
 
-                                            if (dtt.Rows[i]["monthNo"].ToString() == "5")
-                                            { newDataRow["May"] = dtt.Rows[i]["Total_Avail_Leave"]; }
+                                        if (dtt.Rows[i]["monthNo"].ToString() == "6")
+                                        { newDataRow["June"] = dtt.Rows[i]["Total_Avail_Leave"]; }
 
-                                            if (dtt.Rows[i]["monthNo"].ToString() == "6")
-                                            { newDataRow["June"] = dtt.Rows[i]["Total_Avail_Leave"]; }
-
-                                            total += int.Parse(dtt.Rows[i]["Total_Avail_Leave"].ToString());
-
-                                        }
+                                        total += int.Parse(dtt.Rows[i]["Total_Avail_Leave"].ToString());
 
                                     }
-                                    else
-                                    {
-
-                                    }
-                                    newDataRow["Total"] = total;
-                                    tempDataTable.Rows.Add(newDataRow);
-
 
                                 }
+                                else
+                                {
+
+                                }
+                                newDataRow["Total"] = total;
+                                tempDataTable.Rows.Add(newDataRow);
+
+
                             }
+                        }
 
 
-                        
+
 
 
                     }
@@ -1197,7 +1358,7 @@ WHERE p.`LEFT_DATE` IS NULL";
                                 LEFT JOIN   `hr_employeedivisiondetails`emdiv ON emdiv.`Emp_No` = p.`EMP_NO` AND emdiv.`ToDate` IS NULL
                                 LEFT JOIN `lcs_setup`.`divisions` di ON di.`DivisionID` = emdiv.`Divisionid`
                                 LEFT JOIN `lcs_setup`.`businessunit` bu ON bu.`BUID` = pd.`BUID` 
-                                WHERE p.`LEFT_DATE` IS NULL ";
+                                WHERE p.`LEFT_DATE` IS NULL";
 
                     if (emp.Checked)
                     {
@@ -1207,19 +1368,19 @@ WHERE p.`LEFT_DATE` IS NULL";
                         if (dt.Rows.Count > 0)
                         {
                             genrateBalanceDataTable();
-                            employeeLeaveBalance(dt, fiscalSDate, fiscalESDate);
+                            EmployeeLeaveBalance(dt, fiscalSDate, fiscalESDate);
 
                         }
                     }
                     else if (dept.Checked)
                     {
-                        if(!string.IsNullOrEmpty(ddlZone.SelectedValue) && ddlZone.SelectedValue!="0")
+                        if (!string.IsNullOrEmpty(ddlZone.SelectedValue) && ddlZone.SelectedValue != "0")
                         {
                             sqlQuery += " AND rz.`Code`='" + ddlZone.SelectedValue + "'";
                         }
-                        if(!string.IsNullOrEmpty(ddlCity.SelectedValue) &&  ddlCity.SelectedValue!="0")
+                        if (!string.IsNullOrEmpty(ddlCity.SelectedValue) && ddlCity.SelectedValue != "0")
                         {
-                            sqlQuery += " AND  c.`Code`='"+ddlCity.SelectedValue+"'";
+                            sqlQuery += " AND  c.`Code`='" + ddlCity.SelectedValue + "'";
                         }
                         else
                         {
@@ -1243,7 +1404,8 @@ WHERE p.`LEFT_DATE` IS NULL";
                         if (dt.Rows.Count > 0)
                         {
                             genrateBalanceDataTable();
-                            employeeLeaveBalance(dt, fiscalSDate, fiscalESDate);
+                            EmployeeLeaveBalance(dt, fiscalSDate, fiscalESDate);
+
 
                         }
 
@@ -1490,7 +1652,7 @@ WHERE p.`LEFT_DATE` IS NULL";
         return _Zones.ToArray();
 
     }
- 
+
     [WebMethod, System.Web.Script.Services.ScriptMethodAttribute()]
     protected void dept_CheckedChanged(object sender, EventArgs e)
     {
@@ -1625,12 +1787,12 @@ WHERE p.`LEFT_DATE` IS NULL";
             foreach (DataRow dr in dt.Rows)
             {
                 cblemps.Items.Add(new ListItem(dr[1].ToString(), dr[0].ToString()));
-                                 
+
             }
-            
+
             cblemps.DataBind();
             rowEmp.Visible = true;
-            cblemps.Items[0].Selected=true;
+            cblemps.Items[0].Selected = true;
             cblemps.Items[1].Selected = true;
 
         }
@@ -1643,7 +1805,7 @@ WHERE p.`LEFT_DATE` IS NULL";
         ddlReportType.Visible = false;
         Span1.Visible = false;
         //   rfvdept.Enabled = false;
-      
+
         btnUpload.Enabled = StateHelper.user_role == "021" ? false : true;
         txtempdesc.Enabled = StateHelper.user_role == "021" ? false : true;
         // ResetPage();

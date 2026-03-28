@@ -6,8 +6,7 @@ using System.Web.UI;
 using System.Web.UI.WebControls;
 using MySql.Data.MySqlClient;
 using System.Text;
-
-
+using OfficeOpenXml;
 
 public partial class EmployeeTermination : Page
 {
@@ -154,8 +153,30 @@ public partial class EmployeeTermination : Page
             pnlmessage.Visible = false;
             try
             {
+                string currentUserId = StateHelper.userid;
+
+
                 if (!IsPostBack)
                 {
+                    //if (currentUserId == "163" || currentUserId == "135" || currentUserId == "191")
+                    //{
+                    //    btndelete.Enabled = true;
+
+                    //}
+                    //else
+                    //{
+                    //    btndelete.Enabled = false;
+                    //    btndelete.Attributes["disabled"] = "true";
+
+                    //}
+
+                    if (Session["UploadSuccessMessage"] != null)
+                    {
+                        lblMessage.Text = Session["UploadSuccessMessage"].ToString();
+                        lblMessage.Visible = true;
+
+                        Session.Remove("UploadSuccessMessage");
+                    }
                     Session[page_id] = null;
                     getdata();
                     SetColumns();
@@ -165,6 +186,17 @@ public partial class EmployeeTermination : Page
                 else
                 {
 
+                    if (currentUserId == "163" || currentUserId == "135" || currentUserId == "191")
+                    {
+                        btndelete.Enabled = true;
+
+                    }
+                    else
+                    {
+                        btndelete.Enabled = false;
+                        btndelete.Attributes["disabled"] = "true";
+
+                    }
                     if (txtTerminationDate.Enabled)
                         if (Request[txtTerminationDate.UniqueID].Length > 0)
                         {
@@ -194,7 +226,7 @@ public partial class EmployeeTermination : Page
         {
             string redirectPath = LCS.GetRedirectUrl("~/login.aspx", Request);
             Session.Abandon();
-            Response.Redirect(redirectPath,true);
+            Response.Redirect(redirectPath, true);
             Context.ApplicationInstance.CompleteRequest();
         }
 
@@ -262,6 +294,8 @@ public partial class EmployeeTermination : Page
             Editmode.Value = "1";
             LinkButton _terminationID = sender as LinkButton;
 
+
+
             using (var con = DAL.GetConnection())
             {
                 DataTable dt = DAL.ExecuteDataTable(con, CommandType.Text, @"SELECT 
@@ -276,7 +310,7 @@ public partial class EmployeeTermination : Page
 FROM
   hr_employeeterminationdetails hr INNER JOIN hr_employeepersonaldetail empDet ON hr.Emp_No =empDet.EMP_NO
 where hr.Code=@Code 
-",new MySqlParameter("@Code",_terminationID.Text.Trim()));
+", new MySqlParameter("@Code", _terminationID.Text.Trim()));
                 if (dt != null)
                 {
                     if (dt.Rows.Count > 0)
@@ -309,11 +343,11 @@ where hr.Code=@Code
     private void ValidateInuptsInsert(MySqlConnection con)
     {
 
-        /* Checking if employee exists*/
-        var isEmployeeExists = LCS.Exists(new List<Tuple<string, string>>(){       
+
+        var isEmployeeExists = LCS.Exists(new List<Tuple<string, string>>(){
             Tuple.Create<string,string>("hr_employeepersonaldetail","Emp_No=@Emp_No"),
-            Tuple.Create<string,string>("hr_employeeterminationdetails","Emp_No=@Emp_No")            
-        
+            Tuple.Create<string,string>("hr_employeeterminationdetails","Emp_No=@Emp_No")
+
         }, con, new MySqlParameter[] { new MySqlParameter("@Emp_No", txtEmployeeCode.Text.Trim()) });
 
         if (isEmployeeExists.Tables[0].Rows[0][0].ToString().Equals("0", StringComparison.OrdinalIgnoreCase))
@@ -357,9 +391,9 @@ where hr.Code=@Code
     {
 
         /* Checking if employee in any replacement*/
-        var isEmployeeExists = LCS.Exists(new List<Tuple<string, string>>(){       
+        var isEmployeeExists = LCS.Exists(new List<Tuple<string, string>>(){
             Tuple.Create<string,string>("hr_employeepersonaldetail","emp_replace=@Emp_No"),
-        
+
         }, con, new MySqlParameter[] { new MySqlParameter("@Emp_No", txtEmployeeCode.Text.Trim()) });
 
         if (isEmployeeExists.Tables[0].Rows[0][0].ToString().Equals("1", StringComparison.OrdinalIgnoreCase))
@@ -368,15 +402,15 @@ where hr.Code=@Code
         }
 
         // *** Check Department Strength ***//
-        DataTable dt = DAL.ExecuteDataTable(con, CommandType.Text, "SELECT s.`ParentID`,he.DeptCode,p.`P_CITY_CODE`  FROM hr_employeedepartmentdetails he INNER JOIN hr_subdepartment s ON s.`SDID`=he.`DeptCode` INNER JOIN hr_employeepersonaldetail p ON p.`EMP_NO`=he.`Emp_No` WHERE he.Emp_No='"+txtEmployeeCode.Text.Trim()+"' ORDER BY he.`Code` DESC LIMIT 1");
+        DataTable dt = DAL.ExecuteDataTable(con, CommandType.Text, "SELECT s.`ParentID`,he.DeptCode,p.`P_CITY_CODE`  FROM hr_employeedepartmentdetails he INNER JOIN hr_subdepartment s ON s.`SDID`=he.`DeptCode` INNER JOIN hr_employeepersonaldetail p ON p.`EMP_NO`=he.`Emp_No` WHERE he.Emp_No='" + txtEmployeeCode.Text.Trim() + "' ORDER BY he.`Code` DESC LIMIT 1");
 
         if (dt.Rows.Count > 0 && dt != null)
         {
-            dt = LCS.GetDepartmentStrength(con, dt.Rows[0][0].ToString(),dt.Rows[0][1].ToString(),dt.Rows[0][2].ToString());
+            dt = LCS.GetDepartmentStrength(con, dt.Rows[0][0].ToString(), dt.Rows[0][1].ToString(), dt.Rows[0][2].ToString());
             if (Convert.ToInt32(dt.Rows[0][0]) >= Convert.ToInt32(dt.Rows[0][1]))
             {
                 throw new ArgumentException("Department Strength is exceed, Department strength set to " + Convert.ToInt16(dt.Rows[0][1]));
-            } 
+            }
         }
         else
         {
@@ -409,38 +443,40 @@ VALUES
     @CreatedBy,
     @Created_Date,
     @UpdatedBy,
-    @Updated_Date
+    @UpdatedDate
   ) ;";
                 List<MySqlParameter> paramaters = new List<MySqlParameter>()
                         {
-                    
+
                           new MySqlParameter("@Code",_terminationCode),
                           new MySqlParameter("@Emp_No",txtEmployeeCode.Text.Trim()),
-                          new MySqlParameter("@TerminationDate",_TerminationDate.SelectedDate),                          
+                          new MySqlParameter("@TerminationDate",_TerminationDate.SelectedDate),
                           new MySqlParameter("@LeavingReason",ddlLeavingReason.SelectedItem.Text.Trim()),
                           new MySqlParameter("@Settlement",ddlsattlement.SelectedValue),
                           new MySqlParameter("@Comments",txtComments.Text.Trim()),
                           new MySqlParameter("@createdby",StateHelper.userid),
-                          new MySqlParameter("@Created_Date",DateTime.Now),
-                          new MySqlParameter("@updatedby",StateHelper.userid),
-                          new MySqlParameter("@Updated_Date",DateTime.Now),
+                          new MySqlParameter("@Created_Date",DateTime.Now)
                         };
 
-                _sqlQuery = string.Concat(_sqlQuery, @"UPDATE hr_employeepersonaldetail SET LEFT_DATE = @LEFT_DATE, EMP_STATUS = @EMP_STATUS, generate_salary = @salary WHERE EMP_NO = @EMP_NO;
-                                                       Update hr_employeedepartmentdetails Set ToDate = @LEFT_DATE Where  EMP_NO  = @EMP_NO And ToDate is null;
-                                                       Update hr_employeejobdetails Set EffectiveTo = @LEFT_DATE Where  EMP_NO  = @EMP_NO And EffectiveTo is null;
-                                                       Update hr_employeelocationdetails Set ToDate = @LEFT_DATE Where  EMP_NO  = @EMP_NO And ToDate is null;
-                                                       Update hr_employeedivisiondetails Set ToDate = @LEFT_DATE Where  EMP_NO  = @EMP_NO And ToDate is null;
-                                                       ");
+                _sqlQuery = string.Concat(_sqlQuery, @"UPDATE hr_employeepersonaldetail SET LEFT_DATE = @LEFT_DATE, EMP_STATUS = @EMP_STATUS, generate_salary = @salary,Updated_Date=@UpdatedDate,UpdatedBy=@UpdatedBy WHERE EMP_NO= @EMP_NO;
+                  Update hr_employeedepartmentdetails Set ToDate = @LEFT_DATE, Updated_Date=@UpdatedDate,UpdatedBy=@UpdatedBy Where  EMP_NO = @EMP_NO  And ToDate is null;
+                  Update hr_employeejobdetails Set EffectiveTo = @LEFT_DATE, Updated_Date=@UpdatedDate,UpdatedBy=@UpdatedBy Where   EMP_NO= @EMP_NO   And EffectiveTo is null;
+                  Update hr_employeelocationdetails Set ToDate = @LEFT_DATE, Updated_Date=@UpdatedDate,UpdatedBy=@UpdatedBy Where    EMP_NO= @EMP_NO  And ToDate is null;
+                  Update hr_employeedivisiondetails Set ToDate = @LEFT_DATE, Updated_Date=@UpdatedDate,UpdatedBy=@UpdatedBy Where   EMP_NO= @EMP_NO   And ToDate is null;
+                  Update hr_employeeroutecode Set ToDate = @LEFT_DATE, Updated_Date=@UpdatedDate,UpdatedBy=@UpdatedBy Where  EMP_NO = @EMP_NO  And ToDate is null;
+                  ");
                 paramaters.Add(new MySqlParameter("@LEFT_DATE", _TerminationDate.SelectedDate));
                 paramaters.Add(new MySqlParameter("@EMP_STATUS", ddlsattlement.SelectedValue == "Y" ? "S" : "I"));
                 paramaters.Add(new MySqlParameter("@salary", "N"));
+                paramaters.Add(new MySqlParameter("@UpdatedDate", DateTime.Now));
+                paramaters.Add(new MySqlParameter("@UpdatedBy", StateHelper.userid));
+
 
                 _sqlQuery = string.Concat(_sqlQuery, @"UPDATE lcs_user.user_users  SET IsActive = b'0' WHERE RelationalId = @EMP_NO;");
-             
-                _transaction = con.BeginTransaction();
+
+                //_transaction = con.BeginTransaction();
                 int noOfRowsInserted = DAL.ExecuteNonQuery(con, CommandType.Text, _sqlQuery, paramaters.ToArray());
-                _transaction.Commit();
+                //_transaction.Commit();
                 if (noOfRowsInserted == -1)
                 {
                     throw new ArgumentException("Error while inserting data in the database.");
@@ -458,9 +494,9 @@ VALUES
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -473,9 +509,9 @@ VALUES
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -490,9 +526,9 @@ VALUES
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -519,34 +555,44 @@ SET
   Settlement=@Settlement,
   Comments = @Comments,  
   UpdatedBy = @UpdatedBy,
-  Updated_Date = @Updated_Date 
+  Updated_Date = @UpdatedDate 
 WHERE Code = @Code ;";
                 List<MySqlParameter> paramaters = new List<MySqlParameter>()
-                        {                          
-                          new MySqlParameter("@Code",txtCode.Text.Trim()),                            
-                          new MySqlParameter("@TerminationDate",_TerminationDate.SelectedDate),                          
+                        {
+                          new MySqlParameter("@Code",txtCode.Text.Trim()),
+                          new MySqlParameter("@TerminationDate",_TerminationDate.SelectedDate),
                           new MySqlParameter("@LeavingReason",ddlLeavingReason.SelectedItem.Text.Trim()),
                           new MySqlParameter("@Settlement",ddlsattlement.SelectedValue),
                           new MySqlParameter("@Comments",txtComments.Text.Trim()),
-                          new MySqlParameter("@updatedby",StateHelper.userid),
-                          new MySqlParameter("@Updated_Date",DateTime.Now),
+                          //new MySqlParameter("@updatedby",StateHelper.userid),
+                          //new MySqlParameter("@Updated_Date",DateTime.Now),
                         };
                 /* Updating employee Personal Detail */
-                _sqlQuery = string.Concat(_sqlQuery, @"UPDATE hr_employeepersonaldetail SET LEFT_DATE = @LEFT_DATE, EMP_STATUS = @EMP_STATUS, generate_salary = @salary WHERE EMP_NO = @EMP_NO;
-Update hr_employeedepartmentdetails Set ToDate = @LEFT_DATE Where  EMP_NO  = @EMP_NO And ToDate is null;
-                                                       Update hr_employeejobdetails Set EffectiveTo = @LEFT_DATE Where  EMP_NO  = @EMP_NO And EffectiveTo is null;
-                                                       Update hr_employeelocationdetails Set ToDate = @LEFT_DATE Where  EMP_NO  = @EMP_NO And ToDate is null;
-                                                       Update hr_employeedivisiondetails Set ToDate = @LEFT_DATE Where  EMP_NO  = @EMP_NO And ToDate is null;");
+                _sqlQuery = string.Concat(_sqlQuery, @"UPDATE hr_employeepersonaldetail SET LEFT_DATE = @LEFT_DATE, EMP_STATUS = @EMP_STATUS, generate_salary = @salary,Updated_Date=@UpdatedDate,UpdatedBy=@UpdatedBy  WHERE EMP_NO = @EMP_NO;
+                                                 Update hr_employeedepartmentdetails Set ToDate = @LEFT_DATE Where  EMP_NO  = @EMP_NO And ToDate is null;
+                                                 Update hr_employeejobdetails Set EffectiveTo = @LEFT_DATE ,Updated_Date=@UpdatedDate,UpdatedBy=@UpdatedBy Where  EMP_NO  = @EMP_NO  And EffectiveTo is null;
+                                                 Update hr_employeelocationdetails Set ToDate = @LEFT_DATE ,Updated_Date=@UpdatedDate,UpdatedBy=@UpdatedBy Where  EMP_NO  = @EMP_NO And ToDate is null;
+                                                 Update hr_employeedivisiondetails Set ToDate = @LEFT_DATE,Updated_Date=@UpdatedDate,UpdatedBy=@UpdatedBy Where  EMP_NO  = @EMP_NO  And ToDate is null;
+                                                 Update hr_employeeroutecode Set ToDate = @LEFT_DATE, Updated_Date=@UpdatedDate,UpdatedBy=@UpdatedBy Where  EMP_NO = @EMP_NO  And ToDate is null;
+");
                 paramaters.Add(new MySqlParameter("@LEFT_DATE", _TerminationDate.SelectedDate));
                 paramaters.Add(new MySqlParameter("@EMP_STATUS", ddlsattlement.SelectedValue == "Y" ? "S" : "I"));
                 paramaters.Add(new MySqlParameter("@salary", ddlsattlement.SelectedValue == "Y" ? "Y" : "N"));
                 paramaters.Add(new MySqlParameter("@EMP_NO", txtEmployeeCode.Text.Trim()));
+                paramaters.Add(new MySqlParameter("@UpdatedDate", DateTime.Now));
+                paramaters.Add(new MySqlParameter("@UpdatedBy", StateHelper.userid));
 
+                //int updatedRecords = DAL.ExecuteNonQuery(con, CommandType.Text, _sqlQuery, paramaters.ToArray());
+
+                //if (updatedRecords == -1)
+                //{
+                //    throw new ArgumentException("Error while updating data in the database");
+                //}
                 int updatedRecords = DAL.ExecuteNonQuery(con, CommandType.Text, _sqlQuery, paramaters.ToArray());
 
-                if (updatedRecords == -1)
+                if (updatedRecords <= 0)
                 {
-                    throw new ArgumentException("Error while updating data in the database");
+                    throw new ArgumentException("No records were updated. Please verify the input data.");
                 }
                 _transaction.Commit();
                 getdata();
@@ -561,9 +607,9 @@ Update hr_employeedepartmentdetails Set ToDate = @LEFT_DATE Where  EMP_NO  = @EM
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -576,9 +622,9 @@ Update hr_employeedepartmentdetails Set ToDate = @LEFT_DATE Where  EMP_NO  = @EM
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -593,9 +639,9 @@ Update hr_employeedepartmentdetails Set ToDate = @LEFT_DATE Where  EMP_NO  = @EM
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -612,39 +658,53 @@ Update hr_employeedepartmentdetails Set ToDate = @LEFT_DATE Where  EMP_NO  = @EM
         MySqlTransaction _transaction = null;
         try
         {
-            using (var con = DAL.GetConnection())
+            if (StateHelper.userid == "135" || StateHelper.userid == "163" || StateHelper.userid == "191")
             {
-                _transaction = con.BeginTransaction();
-                ValidateInuptsDelete(con);
-                if (LCS.CheckReferences("hr_employeeterminationdetails", new Dictionary<string, object> { { "Code", txtCode.Text.Trim() } }))
+                using (var con = DAL.GetConnection())
                 {
-                    throw new ArgumentException("This Record has been referenced in another table");
-                }
-                string qry = @"delete from hr_employeeterminationdetails where Code = @Code;";
-                List<MySqlParameter> paramaters = new List<MySqlParameter>()
+                    _transaction = con.BeginTransaction();
+                    //  ValidateInuptsDelete(con);
+
+
+
+                    if (LCS.CheckReferences("hr_employeeterminationdetails", new Dictionary<string, object> { { "Code", txtCode.Text.Trim() } }))
+                    {
+                        throw new ArgumentException("This Record has been referenced in another table");
+                    }
+                    string qry = @"delete from hr_employeeterminationdetails where Code = @Code;";
+                    List<MySqlParameter> paramaters = new List<MySqlParameter>()
                         {
                           new MySqlParameter("@Code",txtCode.Text.Trim()),
                         };
-                /* Updating employee Personal Detail */
-                qry = string.Concat(qry, @"UPDATE hr_employeepersonaldetail SET LEFT_DATE = @LEFT_DATE, EMP_STATUS = @EMP_STATUS, generate_salary = @salary WHERE EMP_NO = @EMP_NO;
-                                           UPDATE hr_employeedepartmentdetails  SET ToDate = NULL WHERE  EMP_NO  = @EMP_NO ORDER BY Created_Date DESC LIMIT 1;
-                                           UPDATE hr_employeejobdetails SET EffectiveTo = NULL WHERE  EMP_NO  = @EMP_NO ORDER BY Created_Date DESC LIMIT 1;
-                                           UPDATE hr_employeelocationdetails SET ToDate = NULL WHERE  EMP_NO  = @EMP_NO ORDER BY `Created_Date` DESC LIMIT 1;
-                                           UPDATE hr_employeedivisiondetails  SET ToDate = NULL WHERE  EMP_NO  = @EMP_NO ORDER BY Created_Date DESC LIMIT 1;");
-                paramaters.Add(new MySqlParameter("@LEFT_DATE", DBNull.Value));
-                paramaters.Add(new MySqlParameter("@EMP_STATUS", "A"));
-                paramaters.Add(new MySqlParameter("@salary", "Y"));
-                paramaters.Add(new MySqlParameter("@EMP_NO", txtEmployeeCode.Text.Trim()));
-                int noOfDeletedRecords = DAL.ExecuteNonQuery(con, CommandType.Text, qry, paramaters.ToArray());
+                    /* Updating employee Personal Detail */
+                    qry = string.Concat(qry, @"UPDATE hr_employeepersonaldetail SET LEFT_DATE = @LEFT_DATE, EMP_STATUS = @EMP_STATUS, generate_salary = @salary,Updated_Date=@UpdatedDate,UpdatedBy=@UpdatedBy WHERE EMP_NO = @EMP_NO;
+                                           UPDATE hr_employeedepartmentdetails  SET ToDate = NULL,Updated_Date=@UpdatedDate,UpdatedBy=@UpdatedBy WHERE  EMP_NO  = @EMP_NO ORDER BY Created_Date DESC LIMIT 1;
+                                           UPDATE hr_employeejobdetails SET EffectiveTo = NULL ,Updated_Date=@UpdatedDate,UpdatedBy=@UpdatedBy WHERE  EMP_NO  = @EMP_NO ORDER BY Created_Date DESC LIMIT 1;
+                                           UPDATE hr_employeelocationdetails SET ToDate = NULL ,Updated_Date=@UpdatedDate,UpdatedBy=@UpdatedBy WHERE  EMP_NO  = @EMP_NO ORDER BY `Created_Date` DESC LIMIT 1;
+                                           UPDATE hr_employeedivisiondetails  SET ToDate = NULL ,Updated_Date=@UpdatedDate,UpdatedBy=@UpdatedBy   WHERE  EMP_NO  = @EMP_NO ORDER BY Created_Date DESC LIMIT 1;
+                                           UPDATE hr_employeeroutecode  SET ToDate = NULL,Updated_Date=@UpdatedDate,UpdatedBy=@UpdatedBy WHERE  EMP_NO  = @EMP_NO ORDER BY Created_Date DESC LIMIT 1;
+");
+                    paramaters.Add(new MySqlParameter("@LEFT_DATE", DBNull.Value));
+                    paramaters.Add(new MySqlParameter("@EMP_STATUS", "A"));
+                    paramaters.Add(new MySqlParameter("@salary", "Y"));
+                    paramaters.Add(new MySqlParameter("@EMP_NO", txtEmployeeCode.Text.Trim()));
+                    paramaters.Add(new MySqlParameter("@UpdatedDate", DateTime.Now));
+                    paramaters.Add(new MySqlParameter("@UpdatedBy", StateHelper.userid));
+                    int noOfDeletedRecords = DAL.ExecuteNonQuery(con, CommandType.Text, qry, paramaters.ToArray());
 
-                if (noOfDeletedRecords == -1)
-                {
-                    throw new ArgumentException("Error while deleting data in the database");
+                    if (noOfDeletedRecords == -1)
+                    {
+                        throw new ArgumentException("Error while deleting data in the database");
+                    }
+                    _transaction.Commit();
+                    getdata();
+                    buttonscheck();
+                    message("Record deleted Successfully", false);
                 }
-                _transaction.Commit();
-                getdata();
-                buttonscheck();
-                message("Record deleted Successfully", false);
+            }
+            else
+            {
+                throw new Exception("You are not Authrized person to delete the Record ");
             }
         }
         catch (ArgumentException ex)
@@ -653,9 +713,9 @@ Update hr_employeedepartmentdetails Set ToDate = @LEFT_DATE Where  EMP_NO  = @EM
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -668,9 +728,9 @@ Update hr_employeedepartmentdetails Set ToDate = @LEFT_DATE Where  EMP_NO  = @EM
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -685,9 +745,9 @@ Update hr_employeedepartmentdetails Set ToDate = @LEFT_DATE Where  EMP_NO  = @EM
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -780,6 +840,193 @@ Update hr_employeedepartmentdetails Set ToDate = @LEFT_DATE Where  EMP_NO  = @EM
         catch (Exception ex)
         {
             ErrorLogger.LogError(ex);
+        }
+    }
+    protected void btnBulkUpload_Click(object sender, EventArgs e)
+    {
+
+        if (!bulkEmployeeTermination.HasFile)
+        {
+            message("Please select an Excel file to upload.", true);
+            return;
+        }
+
+        MySqlTransaction _transaction = null;
+
+        try
+        {
+            using (var con = DAL.GetConnection())
+            {
+
+                _transaction = con.BeginTransaction();
+                ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+
+                using (var package = new ExcelPackage(bulkEmployeeTermination.FileContent))
+                {
+                    if (package.Workbook.Worksheets.Count == 0)
+                        throw new Exception("The uploaded Excel file does not contain any worksheets.");
+
+                    ExcelWorksheet worksheet = package.Workbook.Worksheets.First();
+                    DataTable dt = new DataTable();
+                    // new code 
+                    for (int col = 1; col <= worksheet.Dimension.Columns; col++)
+                        dt.Columns.Add(worksheet.Cells[1, col].Text.Trim());
+                    for (int row = 2; row <= worksheet.Dimension.Rows; row++)
+                    {
+                        DataRow dataRow = dt.NewRow();
+                        bool hasData = false;
+
+
+                        for (int col = 1; col <= dt.Columns.Count; col++)
+                        {
+                            string cellValue = worksheet.Cells[row, col].Text.Trim();
+                            dataRow[col - 1] = cellValue;
+
+
+                            if (!string.IsNullOrEmpty(cellValue))
+                            {
+                                hasData = true;
+                            }
+                        }
+
+
+                        if (hasData)
+                        {
+                            dt.Rows.Add(dataRow);
+                        }
+                        else
+                        {
+                            // Optionally, you can log or output that this row was skipped
+                            // Example: Console.WriteLine($"Skipping empty row {row}");
+                        }
+                    }
+
+                    foreach (DataRow row in dt.Rows)
+                    {
+                        string empCode = row["EmpCode"].ToString().Trim();
+                        DateTime TerminationDate = DateTime.Parse(row["TerminationDate"].ToString());
+                        string LeavingReason = row["LeavingReason"].ToString().Trim();
+                        string IsFinalSettalment = row["IsFinalSettlement"].ToString().ToUpper();
+                        string comments = row["Comments"].ToString().Trim();
+
+                        if (IsFinalSettalment == "YES" || IsFinalSettalment == "Y")
+                        {
+                            IsFinalSettalment = "Y";
+                        }
+                        else
+                        {
+                            IsFinalSettalment = "N";
+                        }
+
+                        if (!string.IsNullOrEmpty(empCode))
+                        {
+                            if (empCode.Length <= 5)
+                            {
+                                empCode = empCode.PadLeft(14, '0');
+                            }
+                        }
+
+
+                        string checkQuery = "SELECT COUNT(*) FROM hr_employeeterminationdetails WHERE Emp_No = @Emp_No";
+                        var checkParams = new List<MySqlParameter>
+    {
+        new MySqlParameter("@Emp_No", empCode)
+    };
+
+                        object result = DAL.ExecuteScalar(con, CommandType.Text, checkQuery, checkParams.ToArray());
+                        int existingCount = Convert.ToInt32(result);
+
+                        if (existingCount > 0)
+                        {
+
+                            continue;
+                        }
+
+
+                        string _terminationCode = LCS.BulkUploadGetID("hr_employeeterminationdetails", "Code");
+                        string _sqlQuery = @"INSERT INTO hr_employeeterminationdetails  
+VALUES
+  (
+    @Code,
+    @Emp_No,
+    @TerminationDate,
+    @LeavingReason,
+    @Settlement,
+    @Comments,
+    @CreatedBy,
+    @Created_Date,
+    @UpdatedBy,
+    @UpdatedDate
+  ) ;";
+                        List<MySqlParameter> paramaters = new List<MySqlParameter>()
+                        {
+
+                          new MySqlParameter("@Code",_terminationCode),
+                          new MySqlParameter("@Emp_No",empCode),
+                          new MySqlParameter("@TerminationDate",TerminationDate),
+                          new MySqlParameter("@LeavingReason",LeavingReason),
+                          new MySqlParameter("@Settlement",IsFinalSettalment),
+                          new MySqlParameter("@Comments",comments),
+                          new MySqlParameter("@createdby",StateHelper.userid),
+                          new MySqlParameter("@Created_Date",DateTime.Now),
+                          //new MySqlParameter("@updatedby",StateHelper.userid),
+                          //new MySqlParameter("@Updated_Date",DateTime.Now),
+                        };
+
+
+                        _sqlQuery = string.Concat(_sqlQuery, @"UPDATE hr_employeepersonaldetail SET LEFT_DATE = @LEFT_DATE, EMP_STATUS = @EMP_STATUS, generate_salary = @salary,Updated_Date=@UpdatedDate,UpdatedBy=@UpdatedBy WHERE EMP_NO = @EMP_NO;
+                                                       Update hr_employeedepartmentdetails Set ToDate = @LEFT_DATE,Updated_Date=@UpdatedDate,UpdatedBy=@UpdatedBy Where  EMP_NO  = @EMP_NO And ToDate is null;
+                                                       Update hr_employeejobdetails Set EffectiveTo = @LEFT_DATE,Updated_Date=@UpdatedDate,UpdatedBy=@UpdatedBy Where  EMP_NO  = @EMP_NO And EffectiveTo is null;
+                                                       Update hr_employeelocationdetails Set ToDate = @LEFT_DATE,Updated_Date=@UpdatedDate,UpdatedBy=@UpdatedBy Where  EMP_NO  = @EMP_NO And ToDate is null;
+                                                       Update hr_employeedivisiondetails Set ToDate = @LEFT_DATE,Updated_Date=@UpdatedDate,UpdatedBy=@UpdatedBy Where  EMP_NO  = @EMP_NO And ToDate is null;
+                                                       Update hr_employeeroutecode Set ToDate = @LEFT_DATE,Updated_Date=@UpdatedDate,UpdatedBy=@UpdatedBy Where  EMP_NO  = @EMP_NO And ToDate is null;
+                                                       ");
+                        paramaters.Add(new MySqlParameter("@LEFT_DATE", TerminationDate));
+                        paramaters.Add(new MySqlParameter("@EMP_STATUS", IsFinalSettalment == "Y" ? "S" : "I"));
+                        paramaters.Add(new MySqlParameter("@salary", "N"));
+                        paramaters.Add(new MySqlParameter("@UpdatedDate", DateTime.Now));
+                        paramaters.Add(new MySqlParameter("@UpdatedBy", StateHelper.userid));
+
+                        _sqlQuery = string.Concat(_sqlQuery, @"UPDATE lcs_user.user_users  SET IsActive = b'0' WHERE RelationalId = @EMP_NO;");
+
+
+                        try
+                        {
+                            int insertResult = DAL.ExecuteNonQuery(con, CommandType.Text, _sqlQuery, paramaters.ToArray());
+
+
+
+
+                            if (insertResult <= 0)
+                                throw new Exception($"Insert failed for EmpCode: {empCode}");
+
+                        }
+                        catch (MySqlException ex)
+                        {
+                            ErrorLogger.LogError(ex);
+                            message("Database Error", true);
+                        }
+
+
+                    }
+                }
+
+                _transaction.Commit();
+
+                Session["UploadSuccessMessage"] = "Bulk Upload Complated Sucessfully";
+                Response.Redirect(Request.RawUrl);
+                //message("Bulk upload completed successfully.", false);
+                getdata();
+                buttonscheck();
+            }
+        }
+        catch (Exception ex)
+        {
+            if (_transaction != null && _transaction.Connection?.State == ConnectionState.Open)
+                _transaction.Rollback();
+
+            ErrorLogger.LogError(ex);
+            message("Bulk upload failed: " + ex.Message, true);
         }
     }
 }

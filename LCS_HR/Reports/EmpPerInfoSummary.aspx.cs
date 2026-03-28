@@ -9,9 +9,9 @@ using System.IO;
 using System.Web.Services;
 using AjaxControlToolkit;
 
-public partial class EmpPerInfoSummary: System.Web.UI.Page
+public partial class EmpPerInfoSummary : System.Web.UI.Page
 {
-
+    public decimal newbasicSalary;
 
 
     string page_id = "";
@@ -23,7 +23,7 @@ public partial class EmpPerInfoSummary: System.Web.UI.Page
 
 
         DataRow dr = LCS.checkrights("004", "001", "015"); page_id = "004001015";
-        if(dr != null)
+        if (dr != null)
         {
             StateHelper.Insert = dr[0].ToString();
             StateHelper.Update = dr[1].ToString();
@@ -40,7 +40,7 @@ public partial class EmpPerInfoSummary: System.Web.UI.Page
     protected void message(string msg, bool error)
     {
         string color = "";
-        if(error)
+        if (error)
         {
             color = "error";
             pnlmessage.InnerHtml = "<div class='" + color + "'><div class='message-box-wrap'><strong>Error! </strong>" + msg + "</div></div>";
@@ -58,13 +58,13 @@ public partial class EmpPerInfoSummary: System.Web.UI.Page
     protected void Page_Load(object sender, EventArgs e)
     {
 
-        if(Session["userid"] != null)
+        if (Session["userid"] != null)
         {
             pnlmessage.Visible = false;
             try
             {
 
-                if(!IsPostBack)
+                if (!IsPostBack)
                 {
                     getdata();
                     ddlExport.Enabled = false;
@@ -72,39 +72,39 @@ public partial class EmpPerInfoSummary: System.Web.UI.Page
                 else
                 {
 
-                   // if(txtJoiningToDate.Enabled)
-                        if(Request[txtJoiningToDate.UniqueID]!=null && _JoiningToDate.Enabled && Request[txtJoiningToDate.UniqueID].Length > 0)
-                        {
-                            txtJoiningToDate.Text = Request[txtJoiningToDate.UniqueID];
-                            _JoiningToDate.SelectedDate = DateTime.Parse(Request[txtJoiningToDate.UniqueID], new System.Globalization.CultureInfo("EN-GB"), System.Globalization.DateTimeStyles.AssumeLocal);
-                        }
-                   // if(txtJoiningFromDate.Enabled)
-                        if(Request[txtJoiningFromDate.UniqueID]!=null && _JoiningFromDate.Enabled && Request[txtJoiningFromDate.UniqueID].Length > 0)
-                        {
-                            txtJoiningFromDate.Text = Request[txtJoiningFromDate.UniqueID];
-                            _JoiningFromDate.SelectedDate = DateTime.Parse(Request[txtJoiningFromDate.UniqueID], new System.Globalization.CultureInfo("EN-GB"), System.Globalization.DateTimeStyles.AssumeLocal);
-                        }
-                   // if(txtRetirementFromDate.Enabled)
-                   
-                        if(Request[txtRetirementFromDate.UniqueID]!= null  &&_RetirementFromDate.Enabled && Request[txtRetirementFromDate.UniqueID].Length > 0)
-                        {
-                            txtRetirementFromDate.Text = Request[txtRetirementFromDate.UniqueID];
-                            _RetirementFromDate.SelectedDate = DateTime.Parse(Request[txtRetirementFromDate.UniqueID], new System.Globalization.CultureInfo("EN-GB"), System.Globalization.DateTimeStyles.AssumeLocal);
-                        }
-                   
-                   // if(txtRetirementDateToDate.Enabled)
-                  //  {
-                        if(Request[txtRetirementDateToDate.UniqueID]!=null&&_RetirementDateToDate.Enabled && Request[txtRetirementDateToDate.UniqueID].Length > 0)
-                        {
-                            txtRetirementDateToDate.Text = Request[txtRetirementDateToDate.UniqueID];
-                            _RetirementDateToDate.SelectedDate = DateTime.Parse(Request[txtRetirementDateToDate.UniqueID], new System.Globalization.CultureInfo("EN-GB"), System.Globalization.DateTimeStyles.AssumeLocal);
-                        }
-                   // }
-                    if(!string.IsNullOrEmpty(Request[txtEmployeeCode.UniqueID]))
+                    // if(txtJoiningToDate.Enabled)
+                    if (Request[txtJoiningToDate.UniqueID] != null && _JoiningToDate.Enabled && Request[txtJoiningToDate.UniqueID].Length > 0)
                     {
-                        if(Request[txtEmployeeCode.UniqueID].Length > 0)
+                        txtJoiningToDate.Text = Request[txtJoiningToDate.UniqueID];
+                        _JoiningToDate.SelectedDate = DateTime.Parse(Request[txtJoiningToDate.UniqueID], new System.Globalization.CultureInfo("EN-GB"), System.Globalization.DateTimeStyles.AssumeLocal);
+                    }
+                    // if(txtJoiningFromDate.Enabled)
+                    if (Request[txtJoiningFromDate.UniqueID] != null && _JoiningFromDate.Enabled && Request[txtJoiningFromDate.UniqueID].Length > 0)
+                    {
+                        txtJoiningFromDate.Text = Request[txtJoiningFromDate.UniqueID];
+                        _JoiningFromDate.SelectedDate = DateTime.Parse(Request[txtJoiningFromDate.UniqueID], new System.Globalization.CultureInfo("EN-GB"), System.Globalization.DateTimeStyles.AssumeLocal);
+                    }
+                    // if(txtRetirementFromDate.Enabled)
+
+                    if (Request[txtRetirementFromDate.UniqueID] != null && _RetirementFromDate.Enabled && Request[txtRetirementFromDate.UniqueID].Length > 0)
+                    {
+                        txtRetirementFromDate.Text = Request[txtRetirementFromDate.UniqueID];
+                        _RetirementFromDate.SelectedDate = DateTime.Parse(Request[txtRetirementFromDate.UniqueID], new System.Globalization.CultureInfo("EN-GB"), System.Globalization.DateTimeStyles.AssumeLocal);
+                    }
+
+                    // if(txtRetirementDateToDate.Enabled)
+                    //  {
+                    if (Request[txtRetirementDateToDate.UniqueID] != null && _RetirementDateToDate.Enabled && Request[txtRetirementDateToDate.UniqueID].Length > 0)
+                    {
+                        txtRetirementDateToDate.Text = Request[txtRetirementDateToDate.UniqueID];
+                        _RetirementDateToDate.SelectedDate = DateTime.Parse(Request[txtRetirementDateToDate.UniqueID], new System.Globalization.CultureInfo("EN-GB"), System.Globalization.DateTimeStyles.AssumeLocal);
+                    }
+                    // }
+                    if (!string.IsNullOrEmpty(Request[txtEmployeeCode.UniqueID]))
+                    {
+                        if (Request[txtEmployeeCode.UniqueID].Length > 0)
                         {
-                            if(!string.IsNullOrEmpty(txtEmployeeDescription.Text))
+                            if (!string.IsNullOrEmpty(txtEmployeeDescription.Text))
                             {
                                 txtEmployeeCode.Text = Request[txtEmployeeCode.UniqueID];
                             }
@@ -119,18 +119,18 @@ public partial class EmpPerInfoSummary: System.Web.UI.Page
 
                 }
             }
-            catch(ArgumentException ex)
+            catch (ArgumentException ex)
             {
                 message(ex.Message, true);
 
             }
-            catch(MySqlException ex)
+            catch (MySqlException ex)
             {
                 ErrorLogger.LogError(ex);
                 message("Database Error", true);
 
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 ErrorLogger.LogError(ex);
                 message("Unknown Error", true);
@@ -144,9 +144,6 @@ public partial class EmpPerInfoSummary: System.Web.UI.Page
             Response.Redirect(redirectPath, true);
             Context.ApplicationInstance.CompleteRequest();
         }
-
-
-
     }
 
     protected void getdata()
@@ -196,6 +193,18 @@ public partial class EmpPerInfoSummary: System.Web.UI.Page
         try
         {
 
+            List<MySqlParameter> _parameters = new List<MySqlParameter>();
+
+            //List<MySqlParameter> _parameters11 = new List<MySqlParameter>();
+            //_parameters11.Add(new MySqlParameter("@emptest", txtEmployeeCode.Text));
+            //if (txtEmployeeCode.Text != "")
+            //{
+            //     newbasicSalary = NewBasicSalary(Convert.ToInt32(txtEmployeeCode.Text.ToString()));
+            //    _parameters.Add(new MySqlParameter("@newbasicSalary", newbasicSalary));
+            //}
+
+
+
             bool employeeSelected = false;
             string criteria = "''";
             StringBuilder sqlQuery = new StringBuilder();
@@ -204,11 +213,14 @@ SELECT
 DISTINCT  empDet.Emp_No,
 empDet.Name,
 empDet.F_Name,
+ rz.Region,
 rz.FullName AS Zone,
 UPPER(cities.FullName)  City,
+UPPER(cities.CityType) CityType,
 loc.LocationName,
 empDet.`APPOINT_DATE`  AS Appoint_Date,
 empDet.`LEFT_DATE`  AS Left_Date ,
+et.LeavingReason,
 empDet.`BIRTH_DATE`  AS Birth_Date ,
 TIMESTAMPDIFF(YEAR, DATE(empDet.`BIRTH_DATE`), CURDATE()) AS AgeTillToday,
 UPPER(empDet.NATIONALITY) AS Nationality,
@@ -256,9 +268,36 @@ CASE WHEN empDet.IsConfirmed = 1 THEN 'Permenant' WHEN empDet.JobTypeId = 0 THEN
 
 
 CASE WHEN empDet.JobTypeId = 1 THEN 'FULL TIME' WHEN empDet.JobTypeId = 2 THEN 'PART TIME' ELSE '' END AS Job_Mode,
-IF(empDet.IsExecutive=1,'Executive','Normal') AS Payroll_type,
-sal.Payment_Mode,
-GetCurrentSalary(empDet.emp_no, NOW()) AS BasicSalary,
+IF(empDet.IsExecutive=1,'Executive','Normal') AS Payroll_Type,
+empDet.`generate_salary` AS Generate_Salary,
+-- sal.Payment_Mode,
+
+    CASE 
+        WHEN S.Current_Flag = 'C' THEN 'Cash'
+        WHEN S.Current_Flag = 'B' THEN 'Bank'
+        ELSE 'Cheque'
+    END AS PaymentMode,
+
+IFNULL(fd.`Fuel_Mode`,'') AS Fuel_Mode,
+IFNULL(fd.`Fuel_Pday`,0) AS Fuel_Value,
+
+ -- (SELECT GetOtherFixedExtras(empDet.`Emp_No`)) AS OtherExtraFixed,
+empDet.`OtherExtraFixed`,
+
+  -- (SELECT SalaryAdjustmentExtraFixed(empDet.`Emp_No`)) AS SalaryAdjustmentExtraFixed,
+empDet.`SalaryAdjustmentExtraFixed`,
+  -- (SELECT TotalFixedGross(empDet.`Emp_No`)) AS TotalFixedGross,
+empDet.`TotalFixedGross`,
+
+  -- (SELECT NewBasicSalary(empDet.`Emp_No`,NOW()))as NewBasicSalary,
+empDet.`NewBasicSalary`,
+ -- (SELECT `FixGrossSalary`(empDet.`Emp_No`)) AS FixGrossSalary,
+empDet.`FixGrossSalary`,
+
+
+ -- GetCurrentSalary(empDet.emp_no, NOW()) AS BasicSalary,
+empDet.`BasicSalary`,
+
 -- IFNULL(sal.CurrentSalary,GetCurrentSalary(empDet.emp_no, NOW())) AS   BasicSalary,
 
 (SELECT IFNULL(SUM(IFNULL(adDet.Fix_Amount, 0)), 0) AS Allownces FROM `hr_employeead_details` ad
@@ -274,6 +313,9 @@ WHERE ad.`Emp_No` = empDet.emp_no
  AND adDet.FullName NOT LIKE 'Outstation%'
  AND adDet.FullName NOT LIKE 'Wardrobe%'
   AND adDet.FullName NOT LIKE 'Attendance%'
+AND adDet.FullName NOT LIKE 'Performance%'
+AND adDet.FullName NOT LIKE 'Education%'
+AND adDet.FullName NOT LIKE 'Repair%'
  AND adDet.Type = 'A'
  ) AS Other_Allowance,
 
@@ -315,25 +357,38 @@ WHERE ad.`Emp_No` = empDet.emp_no AND adDet.Code = '000061') AS EOBI_Deduction,
 
 (SELECT IFNULL(SUM(IFNULL(adDet.Fix_Amount, 0)), 0) AS Allownces FROM `hr_employeead_details` ad
 LEFT JOIN hr_allow_ded_details adDet ON ad.AD_Code = adDet.Code  AND ad.EffectiveTo IS NULL  AND ad.`IsFixedAllownce` = 0
-WHERE ad.`Emp_No` = empDet.emp_no AND adDet.Code IN ('007234','009177','009178','009421') ) AS Medical_Deduction, -- 007234 
-IFNULL(fd.`Fuel_Mode`,'') AS Fuel_Mode,
-IFNULL(fd.`Fuel_Pday`,0) AS Fuel_Pday,
-empDet.`generate_salary` AS Generate_Salary,
+WHERE ad.`Emp_No` = empDet.emp_no AND adDet.Code IN ('007234','009177','009178','009421','013147', '013148', '013149', '013150', '013151') ) AS Medical_Deduction, -- 007234 
+
+
+  CONCAT(
+    EXTRACT(YEAR FROM FROM_DAYS(TO_DAYS(NOW()) - TO_DAYS(empDet.`Appoint_Date`) 
+      + TO_DAYS(STR_TO_DATE('1600-01-01', '%Y-%m-%d')))) - 1600, ' Years, ',
+    EXTRACT(MONTH FROM FROM_DAYS(TO_DAYS(NOW()) - TO_DAYS(empDet.`Appoint_Date`) 
+      + TO_DAYS(STR_TO_DATE('1600-01-01', '%Y-%m-%d')))) - 1, ' Months, ',
+    EXTRACT(DAY FROM FROM_DAYS(TO_DAYS(NOW()) - TO_DAYS(empDet.`Appoint_Date`) 
+      + TO_DAYS(STR_TO_DATE('1600-01-01', '%Y-%m-%d')))) - 1, ' Days'
+  ) AS JobDuration,
+
+
 empDet.Comments
 FROM hr_employeepersonaldetail empDet 
  ");
 
 
-            if(cbRetirement.Checked)
+            if (cbRetirement.Checked)
             {
                 sqlQuery.Append(@" INNER JOIN hr_city cities ON cities.Code = empDet.P_CITY_CODE 
 INNER JOIN `hr_regionalzones` rz ON rz.Code = cities.RZoneCode
 INNER JOIN lcs_user_location lul ON empDet.P_CITY_CODE=lul.city_code
+
 INNER JOIN hr_employeedepartmentdetails deptDet ON deptDet.Emp_no = empDet.Emp_no AND deptDet.ToDate IS NOT NULL
 INNER JOIN `hr_subdepartment` subdept ON subdept.SDID = deptDet.DeptCode
 INNER JOIN `hr_parentdepartment` pd ON pd.PDID = subdept.ParentID
+
+LEFT JOIN hr_employeeterminationdetails et ON et.Emp_No=empDet.Emp_No
 LEFT JOIN lcs_hr.hr_employeelocationdetails ld ON empDet.EMP_NO=ld.Emp_No AND ld.ToDate IS NOT NULL
 LEFT JOIN lcs_setup.locations loc ON loc.LocationID=ld.LocationId
+ -- INNER JOIN lcs_Setup.zone zn ON zn.ZoneId = rz.Code
 LEFT JOIN lcs_hr.`hr_employeedivisiondetails` divDet ON empDet.EMP_NO=divDet.Emp_No AND divDet.ToDate IS NOT NULL
 LEFT JOIN lcs_setup.`divisions` divis ON divis.DivisionId=divDet.DivisionId
 -- LEFT JOIN `hr_empbunitdetails` bud ON bud.`Emp_No` = empDet.`emp_no` AND bud.`ToDate` IS NOT NULL
@@ -342,10 +397,9 @@ LEFT JOIN lcs_hr.`hr_employeeshifttimings` st ON empDet.EMP_NO=st.Emp_No AND st.
 LEFT JOIN lcs_hr.`hr_shiftdetails` sd ON sd.Code=st.ShiftCode
 LEFT JOIN `hr_employeefueldetails` fd ON fd.`Emp_No` = empDet.`emp_no`   AND  fd.`ToDate` IS NOT NULL
 LEFT JOIN `hr_fueltype` ft ON ft.`Code` = fd.`Fcode`
-LEFT JOIN `hr_salaryprocessed_hdr` sal ON sal.Emp_no = empDet.Emp_no 
-AND (`sal`.`SalaryYear` = IF(MONTH((CAST(NOW()AS DATE) - INTERVAL 1 MONTH))=12,
-YEAR((CAST(NOW()AS DATE) - INTERVAL 1 YEAR)),YEAR((CAST(NOW()AS DATE) - INTERVAL 1 MONTH)))
-AND (`sal`.`SalaryMonth` = MONTH((CAST(NOW()AS DATE) - INTERVAL 2 MONTH))))
+-- LEFT JOIN `hr_salaryprocessed_hdr` sal ON sal.Emp_no = empDet.Emp_no 
+ Inner join hr_employeesalarydetails S on S.Emp_No=empDet.Emp_No 
+-- left join hr_employeesalarydetails S on S.Emp_No=empDet.Emp_No 
 WHERE empDet.`LEFT_DATE` IS NOT NULL");
             }
             else
@@ -356,6 +410,7 @@ INNER JOIN lcs_user_location lul ON empDet.P_CITY_CODE=lul.city_code
 INNER JOIN hr_employeedepartmentdetails deptDet ON deptDet.Emp_no = empDet.Emp_no AND deptDet.ToDate IS NULL
 INNER JOIN `hr_subdepartment` subdept ON subdept.SDID = deptDet.DeptCode
 INNER JOIN `hr_parentdepartment` pd ON pd.PDID = subdept.ParentID
+LEFT JOIN hr_employeeterminationdetails et ON et.Emp_No=empDet.Emp_No
 LEFT JOIN lcs_hr.hr_employeelocationdetails ld ON empDet.EMP_NO=ld.Emp_No AND ld.ToDate IS NULL
 LEFT JOIN lcs_setup.locations loc ON loc.LocationID=ld.LocationId
 LEFT JOIN lcs_hr.`hr_employeedivisiondetails` divDet ON empDet.EMP_NO=divDet.Emp_No AND divDet.ToDate IS NULL
@@ -366,10 +421,9 @@ LEFT JOIN lcs_hr.`hr_employeeshifttimings` st ON empDet.EMP_NO=st.Emp_No AND st.
 LEFT JOIN lcs_hr.`hr_shiftdetails` sd ON sd.Code=st.ShiftCode
 LEFT JOIN `hr_employeefueldetails` fd ON fd.`Emp_No` = empDet.`emp_no` AND fd.`ToDate` IS NULL
 LEFT JOIN `hr_fueltype` ft ON ft.`Code` = fd.`Fcode`
-LEFT JOIN `hr_salaryprocessed_hdr` sal ON sal.Emp_no = empDet.Emp_no 
-AND (`sal`.`SalaryYear` = IF(MONTH((CAST(NOW()AS DATE) - INTERVAL 1 MONTH))=12,
-YEAR((CAST(NOW()AS DATE) - INTERVAL 1 YEAR)),YEAR((CAST(NOW()AS DATE) - INTERVAL 1 MONTH)))
-AND (`sal`.`SalaryMonth` = MONTH((CAST(NOW()AS DATE) - INTERVAL 2 MONTH))))
+-- LEFT JOIN `hr_salaryprocessed_hdr` sal ON sal.Emp_no = empDet.Emp_no
+ Inner join hr_employeesalarydetails S on S.Emp_No=empDet.Emp_No 
+-- left join hr_employeesalarydetails S on S.Emp_No=empDet.Emp_No 
 WHERE empDet.`LEFT_DATE` IS NULL ");
             }
 
@@ -382,7 +436,7 @@ WHERE empDet.`LEFT_DATE` IS NULL ");
 
 
 
-            List<MySqlParameter> _parameters = new List<MySqlParameter>();
+            // List<MySqlParameter> _parameters = new List<MySqlParameter>();
             _parameters.Add(new MySqlParameter("@userID", StateHelper.userid));
 
             if (!string.IsNullOrEmpty(txtEmployeeDescription.Text))
@@ -401,12 +455,12 @@ WHERE empDet.`LEFT_DATE` IS NULL ");
             }
             else
             {
-                if(!string.IsNullOrEmpty(ddlZone.SelectedValue) && ddlZone.SelectedValue !="00")
+                if (!string.IsNullOrEmpty(ddlZone.SelectedValue) && ddlZone.SelectedValue != "00")
                 {
                     sqlQuery.Append(" AND rz.Code=@zone ");
                     _parameters.Add(new MySqlParameter("@zone", ddlZone.SelectedValue.Trim()));
                 }
-                if(!string.IsNullOrEmpty(dropDownCity.SelectedValue) && dropDownCity.SelectedValue !="00")
+                if (!string.IsNullOrEmpty(dropDownCity.SelectedValue) && dropDownCity.SelectedValue != "00")
                 {
                     sqlQuery.Append(" AND cities.Code=@cityID ");
                     _parameters.Add(new MySqlParameter("@cityID", dropDownCity.SelectedValue.Trim()));
@@ -417,13 +471,13 @@ WHERE empDet.`LEFT_DATE` IS NULL ");
                     sqlQuery.Append(string.Format(" AND cities.Code in (SELECT city_code FROM `lcs_user_location` WHERE Userid = '" + StateHelper.userid + "') "));
                     criteria += string.Format("City : {0}", dropDownCity.SelectedItem.Text.Trim()).ToNewLine();
                 }
-                if(!string.IsNullOrEmpty(ddlPDept.SelectedValue) && ddlPDept.SelectedValue!="0")
+                if (!string.IsNullOrEmpty(ddlPDept.SelectedValue) && ddlPDept.SelectedValue != "0")
                 {
                     sqlQuery.Append(" AND subdept.ParentID=@PDID ");
                     _parameters.Add(new MySqlParameter("@PDID", ddlPDept.SelectedValue.Trim()));
                     criteria += string.Format("Department : {0}", ddlPDept.SelectedItem.Text.Trim()).ToNewLine();
                 }
-                if(!string.IsNullOrEmpty(ddlDepartments.SelectedValue) && ddlDepartments.SelectedValue!="0")
+                if (!string.IsNullOrEmpty(ddlDepartments.SelectedValue) && ddlDepartments.SelectedValue != "0")
                 {
                     sqlQuery.Append(" AND subdept.SDID=@SID ");
                     _parameters.Add(new MySqlParameter("@SID", ddlDepartments.SelectedValue.Trim()));
@@ -442,7 +496,7 @@ WHERE empDet.`LEFT_DATE` IS NULL ");
             //    }
             //    if (dropDownCity.SelectedValue != "00" && !string.IsNullOrEmpty(dropDownCity.SelectedValue))
             //    {
-                
+
 
             //        if (ddlDepartments.SelectedValue != "0" && !string.IsNullOrEmpty(ddlDepartments.SelectedValue))
             //        {
@@ -503,12 +557,18 @@ WHERE empDet.`LEFT_DATE` IS NULL ");
                 sqlQuery.Append("  AND empDet.EMP_STATUS = 'A'");
             }
 
-            if (StateHelper.user_role == "023")
+            if (StateHelper.user_role != "023" && StateHelper.user_role != "006")
             {
-                sqlQuery.Append(" AND empDet.isExecutive = b'1'");
+                sqlQuery.Append(" AND empDet.isExecutive = b'0'");
             }
+            //else
+            //{
+            //    sqlQuery.Append(" AND empDet.isExecutive = b'0'");
+            //}
 
-            sqlQuery.Append(@" ORDER BY cities.Code ASC, empDet.emp_no ASC;");
+
+            sqlQuery.Append(@"GROUP BY empDet.Emp_No, empDet.Name, empDet.F_Name, rz.Region, rz.FullName, cities.FullName, loc.LocationName, empDet.NATIONALITY, empDet.RELIGION, empDet.NIC_NO, empDet.MARK_OF_ID, empDet.P_ADDRESS_1, empDet.EMAIL_ADD, empDet.CELL_CONTACT_1, empDet.EMERG_CONTACT_1, empDet.BLOOD_GRP, empDet.GENDER, divis.Name, bu.Name, pd.PDName, subdept.FullName");
+            // sqlQuery.Append(@" ORDER BY cities.Code ASC, empDet.emp_no ASC;");
 
 
 
@@ -545,14 +605,12 @@ WHERE empDet.`LEFT_DATE` IS NULL ");
             }
             else
             {
-                //Exporting to excel format
+
                 LCS.ExportToExcel(_fetchedData, Response, "EmployeePersonalInformationSummary", Context);
 
 
 
             }
-
-
 
 
         }
@@ -687,5 +745,121 @@ WHERE empDet.`LEFT_DATE` IS NULL ");
     protected void btnView_Click(object sender, EventArgs e)
     {
 
+    }
+
+
+    public decimal CurrentBasicSalary(int empno)
+    {
+        GLService service = new GLService();
+        var serviceResult = service.EmployeeBasicAndNetSalary(empno.ToString("00000000000000"), Convert.ToInt32(empno).ToString("00000000000000"), DateTime.Now.ToString());
+
+        if (serviceResult != "0")
+        {
+            var splitedValue = serviceResult.Split('~');
+            decimal NewbSal = Convert.ToDecimal(splitedValue[0]);
+            return NewbSal;
+        }
+
+        // Return 0 if serviceResult is "0" or if any issues occur
+        return 0m;
+    }
+
+    public decimal SalaryAdjustmentExtraFixed(int empno)
+    {
+        decimal station = 0m;
+
+        using (var _connection = DAL.GetConnection())
+        {
+            // Define the query with a parameter placeholder
+            string query = @"
+        SELECT COALESCE(SUM(a.Amount), 0) 
+        FROM hr_employee_extras_fixed a
+        WHERE a.Emp_no = @EmpNo
+          AND a.Extra_TypeID = 33 
+          AND a.ToDate IS NULL";
+
+            // Define the parameter and its value
+            var parameters = new[]
+            {
+            new MySqlParameter("@EmpNo", SqlDbType.Int) { Value = empno.ToString("00000000000000") }
+        };
+
+            // Execute the query and convert the result to decimal
+            var result = DAL.ExecuteScalar(_connection, CommandType.Text, query, parameters);
+            if (result != null)
+            {
+                station = Convert.ToDecimal(result);
+            }
+        }
+
+        return station;
+    }
+
+    public decimal TotalFixedGross(int empno)
+    {
+        decimal totalFixedGross = 0m;
+
+        using (var _connection = DAL.GetConnection())
+        {
+            // Define the query with parameter placeholders
+            string query = @"
+        SELECT 
+    (
+        COALESCE(
+            (SELECT SUM(a.Amount) 
+             FROM hr_employee_extras_fixed a 
+             WHERE a.Emp_no = hr.Emp_No AND a.Extra_TypeID = 33 AND a.ToDate IS NULL
+            ), 0
+        ) 
+        + 
+        COALESCE(
+            (SELECT FixGrossSalary(hr.Emp_No)
+            ), 0
+        )
+    ) AS TotalAmount
+FROM 
+    hr_employeepersonaldetail hr
+WHERE 
+    hr.Emp_No = @EmpNo;
+        ";
+
+            // Define parameters
+            var parameters = new[]
+            {
+            new MySqlParameter("@EmpNo", SqlDbType.Int) { Value = empno }
+        };
+
+            // Execute the query and convert the result to decimal
+            var result = DAL.ExecuteScalar(_connection, CommandType.Text, query, parameters);
+            if (result != null)
+            {
+                totalFixedGross = Convert.ToDecimal(result);
+            }
+
+            return totalFixedGross;
+        }
+    }
+
+    public decimal NewBasicSalary(int empno)
+    {
+        // Call the methods to get the current basic salary and the salary adjustments
+        decimal basicSalary = CurrentBasicSalary(empno);
+        decimal adjustment = SalaryAdjustmentExtraFixed(empno);
+
+        decimal totalSalary;
+        decimal totalfixedgross = TotalFixedGross(empno);
+        if (totalfixedgross >= 40000)
+        {
+            totalSalary = basicSalary + adjustment * 65 / 100;
+        }
+        // Add the two values together
+        else
+        {
+            totalSalary = basicSalary + adjustment * 80 / 100;
+
+        }
+
+        // Return the combined total
+        return totalSalary;
     }
 }

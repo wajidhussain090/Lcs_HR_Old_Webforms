@@ -78,7 +78,7 @@ public partial class Transaction_CommissionUnlock : System.Web.UI.Page
                 {
 
                     GetData();
-                   
+
 
 
 
@@ -136,13 +136,13 @@ public partial class Transaction_CommissionUnlock : System.Web.UI.Page
                         message("Commission Process Un-Lock Successfully!", false);
                         break;
                     case 2:
-                        DeleteCODCommissionProcess(con);
+                        DeleteReturnCODommissionProcess(con);
                         message("Commission Process Un-Lock Successfully!", false);
                         break;
                 }
 
-              
-               
+
+
             }
 
         }
@@ -222,12 +222,22 @@ public partial class Transaction_CommissionUnlock : System.Web.UI.Page
         DAL.ExecuteNonQuery(con, CommandType.Text, query, new MySqlParameter("@month", Convert.ToInt32(ddlMonth.SelectedValue)), new MySqlParameter("@year", Convert.ToInt32(ddlYear.SelectedValue)), new MySqlParameter("@station", stationid), new MySqlParameter("@LocIDs", locationID));
 
     }
+    private void DeleteReturnCODommissionProcess(MySqlConnection con)
+    {
+
+        stationid = StationIDS();
+        locationID = LocationIDS();
+        string query = "DELETE FROM `hr_codreturncommission` WHERE ComYear = @year AND ComMonth = @month AND FIND_IN_SET( `StationId`,@station);";
+        query += "DELETE FROM `hr_codreturncommissionprocess` WHERE YEAR = @year AND MONTH = @month AND FIND_IN_SET( `GlLocationId`,@LocIDs);";
+        DAL.ExecuteNonQuery(con, CommandType.Text, query, new MySqlParameter("@month", Convert.ToInt32(ddlMonth.SelectedValue)), new MySqlParameter("@year", Convert.ToInt32(ddlYear.SelectedValue)), new MySqlParameter("@station", stationid), new MySqlParameter("@LocIDs", locationID));
+
+    }
     private string StationIDS()
     {
         string SID = string.Empty;
         using (var con = DAL.GetConnection())
         {
-           
+
             var rs = con.QueryAsync<string>(@"SELECT DISTINCT `BStationId` FROM lcs_hr.`hr_locationmapping` lm 
                 WHERE lm.GlLocationId IN(SELECT l.LocationID FROM lcs_setup.locations l
                 WHERE l.BILLINGCITYID = (SELECT c.station_id FROM lcs_hr.hr_city c WHERE c.Code = @citycode)) AND BStationId IS NOT NULL; ", new { @citycode = ddlCity.SelectedValue.ToString() }, commandTimeout: int.MaxValue).Result;
@@ -247,7 +257,7 @@ public partial class Transaction_CommissionUnlock : System.Web.UI.Page
         string LOC = string.Empty;
         using (var con = DAL.GetConnection())
         {
-           
+
             var loc = con.QueryAsync<string>(@"SELECT DISTINCT `GlLocationId` FROM lcs_hr.`hr_locationmapping`  WHERE
                     FIND_IN_SET( `BStationId`,@citycode); ", new { @citycode = stationid }, commandTimeout: int.MaxValue).Result;
 

@@ -8,9 +8,7 @@ using MySql.Data.MySqlClient;
 using System.Text;
 using System.Globalization;
 using System.Web.Services;
-
-
-
+using OfficeOpenXml;
 
 public partial class LoanDeduction : Page
 {
@@ -19,7 +17,7 @@ public partial class LoanDeduction : Page
     {
         Label title = (Label)Master.FindControl("_pageTitle");
         title.Text = "Employee Loan Deduction";
-        DataRow dr = LCS.checkrights("003", "004", "004");page_id = "003004004";
+        DataRow dr = LCS.checkrights("003", "004", "004"); page_id = "003004004";
         if (dr != null)
         {
             StateHelper.Insert = dr[0].ToString();
@@ -81,14 +79,14 @@ public partial class LoanDeduction : Page
             {
                 sb.Append(" 1=1 and( ");
                 int counter = 1;
-                foreach(DataColumn col in dv.Table.Columns)
+                foreach (DataColumn col in dv.Table.Columns)
                 {
-                    if(counter > 1)
+                    if (counter > 1)
                     {
                         sb.Append(" or ");
                     }
-                    sb.Append(string.Concat(" CONVERT(",col.ColumnName,", System.String)"));
-                    sb.Append(string.Concat(" LIKE '%",txtsearch.Text.Trim(),"%'"));
+                    sb.Append(string.Concat(" CONVERT(", col.ColumnName, ", System.String)"));
+                    sb.Append(string.Concat(" LIKE '%", txtsearch.Text.Trim(), "%'"));
                     counter++;
                 }
                 sb.Append(" )");
@@ -155,11 +153,19 @@ public partial class LoanDeduction : Page
     {
         if (Session["userid"] != null && LCS.checkappsession(Session["userid"].ToString()))
         {
+
             pnlmessage.Visible = false;
             try
             {
                 if (!IsPostBack)
                 {
+                    if (Session["UploadSuccessMessage"] != null)
+                    {
+                        lblMessage.Text = Session["UploadSuccessMessage"].ToString();
+                        lblMessage.Visible = true;
+
+                        Session.Remove("UploadSuccessMessage");
+                    }
                     Session[page_id] = null;
                     getdata();
                     SetColumns();
@@ -198,14 +204,14 @@ public partial class LoanDeduction : Page
         {
             string redirectPath = LCS.GetRedirectUrl("~/login.aspx", Request);
             Session.Abandon();
-            Response.Redirect(redirectPath,true);
+            Response.Redirect(redirectPath, true);
             Context.ApplicationInstance.CompleteRequest();
         }
 
     }
     private static DataTable GetGridData(MySqlConnection con)
     {
-        return DAL.ExecuteDataTable(con,CommandType.Text,@"SELECT
+        return DAL.ExecuteDataTable(con, CommandType.Text, @"SELECT
   hr.`LDed_No`,
   hr.Emp_No,
   empDet.Name,
@@ -302,7 +308,7 @@ FROM
     ON hr.LoanCode = lntype.Code 
 
 WHERE    hr.`LDed_No`=@LDed_No
-",new MySqlParameter("@LDed_No",_loanDeducationCode.Text.Trim()));
+", new MySqlParameter("@LDed_No", _loanDeducationCode.Text.Trim()));
                 if (dt != null)
                 {
                     if (dt.Rows.Count > 0)
@@ -406,7 +412,7 @@ VALUES
     @Balance,    
     @Comments,
 -- added new column in table IsManual 
-    true,
+  
     @CreatedBy,
     @Created_Date,
     @UpdatedBy,
@@ -449,9 +455,9 @@ VALUES
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -464,9 +470,9 @@ VALUES
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -481,9 +487,9 @@ VALUES
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -543,7 +549,7 @@ SET
 WHERE LDed_No = @LDed_No ;
 ";
                 List<MySqlParameter> paramaters = new List<MySqlParameter>
-                        {                         
+                        {
                        new MySqlParameter("@LDed_No",txtCode.Text.Trim()),
                         new MySqlParameter("@LD_No",txtLoanDisbursedCode.Text.Trim()),
                         new MySqlParameter("@Emp_No",txtEmployeeCode.Text.Trim()),
@@ -551,16 +557,16 @@ WHERE LDed_No = @LDed_No ;
                         new MySqlParameter("@DeductionDate",_decutionDate.SelectedDate.Value),
                         new MySqlParameter("@DeductionAmount",string.IsNullOrEmpty(txtAmount.Text)?DBNull.Value:(object)txtAmount.Text.Trim()),
                         new MySqlParameter("@Balance",string.IsNullOrEmpty(txtBalance.Text)?DBNull.Value:(object)txtBalance.Text.Trim()),
-                        new MySqlParameter("@Comments",string.IsNullOrEmpty(txtComments.Text)?DBNull.Value:(object)txtComments.Text.Trim()),                        
+                        new MySqlParameter("@Comments",string.IsNullOrEmpty(txtComments.Text)?DBNull.Value:(object)txtComments.Text.Trim()),
                         new MySqlParameter("@updatedby",StateHelper.userid),
                         new MySqlParameter("@Updated_Date",DateTime.Now)
                         };
 
                 /* Recording Changes before update */
 
-                var _params = new MySqlParameter[] { new MySqlParameter("@LDed_No",txtCode.Text.Trim()) };
+                var _params = new MySqlParameter[] { new MySqlParameter("@LDed_No", txtCode.Text.Trim()) };
 
-                LCS.AuditChanges(con,"hr_employeeloandeduction","U",_params);
+                LCS.AuditChanges(con, "hr_employeeloandeduction", "U", _params);
                 int updatedRecords = DAL.ExecuteNonQuery(con, CommandType.Text, _sqlQuery, paramaters.ToArray());
 
                 if (updatedRecords == -1)
@@ -580,9 +586,9 @@ WHERE LDed_No = @LDed_No ;
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -595,9 +601,9 @@ WHERE LDed_No = @LDed_No ;
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -612,9 +618,9 @@ WHERE LDed_No = @LDed_No ;
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -649,7 +655,7 @@ WHERE LDed_No = @LDed_No ;
                         };
                 /* Recording Changes before delete */
 
-                LCS.AuditChanges(con,"hr_employeeloandeduction","D",paramaters);
+                LCS.AuditChanges(con, "hr_employeeloandeduction", "D", paramaters);
                 int noOfRecordsDeleted = DAL.ExecuteNonQuery(con, CommandType.Text, qry, paramaters);
 
                 if (noOfRecordsDeleted == -1)
@@ -668,9 +674,9 @@ WHERE LDed_No = @LDed_No ;
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -683,9 +689,9 @@ WHERE LDed_No = @LDed_No ;
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -700,9 +706,9 @@ WHERE LDed_No = @LDed_No ;
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-                    _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -721,7 +727,7 @@ WHERE LDed_No = @LDed_No ;
         {
             if (Session[page_id] != null)
             {
-                DataTable _dataTable =(DataTable)Session[page_id];
+                DataTable _dataTable = (DataTable)Session[page_id];
                 if (_dataTable != null)
                 {
                     if (_dataTable.Rows.Count > 0)
@@ -771,7 +777,7 @@ WHERE LDed_No = @LDed_No ;
                     using (var con = DAL.GetConnection())
                     {
                         var loanrequestExists = LCS.Exists(
-                            new List<Tuple<string, string>>() { 
+                            new List<Tuple<string, string>>() {
                         Tuple.Create<string,string>("hr_employeeloandisbursed","LD_No=@LD_No")
                         }
                             , con,
@@ -793,7 +799,7 @@ FROM
   INNER JOIN hr_loantypes lnType ON hr.`LoanCode`=lnType.`Code`
   where (hr.`DisbursedAmount`-(select ifnull(sum(DeductionAmount),0) from hr_employeeloandeduction where LD_No=hr.LD_No))>0
 and hr.`LD_No`=@LD_No  
- ",new MySqlParameter("@LD_No",id[1]));
+ ", new MySqlParameter("@LD_No", id[1]));
                             if (result != null)
                             {
                                 if (result.Rows.Count > 0)
@@ -848,7 +854,7 @@ and hr.`LD_No`=@LD_No
                 CleanUp();
             }
         }
-        catch(ArgumentException ex)
+        catch (ArgumentException ex)
         {
             CleanUp();
             message(ex.Message, true);
@@ -861,32 +867,169 @@ and hr.`LD_No`=@LD_No
         }
     }
     private void CleanUp()
-            {
-                txtLoanDisbursedCode.Text = "";
-                txtLoanDisbursedDescription.Text = "";
-                txtEmployeeCode.Text = "";
-                txtEmployeeDescription.Text = "";
-                txtLoanCode.Text = "";
-                txtLoanDescription.Text = "";
-                txtAmount.Text = "";
-                txtBalance.Text = "";
-                txtComments.Text = "";
+    {
+        txtLoanDisbursedCode.Text = "";
+        txtLoanDisbursedDescription.Text = "";
+        txtEmployeeCode.Text = "";
+        txtEmployeeDescription.Text = "";
+        txtLoanCode.Text = "";
+        txtLoanDescription.Text = "";
+        txtAmount.Text = "";
+        txtBalance.Text = "";
+        txtComments.Text = "";
         txtDisbursedAmount.Text = "";
 
     }
-    protected void btnClearSearch_Click(object sender,EventArgs e)
+    protected void btnClearSearch_Click(object sender, EventArgs e)
     {
         try
         {
             getdata();
             txtsearch.Clear();
             ddlsearch.SelectedIndex = 0;
-            Editmode.Value="0";
+            Editmode.Value = "0";
             buttonscheck();
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             ErrorLogger.LogError(ex);
+        }
+    }
+    protected void btnBulkUpload_Click(object sender, EventArgs e)
+    {
+
+        if (!bulkEmployeeloanDeduction.HasFile)
+        {
+            message("Please select an Excel file to upload.", true);
+            return;
+        }
+
+        MySqlTransaction _transaction = null;
+
+        try
+        {
+            using (var con = DAL.GetConnection())
+            {
+
+                _transaction = con.BeginTransaction();
+                ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+
+                using (var package = new ExcelPackage(bulkEmployeeloanDeduction.FileContent))
+                {
+                    if (package.Workbook.Worksheets.Count == 0)
+                        throw new Exception("The uploaded Excel file does not contain any worksheets.");
+
+                    ExcelWorksheet worksheet = package.Workbook.Worksheets.First();
+                    DataTable dt = new DataTable();
+
+                    for (int col = 1; col <= worksheet.Dimension.Columns; col++)
+                        dt.Columns.Add(worksheet.Cells[1, col].Text.Trim());
+
+                    for (int row = 2; row <= worksheet.Dimension.Rows; row++)
+                    {
+                        DataRow dataRow = dt.NewRow();
+                        for (int col = 1; col <= dt.Columns.Count; col++)
+                            dataRow[col - 1] = worksheet.Cells[row, col].Text.Trim();
+                        dt.Rows.Add(dataRow);
+                    }
+
+                    foreach (DataRow row in dt.Rows)
+                    {
+                        string empCode = row["EmpCode"].ToString().Trim();
+                        string disbursedcode = row["LoanDisbursedCode"].ToString().Trim();
+                        // decimal deductionamount = Convert.ToDecimal(row["DeductionAmount"]);
+                        DateTime deductiondate = DateTime.Parse(row["DeductionDate"].ToString());
+                        string comments = row["Comments"].ToString().Trim();
+                        //decimal Balance = Convert.ToDecimal(row["Balance"]);
+                        string Loantype = row["Loan_Type"].ToString().Trim();
+                        decimal balance = row["Balance"] != DBNull.Value ? Convert.ToDecimal(row["Balance"]) : 0;
+                        decimal deductionamount = row["DeductionAmount"] != DBNull.Value ? Convert.ToDecimal(row["DeductionAmount"]) : 0;
+                        decimal newBalance = balance - deductionamount;
+
+                        if(empCode.Length == 13)
+                        {
+                            empCode = empCode.PadLeft(14, '0');
+                        }
+                        if (!string.IsNullOrEmpty(empCode))
+                        {
+                            if (empCode.Length <= 5)
+                            {
+                                empCode = empCode.PadLeft(14, '0');
+                            }
+                        }
+
+                        string LoancodeQuery = "SELECT t.Code FROM hr_loantypes t WHERE t.FullName LIKE @LoanType LIMIT 1";
+                        MySqlParameter LoantypeParam = new MySqlParameter("@LoanType", row["Loan_Type"].ToString().Trim());
+                        object LoanTypeCodeobj = DAL.ExecuteScalar(_transaction, CommandType.Text, LoancodeQuery, LoantypeParam);
+                        if (LoanTypeCodeobj == null || LoanTypeCodeobj == DBNull.Value)
+                        {
+                            throw new Exception($"Loan Type '{row["Loan_Type"]}' not found.");
+                        }
+
+
+                        string _loanDeductionCode = LCS.BulkUploadGetID("hr_employeeloandeduction", "LDed_No");
+                        string insertquery = @"INSERT INTO hr_employeeloandeduction
+VALUES
+  (
+    @LDed_No,
+    @LD_No,
+    @Emp_No,
+    @LoanCode,
+    @DeductionDate,
+    @DeductionAmount,
+    @Balance,    
+    @Comments,
+    @CreatedBy,
+    @Created_Date,
+    @UpdatedBy,
+    @Updated_Date
+  ) ;";
+                        List<MySqlParameter> paramaters = new List<MySqlParameter>()
+                        {
+                        new MySqlParameter("@LDed_No",_loanDeductionCode),
+                        new MySqlParameter("@LD_No",disbursedcode),
+                        new MySqlParameter("@Emp_No",empCode),
+                        new MySqlParameter("@LoanCode",LoanTypeCodeobj),
+                        new MySqlParameter("@DeductionDate",deductiondate),
+                        new MySqlParameter("@DeductionAmount",deductionamount),
+                        new MySqlParameter("@Balance",newBalance),
+                        new MySqlParameter("@Comments",comments),
+                        new MySqlParameter("@createdby",StateHelper.userid),
+                        new MySqlParameter("@Created_Date",DateTime.Now),
+                        new MySqlParameter("@updatedby",StateHelper.userid),
+                        new MySqlParameter("@Updated_Date",DateTime.Now)
+                        };
+
+                        try
+                        {
+                            int insertResult = DAL.ExecuteNonQuery(con, CommandType.Text, insertquery, paramaters.ToArray());
+                            if (insertResult <= 0)
+                                throw new Exception($"Insert failed for EmpCode: {empCode}");
+
+                        }
+                        catch (MySqlException ex)
+                        {
+                            ErrorLogger.LogError(ex);
+                            message("Database Error", true);
+                        }
+                    }
+                }
+
+                _transaction.Commit();
+                Session["UploadSuccessMessage"] = "Bulk Upload Complated Sucessfully";
+                Response.Redirect(Request.RawUrl);
+                message("Bulk upload completed successfully.", false);
+
+
+            }
+        }
+        catch (Exception ex)
+        {
+            if (_transaction != null && _transaction.Connection?.State == ConnectionState.Open)
+                _transaction.Rollback();
+
+            ErrorLogger.LogError(ex);
+            message("Bulk upload failed: " + ex.Message, true);
         }
     }
 }

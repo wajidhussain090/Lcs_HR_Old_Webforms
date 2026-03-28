@@ -6,8 +6,9 @@ using System.Web.UI;
 using System.Web.UI.WebControls;
 using MySql.Data.MySqlClient;
 using System.Text;
-
-
+using OfficeOpenXml;
+using System.IO;
+using System.Web;
 
 public partial class emp_shifts : Page
 {
@@ -18,7 +19,7 @@ public partial class emp_shifts : Page
     {
         Label title = (Label)Master.FindControl("_pageTitle");
         title.Text = "Employee Shifts";
-        DataRow dr = LCS.checkrights("003", "002", "007");page_id = "003002007";
+        DataRow dr = LCS.checkrights("003", "002", "007"); page_id = "003002007";
         if (dr != null)
         {
             StateHelper.Insert = dr[0].ToString();
@@ -80,14 +81,14 @@ public partial class emp_shifts : Page
             {
                 sb.Append(" 1=1 and( ");
                 int counter = 1;
-                foreach(DataColumn col in dv.Table.Columns)
+                foreach (DataColumn col in dv.Table.Columns)
                 {
-                    if(counter > 1)
+                    if (counter > 1)
                     {
                         sb.Append(" or ");
                     }
-                    sb.Append(string.Concat(" CONVERT(",col.ColumnName,", System.String)"));
-                    sb.Append(string.Concat(" LIKE '%",txtsearch.Text.Trim(),"%'"));
+                    sb.Append(string.Concat(" CONVERT(", col.ColumnName, ", System.String)"));
+                    sb.Append(string.Concat(" LIKE '%", txtsearch.Text.Trim(), "%'"));
                     counter++;
                 }
                 sb.Append(" )");
@@ -124,6 +125,17 @@ public partial class emp_shifts : Page
         }
         pnlmessage.Visible = true;
     }
+    protected void messageWithUserInput(string msg, bool error)
+    {
+        string color = error ? "error" : "success";
+        string prefix = error ? "Error! " : "Success! ";
+
+        msgBox.InnerHtml = $"<div class='{color}'><div class='message-box-wrap'><strong>{prefix}</strong>{msg}</div></div>";
+
+        Div1.Visible = true;
+
+    }
+
     protected void buttonscheck()
     {
         btnsave.Enabled = false;
@@ -152,13 +164,24 @@ public partial class emp_shifts : Page
     #endregion
     protected void Page_Load(object sender, EventArgs e)
     {
+
         if (Session["userid"] != null && LCS.checkappsession(Session["userid"].ToString()))
         {
             pnlmessage.Visible = false;
+
             try
             {
                 if (!IsPostBack)
                 {
+                    Div1.Visible = false;
+
+                    if (Session["UploadSuccessMessage"] != null)
+                    {
+                        lblMessage.Text = Session["UploadSuccessMessage"].ToString();
+                        lblMessage.Visible = true;
+
+                        Session.Remove("UploadSuccessMessage");
+                    }
                     Session[page_id] = null;
                     getdata();
                     bindCombo(ddlshifts);
@@ -180,7 +203,7 @@ public partial class emp_shifts : Page
                             txtFromDate.Text = Request[txtFromDate.UniqueID];
                             _FromDate.SelectedDate = DateTime.Parse(Request[txtFromDate.UniqueID], new System.Globalization.CultureInfo("EN-GB"), System.Globalization.DateTimeStyles.AssumeLocal);
                         }
-                  
+
                 }
 
             }
@@ -213,7 +236,7 @@ public partial class emp_shifts : Page
     }
     private static DataTable GetGridData(MySqlConnection con)
     {
-        return DAL.ExecuteDataTable(con,CommandType.Text,@"SELECT
+        return DAL.ExecuteDataTable(con, CommandType.Text, @"SELECT
   ID,
   sd.Name shiftname,
   ep.Name empname,
@@ -253,7 +276,7 @@ ORDER BY ID DESC");
                         dt.Rows.Add(dt.NewRow());
                     }
                 }
-                dg1.PageIndex=0;	
+                dg1.PageIndex = 0;
                 dg1.DataSource = dt;
                 dg1.DataBind();
                 Session[page_id] = dt;
@@ -304,7 +327,7 @@ ORDER BY ID DESC");
                             txtToDate.Text = "";
                         }
                         txtcomments.Text = dt.Rows[0]["comments"].ToString();
-                        if (dt.Rows[0]["OffDay"] != null && dt.Rows[0]["OffDay"].ToString()!="")
+                        if (dt.Rows[0]["OffDay"] != null && dt.Rows[0]["OffDay"].ToString() != "")
                         {
                             OffDayList.SelectedValue = dt.Rows[0]["OffDay"].ToString();
                             checkdayOff.Checked = true;
@@ -429,8 +452,8 @@ LIMIT 0,1
     }
     protected void btnsave_Click(object sender, EventArgs e)
     {
-        var OffDay="";
-       
+        var OffDay = "";
+
 
         MySqlTransaction _transaction = null;
         try
@@ -458,7 +481,7 @@ LIMIT 0,1
 
                 /* Validation checking */
                 ValidateInuptsInsert(con);
-                
+
                 string _sqlQuery = "";
                 string ID = LCS.GetID("hr_employeeshifttimings", "ID");
                 _sqlQuery = @"insert into hr_employeeshifttimings values (@id,@shiftcode,@emp_no,@fromdate,@todate,@comments,@createdby,@createddate,@updatedby,@updateddate,@dayOff);";
@@ -473,11 +496,11 @@ LIMIT 0,1
                           new MySqlParameter("@createdby",Session["userid"]),
                           new MySqlParameter("@createddate",DateTime.Now),
                           new MySqlParameter("@updatedby",Session["userid"]),
-                          new MySqlParameter("@updateddate",DateTime.Now), 
+                          new MySqlParameter("@updateddate",DateTime.Now),
                         };
                 if (OffDay == "")
                 {
-                    paramaters.Add(new MySqlParameter("@dayoff",DBNull.Value));
+                    paramaters.Add(new MySqlParameter("@dayoff", DBNull.Value));
                 }
                 else { paramaters.Add(new MySqlParameter("@dayoff", OffDay)); }
                 /* Updating current employee last shift's Todate to currentday-1*/
@@ -508,9 +531,9 @@ LIMIT 0,1
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection!=null)
-                        if(_transaction.Connection.State== ConnectionState.Open)
- _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -524,9 +547,9 @@ LIMIT 0,1
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection!=null)
-                        if(_transaction.Connection.State== ConnectionState.Open)
- _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -541,9 +564,9 @@ LIMIT 0,1
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection!=null)
-                        if(_transaction.Connection.State== ConnectionState.Open)
- _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -557,11 +580,11 @@ LIMIT 0,1
 
     private void ValidateInputsForUpdate(MySqlConnection con)
     {
-        var validations = LCS.Exists(new List<Tuple<string, string>>(){                   
-                Tuple.Create<string,string>("hr_employeeshifttimings","id=@id and ToDate IS NOT NULL")            
-        
+        var validations = LCS.Exists(new List<Tuple<string, string>>(){
+                Tuple.Create<string,string>("hr_employeeshifttimings","id=@id and ToDate IS NOT NULL")
+
         }, con, new MySqlParameter[] {new MySqlParameter("@id",txtbranchid.Text.Trim())
-        
+
         });
 
         if (validations.Tables[0].Rows[0][0].ToString().Equals("1", StringComparison.OrdinalIgnoreCase))
@@ -585,9 +608,9 @@ ORDER BY ID DESC
 LIMIT 0,1
 
 ";
-        
+
         DateTime? latestTime = null;
-        var lastFetchedShiftTiming = DAL.ExecuteScalar(con, CommandType.Text, sqlQuery, new MySqlParameter[] { new MySqlParameter("@id", txtbranchid.Text.Trim()),new MySqlParameter("@emp_no",txtempcode.Text.Trim()) });
+        var lastFetchedShiftTiming = DAL.ExecuteScalar(con, CommandType.Text, sqlQuery, new MySqlParameter[] { new MySqlParameter("@id", txtbranchid.Text.Trim()), new MySqlParameter("@emp_no", txtempcode.Text.Trim()) });
 
         if (lastFetchedShiftTiming != null)
         {
@@ -612,15 +635,15 @@ LIMIT 0,1
     protected void btnupdate_Click(object sender, EventArgs e)
     {
         string offday;
-       
+
 
         try
         {
 
             if (checkdayOff.Checked)
             {
-               
-                if(OffDayList.SelectedIndex!=0)
+
+                if (OffDayList.SelectedIndex != 0)
                 { offday = OffDayList.SelectedValue; }
                 else
                 {
@@ -665,7 +688,7 @@ LIMIT 0,1
                 new MySqlParameter("@Emp_No",txtempcode.Text.Trim())
                 };
 
-                LCS.AuditChanges(con,"hr_employeeshifttimings","U",_params);
+                LCS.AuditChanges(con, "hr_employeeshifttimings", "U", _params);
                 int i = DAL.ExecuteNonQuery(con, CommandType.Text, _sqlQuery, paramaters.ToArray());
 
                 if (i == -1)
@@ -697,11 +720,11 @@ LIMIT 0,1
     }
     private void ValidationForDelete(MySqlConnection con)
     {
-        var validations = LCS.Exists(new List<Tuple<string, string>>(){                   
-                Tuple.Create<string,string>("hr_employeeshifttimings","id=@id and todate IS NOT NULL")            
-        
+        var validations = LCS.Exists(new List<Tuple<string, string>>(){
+                Tuple.Create<string,string>("hr_employeeshifttimings","id=@id and todate IS NOT NULL")
+
         }, con, new MySqlParameter[] {new MySqlParameter("@id",txtbranchid.Text.Trim())
-        
+
         });
 
         if (validations.Tables[0].Rows[0][0].ToString().Equals("1", StringComparison.OrdinalIgnoreCase))
@@ -752,7 +775,7 @@ LIMIT 0,1
                 new MySqlParameter("@Emp_No",txtempcode.Text.Trim())
                 };
 
-                LCS.AuditChanges(con,"hr_employeeshifttimings","D",_params2);
+                LCS.AuditChanges(con, "hr_employeeshifttimings", "D", _params2);
                 int rowsDeleted = DAL.ExecuteNonQuery(con, CommandType.Text, sqlQuery, _params.ToArray());
 
                 if (rowsDeleted == -1)
@@ -771,9 +794,9 @@ LIMIT 0,1
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection!=null)
-                        if(_transaction.Connection.State== ConnectionState.Open)
- _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -786,9 +809,9 @@ LIMIT 0,1
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection!=null)
-                        if(_transaction.Connection.State== ConnectionState.Open)
- _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -803,9 +826,9 @@ LIMIT 0,1
             try
             {
                 if (_transaction != null)
-                    if(_transaction.Connection!=null)
-                        if(_transaction.Connection.State== ConnectionState.Open)
- _transaction.Rollback();
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -829,7 +852,7 @@ LIMIT 0,1
         {
             if (Session[page_id] != null)
             {
-                DataTable _dataTable = (DataTable) Session[page_id];
+                DataTable _dataTable = (DataTable)Session[page_id];
                 if (_dataTable != null)
                 {
                     if (_dataTable.Rows.Count > 0)
@@ -887,9 +910,9 @@ LIMIT 0,1
             {
                 if (result.Length == 2)
                 {
-                    if(result[0].Split('~').Count() == 2)
+                    if (result[0].Split('~').Count() == 2)
                     {
-                        if(LCS.CheckEmployeeExistence(result[0].Split('~')[1], result[1]))
+                        if (LCS.CheckEmployeeExistence(result[0].Split('~')[1], result[1]))
                         {
                             txtempdesc.Text = result[0].Split('~')[1];
                             txtempcode.Text = result[1];
@@ -901,6 +924,13 @@ LIMIT 0,1
                             txtempcode.Clear();
                             txtempdesc.Focus();
                         }
+                    }
+                    else
+                    {
+                        txtempdesc.Clear();
+                        txtempcode.Clear();
+                        txtempdesc.Focus();
+                    }
                 }
                 else
                 {
@@ -916,13 +946,6 @@ LIMIT 0,1
                 txtempdesc.Focus();
             }
         }
-            else
-            {
-                txtempdesc.Clear();
-                txtempcode.Clear();
-                txtempdesc.Focus();
-            }
-        }
         catch
         {
             txtempdesc.Clear();
@@ -930,26 +953,318 @@ LIMIT 0,1
             txtempdesc.Focus();
         }
     }
-    protected void btnClearSearch_Click(object sender,EventArgs e)
+    protected void btnClearSearch_Click(object sender, EventArgs e)
     {
         try
         {
             getdata();
             txtsearch.Clear();
             ddlsearch.SelectedIndex = 0;
-            ModeUpdate.Value="0";
+            ModeUpdate.Value = "0";
             buttonscheck();
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             ErrorLogger.LogError(ex);
         }
     }
 
-
-
     protected void dg1_SelectedIndexChanged(object sender, EventArgs e)
     {
 
     }
+
+    protected void btnBulkUpload_Click(object sender, EventArgs e)
+    {
+
+        if (!bulkshiftdetailFile.HasFile)
+        {
+            message("Please select an Excel file to upload.", true);
+            return;
+        }
+
+        MySqlTransaction _transaction = null;
+
+        try
+        {
+            using (var con = DAL.GetConnection())
+            {
+
+                _transaction = con.BeginTransaction();
+                ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+
+                using (var package = new ExcelPackage(bulkshiftdetailFile.FileContent))
+                {
+                    if (package.Workbook.Worksheets.Count == 0)
+                        throw new Exception("The uploaded Excel file does not contain any worksheets.");
+
+                    ExcelWorksheet worksheet = package.Workbook.Worksheets.First();
+                    DataTable dt = new DataTable();
+                    // older code working Condition 
+
+
+                    //for (int col = 1; col <= worksheet.Dimension.Columns; col++)
+                    //    dt.Columns.Add(worksheet.Cells[1, col].Text.Trim());
+
+
+                    //for (int row = 2; row <= worksheet.Dimension.Rows; row++)
+                    //{
+
+                    //    DataRow dataRow = dt.NewRow();
+
+
+                    //    for (int col = 1; col <= dt.Columns.Count; col++)
+                    //        dataRow[col - 1] = worksheet.Cells[row, col].Text.Trim();
+                    //    dt.Rows.Add(dataRow);
+                    //}
+
+
+
+                    // new code 
+                    for (int col = 1; col <= worksheet.Dimension.Columns; col++)
+                        dt.Columns.Add(worksheet.Cells[1, col].Text.Trim());
+                    for (int row = 2; row <= worksheet.Dimension.Rows; row++)
+                    {
+                        DataRow dataRow = dt.NewRow();
+                        bool hasData = false;
+
+
+                        for (int col = 1; col <= dt.Columns.Count; col++)
+                        {
+                            string cellValue = worksheet.Cells[row, col].Text.Trim();
+                            dataRow[col - 1] = cellValue;
+
+
+                            if (!string.IsNullOrEmpty(cellValue))
+                            {
+                                hasData = true;
+                            }
+                        }
+
+
+                        if (hasData)
+                        {
+                            dt.Rows.Add(dataRow);
+                        }
+                        else
+                        {
+                            // Optionally, you can log or output that this row was skipped
+                            // Example: Console.WriteLine($"Skipping empty row {row}");
+                        }
+                    }
+
+                    foreach (DataRow row in dt.Rows)
+                    {
+                        if (string.IsNullOrEmpty(row["EmpCode"].ToString().Trim()))
+                        {
+
+                            continue;
+                        }
+                        string empCode = row["EmpCode"].ToString().Trim();
+                        string shiftName = row["ShiftName"].ToString().Trim();
+                        DateTime fromDate = DateTime.Parse(row["FromDate"].ToString());
+                        string formattedFromtDate = fromDate.ToString("yyyy/MM/dd");
+                        string toDateText = row["ToDate"].ToString().Trim();
+                        DateTime? toDate = string.IsNullOrEmpty(toDateText) ? (DateTime?)null : DateTime.Parse(toDateText);
+                        string OffDay = row["IsDayOff"].ToString().ToLower().Trim();
+                        string dayOffName = row["DayOffName"].ToString().Trim();
+                        string comments = row["Comments"].ToString().Trim();
+
+
+                        if (OffDay == "true")
+                        {
+                            OffDay = dayOffName;
+                        }
+                        else
+                        {
+                            OffDay = "";
+                        }
+                        if (empCode.Length == 13)
+                        {
+                            empCode = empCode.PadLeft(14, '0');
+                        }
+                        if (!string.IsNullOrEmpty(empCode))
+                        {
+                            if (empCode.Length <= 5)
+                            {
+                                empCode = empCode.PadLeft(14, '0');
+                            }
+                        }
+                        ValidateBulkUploaderDates(fromDate, toDate, empCode);
+
+                        string selectSql = "SELECT id FROM hr_employeeshifttimings WHERE emp_no = @empCode AND todate IS NULL  ORDER BY fromdate DESC LIMIT 1;";
+                        MySqlParameter[] selectParams = {
+        new MySqlParameter("@empCode", empCode)
+    };
+
+                        object existingShiftIdObj = DAL.ExecuteScalar(_transaction, CommandType.Text, selectSql, selectParams);
+
+
+                        if (existingShiftIdObj != null && existingShiftIdObj != DBNull.Value)
+                        {
+                            string existingShiftId = existingShiftIdObj.ToString();
+
+                            string updateSql = "UPDATE hr_employeeshifttimings SET todate = @toDate WHERE id = @id;";
+                            List<MySqlParameter> updateParams = new List<MySqlParameter>
+        {
+
+           new MySqlParameter("@toDate",fromDate.AddDays(-1)),
+            new MySqlParameter("@id", existingShiftId)
+        };
+
+                            DAL.ExecuteNonQuery(_transaction, CommandType.Text, updateSql, updateParams.ToArray());
+                        }
+
+
+
+                        string ShiftQuery = "SELECT s.Code FROM hr_shiftdetails s WHERE s.Name  LIKE @ShiftType LIMIT 1";
+                        MySqlParameter ShifttypeParam = new MySqlParameter("@ShiftType", row["ShiftName"].ToString().Trim());
+                        object ShiftTypeCodeobj = DAL.ExecuteScalar(con, CommandType.Text, ShiftQuery, ShifttypeParam);
+                        if (ShiftTypeCodeobj == null || ShiftTypeCodeobj == DBNull.Value)
+                        {
+                            shiftName = row["ShiftName"].ToString();
+                            empCode = row["EmpCode"].ToString();
+
+                            Session["ErrorMessage"] = $"Shift Type is wrong '{shiftName}' not found for Employee '{empCode}'";
+
+                            messageWithUserInput(Session["ErrorMessage"].ToString(), true);
+                            Div1.Visible = true;
+                            return;
+
+
+                        }
+
+
+                        string ID = LCS.BulkUploadGetID("hr_employeeshifttimings", "ID");
+
+
+                        string insertSql = @"Insert INTO hr_employeeshifttimings VALUES (@id, @shiftcode, @emp_no, @fromdate, @todate, @comments, @createdby, @createddate, @updatedby, @updateddate, @dayOff);";
+
+                        List<MySqlParameter> insertParams = new List<MySqlParameter>
+                    {
+                         new MySqlParameter("@shiftcode", ShiftTypeCodeobj),
+                        new MySqlParameter("@id", ID),
+                        new MySqlParameter("@emp_no", empCode),
+                        new MySqlParameter("@fromdate", formattedFromtDate),
+                        new MySqlParameter("@todate", toDate.HasValue ? (object)toDate.Value : DBNull.Value),
+                        new MySqlParameter("@comments", comments),
+                        new MySqlParameter("@createdby", Session["userid"]),
+                        new MySqlParameter("@createddate", DateTime.Now),
+                        new MySqlParameter("@updatedby", Session["userid"]),
+                        new MySqlParameter("@updateddate", DateTime.Now),
+                        new MySqlParameter("@dayOff",OffDay)
+                       // new MySqlParameter("@dayOff", isDayOff ? (object)dayOffName : DBNull.Value)
+                    };
+                        try
+                        {
+                            int insertResult = DAL.ExecuteNonQuery(_transaction, CommandType.Text, insertSql, insertParams.ToArray());
+                            if (insertResult <= 0)
+                                throw new Exception($"Insert failed for EmpCode: {empCode}");
+
+                        }
+                        catch (MySqlException ex)
+                        {
+                            ErrorLogger.LogError(ex);
+                            message("Database Error", true);
+                        }
+
+                    }
+                }
+
+                _transaction.Commit();
+                Session["UploadSuccessMessage"] = "Bulk upload completed successfully.";
+                Response.Redirect(Request.RawUrl, false);
+                getdata();
+                buttonscheck();
+            }
+        }
+        catch (Exception ex)
+        {
+            if (_transaction != null && _transaction.Connection?.State == ConnectionState.Open)
+                _transaction.Rollback();
+
+            ErrorLogger.LogError(ex);
+            message("Bulk upload failed: " + ex.Message, true);
+        }
+    }
+
+
+
+    private void ValidateBulkUploaderDates(DateTime fromDate, DateTime? toDate, string empCode)
+    {
+        if (toDate.HasValue && toDate.Value < fromDate)
+        {
+            throw new Exception($"Invalid dates for EmpCode: {empCode}. 'ToDate' must be greater than or equal to 'FromDate'.");
+        }
+    }
+
+    private byte[] WriteErrorToExcel(string errorMessage)
+    {
+        string filePath = Server.MapPath("~/Transaction/ExcileFileForUpoaders/hr_shifts.xlsx");
+
+        using (ExcelPackage package = new ExcelPackage(new FileInfo(filePath)))
+        {
+            ExcelWorksheet ws = package.Workbook.Worksheets[0];
+
+
+            ws.Cells[1, 2].Value = errorMessage;
+            ws.Cells[1, 2].Style.Font.Color.SetColor(System.Drawing.Color.Red);
+
+            return package.GetAsByteArray();
+        }
+    }
+
+
+
+
+
+    protected void btn_OnErrorProcess(object sender, EventArgs e)
+    {
+        try
+        {
+            string errorMessage = Session["ErrorMessage"] as string;
+
+            if (string.IsNullOrEmpty(errorMessage))
+            {
+                messageWithUserInput("No error message found.", true);
+                return;
+            }
+
+
+            byte[] fileBytes = WriteErrorToExcel(errorMessage);
+
+            if (fileBytes == null || fileBytes.Length == 0)
+            {
+                messageWithUserInput("Excel generation failed: generated file is empty. Check template path.", true);
+                return;
+            }
+
+            Response.Clear();
+            Response.ClearHeaders();
+            Response.Buffer = true;
+
+            Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            Response.AddHeader("Content-Disposition", "attachment; filename=hr_correct_shifts.xlsx");
+            Response.AddHeader("Content-Length", fileBytes.Length.ToString());
+
+
+            Response.OutputStream.Write(fileBytes, 0, fileBytes.Length);
+            Response.Flush();
+            HttpContext.Current.ApplicationInstance.CompleteRequest();
+
+
+        }
+
+        catch (Exception ex)
+        {
+            ErrorLogger.LogError(ex);
+            messageWithUserInput("Excel generation failed: " + ex.Message, true);
+        }
+    }
+
+
+
+
+
+
 }

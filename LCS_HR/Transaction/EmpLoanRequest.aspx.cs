@@ -7,8 +7,7 @@ using System.Web.UI.WebControls;
 using MySql.Data.MySqlClient;
 using System.Text;
 using System.Globalization;
-
-
+using OfficeOpenXml;
 
 public partial class EmpLoanRequest : Page
 {
@@ -17,7 +16,7 @@ public partial class EmpLoanRequest : Page
     {
         Label title = (Label)Master.FindControl("_pageTitle");
         title.Text = "Employee Loan  Request";
-        DataRow dr = LCS.checkrights("003", "004", "001");page_id = "003004001";
+        DataRow dr = LCS.checkrights("003", "004", "001"); page_id = "003004001";
         if (dr != null)
         {
             StateHelper.Insert = dr[0].ToString();
@@ -26,7 +25,7 @@ public partial class EmpLoanRequest : Page
         }
         else
         {
-            Response.Redirect("~/home.aspx",false);
+            Response.Redirect("~/home.aspx", false);
             Context.ApplicationInstance.CompleteRequest();
         }
     }
@@ -79,14 +78,14 @@ public partial class EmpLoanRequest : Page
             {
                 sb.Append(" 1=1 and( ");
                 int counter = 1;
-                foreach(DataColumn col in dv.Table.Columns)
+                foreach (DataColumn col in dv.Table.Columns)
                 {
-                    if(counter > 1)
+                    if (counter > 1)
                     {
                         sb.Append(" or ");
                     }
-                    sb.Append(string.Concat(" CONVERT(",col.ColumnName,", System.String)"));
-                    sb.Append(string.Concat(" LIKE '%",txtsearch.Text.Trim(),"%'"));
+                    sb.Append(string.Concat(" CONVERT(", col.ColumnName, ", System.String)"));
+                    sb.Append(string.Concat(" LIKE '%", txtsearch.Text.Trim(), "%'"));
                     counter++;
                 }
                 sb.Append(" )");
@@ -126,8 +125,8 @@ public partial class EmpLoanRequest : Page
     protected void buttonscheck()
     {
         btnsave.Enabled = false;
-        btnupdate.Enabled = false;
-        btndelete.Enabled = false;
+        btnupdate.Enabled = true;
+        btndelete.Enabled = true;
         if (Editmode.Value == "0")
         {
             if (StateHelper.Insert == "1")
@@ -158,6 +157,11 @@ public partial class EmpLoanRequest : Page
             {
                 if (!IsPostBack)
                 {
+                    if (Session["UploadSuccessMessage"] != null)
+                    {
+                        message(Session["UploadSuccessMessage"].ToString(), false);
+                        Session.Remove("UploadSuccessMessage");
+                    }
                     Session[page_id] = null;
                     getdata();
                     SetColumns();
@@ -173,12 +177,18 @@ public partial class EmpLoanRequest : Page
                             txtRequestDate.Text = Request[txtRequestDate.UniqueID];
                             _requestDate.SelectedDate = DateTime.Parse(Request[txtRequestDate.UniqueID], new CultureInfo("EN-GB"), DateTimeStyles.AssumeLocal);
                         }
+                    if (txtStartDate.Enabled)
+                        if (Request[txtStartDate.UniqueID].Length > 0)
+                        {
+                            txtStartDate.Text = Request[txtStartDate.UniqueID];
+                            calStartDate.SelectedDate = DateTime.Parse(Request[txtStartDate.UniqueID], new CultureInfo("EN-GB"), DateTimeStyles.AssumeLocal);
+                        }
                 }
 
             }
             catch (ArgumentException ex)
             {
-               message(ex.Message, true);
+                message(ex.Message, true);
             }
             catch (MySqlException ex)
             {
@@ -196,32 +206,56 @@ public partial class EmpLoanRequest : Page
         {
             string redirectPath = LCS.GetRedirectUrl("~/login.aspx", Request);
             Session.Abandon();
-            Response.Redirect(redirectPath,true);
+            Response.Redirect(redirectPath, true);
             Context.ApplicationInstance.CompleteRequest();
         }
 
 
 
     }
+    //    private static DataTable GetGridData(MySqlConnection con)
+    //    {
+    //        return DAL.ExecuteDataTable(con,CommandType.Text,@"SELECT
+    //  hr.`LR_No`,
+    //  hr.Emp_No,
+    //  empDet.`Name`,
+    //  lnDet.`FullName` LoanName,
+    //  hr.`RequestDate`,
+    //  hr.`reason`,
+    //  hr.`RequestAmount`,
+    //hr.`StartDate`
+    //FROM `hr_employeeloanrequest` hr
+    //  INNER JOIN `hr_employeepersonaldetail` empDet
+    //    ON hr.`emp_no` = empDet.`emp_no`
+    //  INNER JOIN `hr_loantypes` lnDet
+    //    ON hr.`LoanCode` = lnDet.`Code`
+    //  INNER JOIN lcs_user_location lul
+    //    ON lul.city_code = empDet.P_CITY_CODE
+    //                                     WHERE lul.userid='" + StateHelper.userid + "' ORDER BY hr.`LR_No` Desc");
+
+
+    //    }
+
     private static DataTable GetGridData(MySqlConnection con)
     {
-        return DAL.ExecuteDataTable(con,CommandType.Text,@"SELECT
-  hr.`LR_No`,
-  hr.Emp_No,
-  empDet.`Name`,
-  lnDet.`FullName` LoanName,
-  hr.`RequestDate`,
-  hr.`reason`,
-  hr.`RequestAmount`
-FROM `hr_employeeloanrequest` hr
-  INNER JOIN `hr_employeepersonaldetail` empDet
-    ON hr.`emp_no` = empDet.`emp_no`
-  INNER JOIN `hr_loantypes` lnDet
-    ON hr.`LoanCode` = lnDet.`Code`
-  INNER JOIN lcs_user_location lul
-    ON lul.city_code = empDet.P_CITY_CODE
-                                     WHERE lul.userid='" + StateHelper.userid + "' ORDER BY hr.`LR_No` Desc");
+        string query = @"SELECT hr.`LR_No`, hr.Emp_No, empDet.`Name`, lnDet.`FullName` AS LoanName,
+                            hr.`RequestDate`, hr.`reason`, hr.`RequestAmount`, 
+                            COALESCE(DATE(hr.`StartDate`), '0001-01-01') AS StartDate
+                     FROM `hr_employeeloanrequest` hr
+                     INNER JOIN `hr_employeepersonaldetail` empDet ON hr.`emp_no` = empDet.`emp_no`
+                     INNER JOIN `hr_loantypes` lnDet ON hr.`LoanCode` = lnDet.`Code`
+                     INNER JOIN lcs_user_location lul ON lul.city_code = empDet.P_CITY_CODE
+                     WHERE lul.userid = @UserId 
+                     ORDER BY hr.`LR_No` DESC";
+
+        MySqlParameter[] parameters = { new MySqlParameter("@UserId", StateHelper.userid) };
+        return DAL.ExecuteDataTable(con, CommandType.Text, query, parameters);
     }
+
+
+
+
+
     protected void getdata()
     {
         try
@@ -236,9 +270,12 @@ FROM `hr_employeeloanrequest` hr
             txtInstallments.Text = "";
             txtAmount.Text = "";
             txtAuthoriazor.Text = "";
+            // txtStartDate.Text = "";
 
 
             _requestDate.SelectedDate = StateHelper.workingdate;
+            //calStartDate.SelectedDate = StateHelper.workingdate;
+
 
             using (var con = DAL.GetConnection())
             {
@@ -287,7 +324,8 @@ SELECT
   hr.`Reason`,
   hr.`RequestAmount`,
   hr.`RequestInstallments`,
-  hr.`AppAuth_PersonName` 
+  hr.`AppAuth_PersonName`,
+hr.`StartDate`
   
 FROM
   `hr_employeeloanrequest` hr 
@@ -296,7 +334,7 @@ FROM
   INNER JOIN `hr_loantypes` lnDet 
     ON hr.`LoanCode` = lnDet.`Code`
 where hr.`LR_No`=@LR_No
-",new MySqlParameter("@LR_No",_loanRequestCode.Text.Trim()));
+", new MySqlParameter("@LR_No", _loanRequestCode.Text.Trim()));
                 if (dt != null)
                 {
                     if (dt.Rows.Count > 0)
@@ -311,6 +349,7 @@ where hr.`LR_No`=@LR_No
                         txtAmount.Text = dt.Rows[0]["RequestAmount"].ToString();
                         txtInstallments.Text = dt.Rows[0]["RequestInstallments"].ToString();
                         txtAuthoriazor.Text = dt.Rows[0]["AppAuth_PersonName"].ToString();
+                        calStartDate.SelectedDate = Convert.ToDateTime(dt.Rows[0]["StartDate"]);
                     }
 
                 }
@@ -325,8 +364,8 @@ where hr.`LR_No`=@LR_No
     }
     protected void btnreset_Click(object sender, EventArgs e)
     {
-        Response.Redirect(Request.RawUrl,false);
-Context.ApplicationInstance.CompleteRequest();
+        Response.Redirect(Request.RawUrl, false);
+        Context.ApplicationInstance.CompleteRequest();
     }
     private void ValidateInuptsInsert(MySqlConnection con)
     {
@@ -335,6 +374,136 @@ Context.ApplicationInstance.CompleteRequest();
 
 
     }
+    //    protected void btnsave_Click(object sender, EventArgs e)
+    //    {
+    //        MySqlTransaction _transaction = null;
+    //        try
+    //        {
+    //            string status = "P";
+    //            using (var con = DAL.GetConnection())
+    //            {
+    //                _transaction = con.BeginTransaction();
+    //                /* Validation checking */
+    //                ValidateInuptsInsert(con);
+    //                if (txtLoanDescription.Text.Contains("Claim"))
+    //                {
+    //                    status = "A";
+    //                }
+
+
+    //                string _loanRequestCode = LCS.GetID("hr_employeeloanrequest", "LR_No");
+    //                string _sqlQuery = @"INSERT INTO hr_employeeloanrequest 
+    //VALUES
+    //  (
+    //    @LR_No,
+    //    @Emp_No,
+    //    @LoanCode,
+    //    @RequestDate,
+    //    @Reason,
+    //    @RequestAmount,
+    //    @RequestInstallments,
+    //    @AppAuth_PersonName,
+    //@StartDate,
+    //@Status,    
+    //@CreatedBy,
+    //    @Created_Date,
+    //    @UpdatedBy,
+    //    @Updated_Date
+
+
+    //  )";
+    //                List<MySqlParameter> paramaters = new List<MySqlParameter>()
+    //                        {
+    //                        new MySqlParameter("@LR_No",_loanRequestCode),
+    //                        new MySqlParameter("@Emp_No",txtEmployeeCode.Text.Trim()),
+    //                        new MySqlParameter("@LoanCode",txtLoanCode.Text.Trim()),
+    //                        new MySqlParameter("@RequestDate",_requestDate.SelectedDate),
+    //                        new MySqlParameter("@Reason",string.IsNullOrEmpty(txtReason.Text)?DBNull.Value:(object)txtReason.Text.Trim()),
+    //                        new MySqlParameter("@RequestAmount",decimal.Parse(txtAmount.Text.Trim())),
+    //                        new MySqlParameter("@RequestInstallments",string.IsNullOrEmpty(txtInstallments.Text)?DBNull.Value:(object)txtInstallments.Text.Trim()),
+    //                        new MySqlParameter("@AppAuth_PersonName",string.IsNullOrEmpty(txtAuthoriazor.Text)?DBNull.Value:(object)txtAuthoriazor.Text.Trim()),
+    //                        new MySqlParameter("@Status",status),
+    //                        new MySqlParameter("@createdby",StateHelper.userid),
+    //                        new MySqlParameter("@Created_Date",DateTime.Now),
+    //                        new MySqlParameter("@updatedby",StateHelper.userid),
+    //                        new MySqlParameter("@Updated_Date",DateTime.Now),
+    //                        new MySqlParameter("@StartDate",calStartDate.SelectedDate)
+    //                        };
+
+    //                //toDate Validation
+
+
+
+    //                int noOfRowsInserted = DAL.ExecuteNonQuery(con, CommandType.Text, _sqlQuery, paramaters.ToArray());
+
+    //                if (noOfRowsInserted == -1)
+    //                {
+    //                    throw new ArgumentException("Error while inserting data in the database.");
+    //                }
+    //                if (status == "A")
+    //                {
+    //                    insertinloandisburse(con, _loanRequestCode);
+    //                }
+
+    //                _transaction.Commit();
+    //                getdata();
+    //                buttonscheck();
+    //                message("Record Saved Successfully", false);
+
+    //            }
+    //        }
+    //        catch (ArgumentException ex)
+    //        {
+
+    //            try
+    //            {
+    //                if (_transaction != null)
+    //                    if (_transaction.Connection != null)
+    //                        if (_transaction.Connection.State == ConnectionState.Open)
+    //                            _transaction.Rollback();
+    //            }
+    //            catch (Exception exx)
+    //            {
+    //                ErrorLogger.LogError(exx);
+    //            }
+    //            message(ex.Message, true);
+    //        }
+    //        catch (MySqlException ex)
+    //        {
+    //            try
+    //            {
+    //                if (_transaction != null)
+    //                    if (_transaction.Connection != null)
+    //                        if (_transaction.Connection.State == ConnectionState.Open)
+    //                            _transaction.Rollback();
+    //            }
+    //            catch (Exception exx)
+    //            {
+    //                ErrorLogger.LogError(exx);
+    //            }
+    //            ErrorLogger.LogError(ex);
+    //            message("Database Error", true);
+
+    //        }
+    //        catch (Exception ex)
+    //        {
+    //            try
+    //            {
+    //                if (_transaction != null)
+    //                    if (_transaction.Connection != null)
+    //                        if (_transaction.Connection.State == ConnectionState.Open)
+    //                            _transaction.Rollback();
+    //            }
+    //            catch (Exception exx)
+    //            {
+    //                ErrorLogger.LogError(exx);
+    //            }
+    //            ErrorLogger.LogError(ex);
+    //            message("Unknown Error", true);
+
+    //        }
+    //    }
+
     protected void btnsave_Click(object sender, EventArgs e)
     {
         MySqlTransaction _transaction = null;
@@ -354,6 +523,22 @@ Context.ApplicationInstance.CompleteRequest();
 
                 string _loanRequestCode = LCS.GetID("hr_employeeloanrequest", "LR_No");
                 string _sqlQuery = @"INSERT INTO hr_employeeloanrequest 
+(
+ LR_No,
+    Emp_No,
+    LoanCode,
+    RequestDate,
+    Reason,
+    RequestAmount,
+    RequestInstallments,
+    AppAuth_PersonName,
+    StartDate,
+    Status,
+    CreatedBy,
+    Created_Date,
+    UpdatedBy,
+    Updated_Date
+)
 VALUES
   (
     @LR_No,
@@ -364,8 +549,9 @@ VALUES
     @RequestAmount,
     @RequestInstallments,
     @AppAuth_PersonName,
-@Status,    
-@CreatedBy,
+    @StartDate,
+    @Status,    
+    @CreatedBy,
     @Created_Date,
     @UpdatedBy,
     @Updated_Date
@@ -380,7 +566,8 @@ VALUES
                         new MySqlParameter("@RequestAmount",decimal.Parse(txtAmount.Text.Trim())),
                         new MySqlParameter("@RequestInstallments",string.IsNullOrEmpty(txtInstallments.Text)?DBNull.Value:(object)txtInstallments.Text.Trim()),
                         new MySqlParameter("@AppAuth_PersonName",string.IsNullOrEmpty(txtAuthoriazor.Text)?DBNull.Value:(object)txtAuthoriazor.Text.Trim()),
-                        new MySqlParameter("@Status",status),  
+                        new MySqlParameter("@StartDate",calStartDate.SelectedDate),
+                        new MySqlParameter("@Status",status),
                         new MySqlParameter("@createdby",StateHelper.userid),
                         new MySqlParameter("@Created_Date",DateTime.Now),
                         new MySqlParameter("@updatedby",StateHelper.userid),
@@ -414,10 +601,10 @@ VALUES
 
             try
             {
-                if(_transaction!=null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-_transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -429,10 +616,10 @@ _transaction.Rollback();
         {
             try
             {
-                if(_transaction!=null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-_transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -446,10 +633,10 @@ _transaction.Rollback();
         {
             try
             {
-                if(_transaction!=null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-_transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -460,6 +647,7 @@ _transaction.Rollback();
 
         }
     }
+
 
     private void ValidateInputsForUpdate(MySqlConnection con)
     {
@@ -510,14 +698,15 @@ SET
   RequestInstallments = @RequestInstallments,
   AppAuth_PersonName = @AppAuth_PersonName,  
   UpdatedBy = @UpdatedBy,
-  Updated_Date = @Updated_Date 
+  Updated_Date = @Updated_Date ,
+StartDate=@StartDate
 WHERE LR_No = @LR_No ;
 
 
 ;
 ";
                 List<MySqlParameter> paramaters = new List<MySqlParameter>
-                        {                         
+                        {
                         new MySqlParameter("@LR_No",txtCode.Text.Trim()),
                         new MySqlParameter("@Emp_No",txtEmployeeCode.Text.Trim()),
                         new MySqlParameter("@LoanCode",txtLoanCode.Text.Trim()),
@@ -525,8 +714,11 @@ WHERE LR_No = @LR_No ;
                         new MySqlParameter("@Reason",string.IsNullOrEmpty(txtReason.Text)?DBNull.Value:(object)txtReason.Text.Trim()),
                         new MySqlParameter("@RequestAmount",decimal.Parse(txtAmount.Text.Trim())),
                         new MySqlParameter("@RequestInstallments",string.IsNullOrEmpty(txtInstallments.Text)?DBNull.Value:(object)txtInstallments.Text.Trim()),
-                        new MySqlParameter("@AppAuth_PersonName",string.IsNullOrEmpty(txtAuthoriazor.Text)?DBNull.Value:(object)txtAuthoriazor.Text.Trim()),                          new MySqlParameter("@updatedby",StateHelper.userid),
-                          new MySqlParameter("@Updated_Date",DateTime.Now)
+                        new MySqlParameter("@AppAuth_PersonName",string.IsNullOrEmpty(txtAuthoriazor.Text)?DBNull.Value:(object)txtAuthoriazor.Text.Trim()),
+                    new MySqlParameter("@updatedby",StateHelper.userid),
+                          new MySqlParameter("@Updated_Date",DateTime.Now),
+                          new MySqlParameter("@StartDate",calStartDate.SelectedDate)
+
                         };
 
                 int updatedRecords = DAL.ExecuteNonQuery(con, CommandType.Text, _sqlQuery, paramaters.ToArray());
@@ -551,10 +743,10 @@ WHERE LR_No = @LR_No ;
 
             try
             {
-                if(_transaction!=null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-_transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -566,10 +758,10 @@ _transaction.Rollback();
         {
             try
             {
-                if(_transaction!=null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-_transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -583,10 +775,10 @@ _transaction.Rollback();
         {
             try
             {
-                if(_transaction!=null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-_transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -634,10 +826,10 @@ _transaction.Rollback();
 
             try
             {
-                if(_transaction!=null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-_transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -649,10 +841,10 @@ _transaction.Rollback();
         {
             try
             {
-                if(_transaction!=null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-_transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -666,10 +858,10 @@ _transaction.Rollback();
         {
             try
             {
-                if(_transaction!=null)
-                    if(_transaction.Connection != null)
-                        if(_transaction.Connection.State == ConnectionState.Open)
-_transaction.Rollback();
+                if (_transaction != null)
+                    if (_transaction.Connection != null)
+                        if (_transaction.Connection.State == ConnectionState.Open)
+                            _transaction.Rollback();
             }
             catch (Exception exx)
             {
@@ -688,7 +880,7 @@ _transaction.Rollback();
         {
             if (Session[page_id] != null)
             {
-                DataTable _dataTable = (DataTable) Session[page_id];
+                DataTable _dataTable = (DataTable)Session[page_id];
                 if (_dataTable != null)
                 {
                     if (_dataTable.Rows.Count > 0)
@@ -714,6 +906,7 @@ _transaction.Rollback();
         if (e.Row.RowType == DataControlRowType.DataRow)
         {
             Label _requestDate = (Label)e.Row.FindControl("lblRequestDate");
+            Label calStartDate = (Label)e.Row.FindControl("lblStartDate");
 
 
 
@@ -725,11 +918,19 @@ _transaction.Rollback();
                 }
 
             }
+            //if (calStartDate != null)
+            //{
+            //    if (!string.IsNullOrEmpty(calStartDate.Text))
+            //    {
+            //        calStartDate.Text = DateTime.Parse(calStartDate.Text.Trim()).ToString("dd/MM/yyyy");
+            //    }
+
+            //}
         }
     }
     protected void insertinloandisburse(MySqlConnection con, string LR_NO)
     {
-        string _loanDisbursedCode = LCS.GetID("hr_employeeloandisbursed", "LD_No",con);
+        string _loanDisbursedCode = LCS.GetID("hr_employeeloandisbursed", "LD_No", con);
         string _sqlQuery = @"INSERT INTO hr_employeeloandisbursed   
 VALUES
   (
@@ -760,7 +961,7 @@ VALUES
     new MySqlParameter("@DeductionStartDate",_requestDate.SelectedDate),
     new MySqlParameter("@Reason",string.IsNullOrEmpty(txtReason.Text)?DBNull.Value:(object)txtReason.Text.Trim()),
     new MySqlParameter("@DisbursedAmount",decimal.Parse(txtAmount.Text.Trim())),
-    new MySqlParameter("@DeductionInstallments",string.IsNullOrEmpty(txtInstallments.Text)?DBNull.Value:(object)txtInstallments.Text.Trim()),    
+    new MySqlParameter("@DeductionInstallments",string.IsNullOrEmpty(txtInstallments.Text)?DBNull.Value:(object)txtInstallments.Text.Trim()),
     new MySqlParameter("@AppAuth_PersonName",string.IsNullOrEmpty(txtAuthoriazor.Text)?StateHelper.username:(object)txtAuthoriazor.Text.Trim()),
                         new MySqlParameter("@createdby",StateHelper.userid),
                           new MySqlParameter("@Created_Date",DateTime.Now),
@@ -777,20 +978,170 @@ VALUES
         }
 
     }
-    protected void btnClearSearch_Click(object sender,EventArgs e)
+    protected void btnClearSearch_Click(object sender, EventArgs e)
     {
         try
         {
             getdata();
             txtsearch.Clear();
             ddlsearch.SelectedIndex = 0;
-            Editmode.Value="0";
+            Editmode.Value = "0";
             buttonscheck();
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             ErrorLogger.LogError(ex);
 
         }
     }
+
+    protected void btnBulkUpload_Click(object sender, EventArgs e)
+    {
+        string status = "A";
+
+        if (!bulkEmployeeloanRequest.HasFile)
+        {
+            message("Please select an Excel file to upload.", true);
+            return;
+        }
+
+        MySqlTransaction _transaction = null;
+
+        try
+        {
+            using (var con = DAL.GetConnection())
+            {
+
+                _transaction = con.BeginTransaction();
+                ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+
+                using (var package = new ExcelPackage(bulkEmployeeloanRequest.FileContent))
+                {
+                    if (package.Workbook.Worksheets.Count == 0)
+                        throw new Exception("The uploaded Excel file does not contain any worksheets.");
+
+                    ExcelWorksheet worksheet = package.Workbook.Worksheets.First();
+                    DataTable dt = new DataTable();
+
+                    for (int col = 1; col <= worksheet.Dimension.Columns; col++)
+                        dt.Columns.Add(worksheet.Cells[1, col].Text.Trim());
+
+                    for (int row = 2; row <= worksheet.Dimension.Rows; row++)
+                    {
+                        DataRow dataRow = dt.NewRow();
+                        for (int col = 1; col <= dt.Columns.Count; col++)
+                            dataRow[col - 1] = worksheet.Cells[row, col].Text.Trim();
+                        dt.Rows.Add(dataRow);
+                    }
+
+
+                    foreach (DataRow row in dt.Rows)
+                    {
+                        string empCode = row["EmpCode"].ToString().Trim();
+                        string Loantype = row["LoanType"].ToString().Trim();
+                        DateTime LoanRequestedDate = DateTime.Parse(row["LoanRequestDate"].ToString());
+                        string Installments = row["Installments"].ToString().Trim();
+                        string Comments = row["Comments"].ToString().Trim();
+                        decimal RequestAmount = row["Amount"] != DBNull.Value ? Convert.ToDecimal(row["Amount"]) : 0;
+                        DateTime LoanStartDate = DateTime.Parse(row["LoanStartDate"].ToString());
+
+                        if(empCode.Length == 13)
+                        {
+                            empCode = empCode.PadLeft(14, '0');
+                        }
+                        if (!string.IsNullOrEmpty(empCode))
+                        {
+                            if (empCode.Length <= 5)
+                            {
+                                empCode = empCode.PadLeft(14, '0');
+                            }
+                        }
+                        if (Loantype == "Claim")
+                        {
+                            status = "A";
+                        }
+
+                        string LoancodeQuery = "SELECT t.Code FROM hr_loantypes t WHERE t.FullName LIKE @LoanType LIMIT 1";
+                        MySqlParameter LoantypeParam = new MySqlParameter("@LoanType", row["LoanType"].ToString().Trim());
+                        object LoanTypeCodeobj = DAL.ExecuteScalar(_transaction, CommandType.Text, LoancodeQuery, LoantypeParam);
+                        if (LoanTypeCodeobj == null || LoanTypeCodeobj == DBNull.Value)
+                        {
+                            throw new Exception($"Loan Type '{row["LoanType"]}' not found.");
+                        }
+
+                        string _loanRequestCode = LCS.BulkUploadGetID("hr_employeeloanrequest", "LR_No");
+                        string insertquery = @"INSERT INTO hr_employeeloanrequest 
+VALUES
+  (
+    @LR_No,
+    @Emp_No,
+    @LoanCode,
+    @RequestDate,
+    @Reason,
+    @RequestAmount,
+    @RequestInstallments,
+    @AppAuth_PersonName,
+@StartDate,
+@Status,    
+@CreatedBy,
+    @Created_Date,
+    @UpdatedBy,
+    @Updated_Date
+
+
+  )";
+                        List<MySqlParameter> paramaters = new List<MySqlParameter>()
+                        {
+                        new MySqlParameter("@LR_No",_loanRequestCode),
+                        new MySqlParameter("@Emp_No",empCode),
+                        new MySqlParameter("@LoanCode",LoanTypeCodeobj),
+                        new MySqlParameter("@RequestDate",LoanRequestedDate),
+                        new MySqlParameter("@Reason",Comments),
+                        new MySqlParameter("@RequestAmount",RequestAmount),
+                        new MySqlParameter("@RequestInstallments",Installments),
+                        new MySqlParameter("@AppAuth_PersonName",DBNull.Value),
+                        new MySqlParameter("@StartDate",LoanStartDate),
+                        new MySqlParameter("@Status",status),
+                        new MySqlParameter("@createdby",StateHelper.userid),
+                        new MySqlParameter("@Created_Date",DateTime.Now),
+                        new MySqlParameter("@updatedby",StateHelper.userid),
+                        new MySqlParameter("@Updated_Date",DateTime.Now)
+
+                        };
+
+
+                        try
+                        {
+                            int insertResult = DAL.ExecuteNonQuery(con, CommandType.Text, insertquery, paramaters.ToArray());
+                            if (insertResult <= 0)
+                                throw new Exception($"Insert failed for EmpCode: {empCode}");
+
+                        }
+                        catch (MySqlException ex)
+                        {
+                            ErrorLogger.LogError(ex);
+                            message("Database Error", true);
+                        }
+                    }
+                }
+
+                _transaction.Commit();
+                Session["UploadSuccessMessage"] = "Bulk Upload Complated Sucessfully";
+                Response.Redirect(Request.RawUrl);
+                message("Bulk upload completed successfully.", false);
+
+
+            }
+        }
+        catch (Exception ex)
+        {
+            if (_transaction != null && _transaction.Connection?.State == ConnectionState.Open)
+                _transaction.Rollback();
+
+            ErrorLogger.LogError(ex);
+            message("Bulk upload failed: " + ex.Message, true);
+        }
+    }
+
+
 }

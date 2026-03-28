@@ -112,23 +112,13 @@ WHERE l.BILLINGCITYID IN (SELECT c.station_id FROM lcs_hr.hr_city c WHERE c.Code
 
                 string query =  $@"SELECT DISTINCT c.`FullName` AS `AssignedToLeopardCity`, cod.`Cour_id` AS LeopardCode 
 
-,(
-rts.AC+
--- rts.IT+
-rts.NR+
-rts.RN+
-rts.PN+
--- rts.DW+
--- rts.DR+
--- rts.DS+
-rts.DV
 
-) AS FW_AC
 
 ,cod.`CnCount` AS Eligible_DV
 
-,(rts.DV - cod.`CnCount`) AS NotEligible_DV
-,rts.DV AS DVTotal
+,(IFNULL(rts.DV, 0) - IFNULL(cod.`CnCount`, 0)) AS NotEligible_DV
+
+,(IFNULL(rts.DV, 0)
 ,rts.AC
 -- ,rts.IT
 ,rts.NR

@@ -271,6 +271,14 @@
             <div class="content_fullwidth">
                 <div id="pnlmessage" runat="server">
                 </div>
+                              
+              <div id="Div1" runat="server"  visible="false">
+    <div id="msgBox" runat="server"></div>
+
+    <asp:Button ID="Button1" runat="server" Text="Download Excel File to see the Correct Fueltype and Fuel mode "
+        OnClick="btn_OnErrorProcess"
+       />
+</div>
                 <div style="margin-bottom: 20px;"></div>
                 <div class="container">
                     <table id="Table1" runat="server" class="shadow backimage Maintabel">
@@ -521,6 +529,30 @@
 
                             </td>
                         </tr>
+         <tr>
+           <td class="fCaption">
+        <span class="heading_black_thin">Upload Bulk Fuel Detail </span>
+    </td>
+    <td>
+        <asp:UpdatePanel ID="UpdatePanel3" runat="server">
+            <ContentTemplate>
+                <asp:Panel ID="pnlUploader" runat="server" Visible="true">
+                    <asp:FileUpload ID="bulkshiftdetailFile" runat="server" />
+                    <%--<asp:Button ID="btnupdatesalarybreakups" runat="server" Text="Update Salary Breakups" OnClick="btnupdatesalarybreakups_Click" />--%>
+                </asp:Panel>
+            </ContentTemplate>
+            <Triggers>
+                <asp:PostBackTrigger ControlID="btnUpload" />
+                <asp:PostBackTrigger ControlID="Button1" />
+            </Triggers>
+        </asp:UpdatePanel>
+        <asp:Label ID="lblMessage" runat="server" ForeColor="Green" Visible="false" />
+
+
+    </td>
+</tr>
+
+           
 
                         </tbody>
                     </table>
@@ -533,6 +565,7 @@
                                     <asp:Button ID="btnupdate" runat="server" Text="Update" OnClick="btnupdate_Click" Enabled="true" ValidationGroup="vg" />
                                     <asp:Button ID="btndelete" runat="server" Text="Delete" OnClick="btndelete_Click" OnClientClick="return confirm('Do you want to delete?')" Enabled="true" />
                                     <asp:Button ID="btnreset" runat="server" Text="Reset" Enabled="true" OnClick="btnreset_Click" />
+                                     <asp:Button ID="btnUpload" runat="server" Text="Bulk Insertion Fuel Detail " Enabled="true" OnClick="btnBulkUpload_Click" />
                                 </div>
                     <table>
                         <tr>

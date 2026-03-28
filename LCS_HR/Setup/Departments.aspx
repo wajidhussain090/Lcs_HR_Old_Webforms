@@ -154,7 +154,7 @@
                                             </tr>
                                             <tr>
                                                 <td class="fCaption" width="130px">
-                                                    <span class="heading_black_thin">Businness Unit</span>
+                                                    <span class="heading_black_thin">Devision</span>
                                                 </td>
 
                                                 <td>

@@ -11,6 +11,28 @@ using AjaxControlToolkit;
 
 public partial class MasterPage : System.Web.UI.MasterPage
 {
+    //protected void Page_Load(object sender, EventArgs e)
+    //{
+    //    Page.Header.DataBind();
+    //    if (Session["userid"] != null && LCS.checkappsession(Session["userid"].ToString()))
+    //    {
+
+    //        getheader();
+    //        getmenus();
+    //        wrap.InnerHtml = "<h5>" + StateHelper.workingdate.ToString("dd-MMMM-yyyy") + "</h5>";
+
+    //    }
+    //    else
+    //    {
+    //        //Response.Redirect("~/login.aspx",false);
+    //        //Context.ApplicationInstance.CompleteRequest();
+    //        string redirectPath = LCS.GetRedirectUrl("~/login.aspx", Request);
+    //        Session.Abandon();
+    //        Session["userid"] = null;
+    //        Response.Redirect(redirectPath, true);
+    //        Context.ApplicationInstance.CompleteRequest();
+    //    }
+    //}
     protected void Page_Load(object sender, EventArgs e)
     {
         Page.Header.DataBind();
@@ -19,7 +41,19 @@ public partial class MasterPage : System.Web.UI.MasterPage
 
             getheader();
             getmenus();
-            wrap.InnerHtml = "<h5>" + StateHelper.workingdate.ToString("dd-MMMM-yyyy") + "</h5>";
+            //wrap.InnerHtml = "<h5>" + StateHelper.workingdate.ToString("dd-MMMM-yyyy") + "</h5>";
+            var expiryDate = LCS.GetUserExpiry(int.Parse(Session["userid"].ToString()));
+
+            if (expiryDate.HasValue)
+            {
+                Console.WriteLine("User Expiry Date: " + expiryDate.Value.ToString("MM-dd-yyyy"));
+            }
+            else
+            {
+                Console.WriteLine("No expiry date found for this user.");
+            }
+
+            ExpireDate.InnerHtml = "<h6>" + "Password Expiry on " + expiryDate.Value.AddDays(30).ToString("dd-MM-yyyy") + "</h6>";
 
         }
         else
@@ -33,6 +67,10 @@ public partial class MasterPage : System.Web.UI.MasterPage
             Context.ApplicationInstance.CompleteRequest();
         }
     }
+
+
+
+
     protected void getheader()
     {
         try

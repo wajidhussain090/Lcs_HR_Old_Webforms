@@ -176,9 +176,25 @@ public partial class login : Page
             }
 
 
+            //string username = Request.Form["username"];
+
+            //string password = LCS.Encrypt(Request.Form["password"]);
+
             string username = Request.Form["username"];
 
-            string password = LCS.Encrypt(Request.Form["password"]);
+            //string password = LCS.Encrypt(Request.Form["password"]);
+
+
+
+            //string encryptionKey = LCS.GenerateEncryptionKey();
+            //string encryptionKey = "LCSPK92KHI02115";
+            string ExistingPassword = (Request.Form["password"]);
+            //string password = LCS.Encrypt(ExistingPassword, encryptionKey);
+            string password = LCS.HashPassword(ExistingPassword);
+
+            //bool isMatch = LCS.VerifyPassword(ExistingPassword, password);
+
+
             //   string decode = LCS.Encrypt("04/12/2015");
             MySqlParameter[] paramaters = new MySqlParameter[]
                         {
@@ -265,13 +281,51 @@ public partial class login : Page
                     {
                         throw new ArgumentException("User does not belong to any city.");
                     }
+                    //if (Request.QueryString["redirectUrl"] != null)
+                    //{
+                    //    if (LCS.CheckUrlExistence(Request.QueryString["redirectUrl"]))
+                    //    {
+                    //        if (Request.QueryString["redirectUrl"].Contains("login.aspx"))
+                    //        {
+                    //            Response.Redirect("~/home.aspx", false);
+                    //        }
+                    //        else
+                    //        {
+                    //            Response.Redirect(Request.QueryString["redirectUrl"], false);
+                    //        }
+                    //        Context.ApplicationInstance.CompleteRequest();
+                    //    }
+                    //    else
+                    //    {
+                    //        Response.Redirect("~/home.aspx", false);
+                    //        Context.ApplicationInstance.CompleteRequest();
+                    //    }
+                    //}
                     if (Request.QueryString["redirectUrl"] != null)
                     {
                         if (LCS.CheckUrlExistence(Request.QueryString["redirectUrl"]))
                         {
                             if (Request.QueryString["redirectUrl"].Contains("login.aspx"))
                             {
-                                Response.Redirect("~/home.aspx", false);
+                                // Add Code for Expire Password
+
+                                if (DateTime.Now.Date >= Convert.ToDateTime("3/4/2025").AddDays(1).Date)
+                                {
+                                    var IsUpdatedInLastThirtyDays = LCS.IsUpdatedPasswordThisMonth(int.Parse(StateHelper.userid));
+
+                                    // if password updated date is over a month
+                                    // User have to change the password
+                                    if (!IsUpdatedInLastThirtyDays)
+                                    {
+                                        Response.Redirect("~/ChangePasswordOnExpire.aspx", false);
+                                    }
+                                    else
+                                    {
+                                        Response.Redirect("~/home.aspx", false);
+                                    }
+                                }
+                                // Response.Redirect("~/home.aspx", false);
+
                             }
                             else
                             {

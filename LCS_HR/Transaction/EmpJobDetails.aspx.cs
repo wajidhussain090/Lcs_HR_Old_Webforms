@@ -17,7 +17,7 @@ public partial class EmpJobDetails : Page
     string page_id = "";
     protected void Page_PreInit(object sender, EventArgs e)
     {
-        if (new List<string> { "126", "159", "135", "125", "147","163", "166" }.Contains(StateHelper.userid))
+        if (new List<string> { "126", "159", "135", "125", "147","163", "166", "124","171" }.Contains(StateHelper.userid))
         {
             Label title = (Label)Master.FindControl("_pageTitle");
             title.Text = "Employee Designation Details";
@@ -605,7 +605,7 @@ LIMIT 0,1
                                         @Created_Date,
                                         @UpdatedBy,
                                         @Updated_Date
-                                      ) ; ";
+                                      );";
                     }
                     else
                     {
@@ -679,12 +679,13 @@ LIMIT 0,1
                     paramaters.Add(new MySqlParameter("@latestDeptDetailCode", _EmpDepDetailCode));
                     paramaters.Add(new MySqlParameter("@DeptoDateLast", _FromDate.SelectedDate.Value.AddDays(-1)));
                 }
-                string[] bulkstring_query = new string[] { "" };
-                bulkstring_query = _sqlQuery.Split(';');
+               // string[] bulkstring_query = new string[] { };
+               //bulkstring_query = _sqlQuery.Split(';');
 
                 _transaction = con.BeginTransaction();
-                if (DAL.ExecuteNonQuery(_transaction, CommandType.Text, bulkstring_query, paramaters.ToArray()) > 0)
+                if (DAL.ExecuteNonQuery(_transaction, CommandType.Text, _sqlQuery, paramaters.ToArray()) > 0)
                 {
+                    _transaction.Commit();
                     getdata();
                     buttonscheck();
                     message("Record Saved Successfully", false);

@@ -15,7 +15,7 @@ public partial class EmployeeDepartmentDetails : Page
      string page_id = "";
     protected void Page_PreInit(object sender, EventArgs e)
     {
-        if (new List<string> { "126", "159", "135", "125", "147","163", "166" }.Contains(StateHelper.userid))
+        if (new List<string> { "126", "159", "135", "125", "147","163", "166","171" }.Contains(StateHelper.userid))
         {
             Label title = (Label)Master.FindControl("_pageTitle");
         title.Text = "Employee Department Details";

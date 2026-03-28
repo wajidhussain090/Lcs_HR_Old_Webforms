@@ -60,19 +60,19 @@ public partial class Transaction_OverLand_Commission : System.Web.UI.Page
         //{
 
 
-            Label title = (Label)Master.FindControl("_pageTitle");
-            title.Text = "Overland Commission";
-            DataRow dr = LCS.checkrights("003", "003", "012"); page_id = "003003012";
-            if (dr != null)
-            {
-                StateHelper.Insert = dr[0].ToString();
-                StateHelper.Update = dr[1].ToString();
-                StateHelper.Delete = dr[2].ToString();
-            }
-            else
-            {
-                Response.Redirect("~/home.aspx", false); Context.ApplicationInstance.CompleteRequest();
-            }
+        Label title = (Label)Master.FindControl("_pageTitle");
+        title.Text = "Overland Commission";
+        DataRow dr = LCS.checkrights("003", "003", "012"); page_id = "003003012";
+        if (dr != null)
+        {
+            StateHelper.Insert = dr[0].ToString();
+            StateHelper.Update = dr[1].ToString();
+            StateHelper.Delete = dr[2].ToString();
+        }
+        else
+        {
+            Response.Redirect("~/home.aspx", false); Context.ApplicationInstance.CompleteRequest();
+        }
 
         //}
         //else
@@ -159,7 +159,7 @@ public partial class Transaction_OverLand_Commission : System.Web.UI.Page
 
                     GetData();
                     buttonscheck();
-                 
+
 
                 }
 
@@ -210,6 +210,7 @@ public partial class Transaction_OverLand_Commission : System.Web.UI.Page
         tmpstartdt = new DateTime(_year, _month, startday).AddMonths(monthDiff);
         tmpenddt = new DateTime(_year, _month, endday);
 
+
         //todate = new DateTime(_year,_month,1); //change here
         todate = tmpstartdt;
         //Code for New Month Order
@@ -232,10 +233,10 @@ public partial class Transaction_OverLand_Commission : System.Web.UI.Page
                 //DateTime salarydate = new DateTime(_year,_month,DateTime.DaysInMonth(_year,_month));
                 DateTime salarydate = new DateTime(_year, _month, endday);
                 DateTime currentdate = DateTime.Now;
-                //if (!(salarydate <= currentdate))
-                //{
-                //    throw new ArgumentException("Process Can not run on current working Month");
-                //}
+                if (!(salarydate <= currentdate))
+                {
+                    throw new ArgumentException("Process Can not run on current working Month");
+                }
 
 
 
@@ -244,7 +245,7 @@ public partial class Transaction_OverLand_Commission : System.Web.UI.Page
 WHERE lm.GlLocationId IN(SELECT l.LocationID FROM lcs_setup.locations l
 WHERE l.BILLINGCITYID = (SELECT c.station_id FROM lcs_hr.hr_city c WHERE c.Code = @citycode)) AND BStationId IS NOT NULL; ", new { @citycode = dropDownCity.SelectedValue.ToString() }, commandTimeout: int.MaxValue).Result;
 
-                
+
 
                 foreach (var item in rs.ToList())
                 {
@@ -264,12 +265,12 @@ WHERE l.BILLINGCITYID = (SELECT c.station_id FROM lcs_hr.hr_city c WHERE c.Code 
                     throw new ArgumentException("Commission Already Processed.");
                 }
 
-                if (stationsIDS.Count==0)
+                if (stationsIDS.Count == 0)
                 {
                     throw new ArgumentException("Station ID is not define for the selected city");
                 }
 
-       
+
                 var loc = con.QueryAsync<string>(@"SELECT DISTINCT `GlLocationId` FROM lcs_hr.`hr_locationmapping` WHERE
                   BStationId IN @STN; ", new { @STN = stationsIDS }, commandTimeout: int.MaxValue).Result;
 
@@ -294,19 +295,23 @@ WHERE l.BILLINGCITYID = (SELECT c.station_id FROM lcs_hr.hr_city c WHERE c.Code 
                     throw new ArgumentException("Commission Rates not defined.");
                 }
 
-               GetOleCommissionDataFromMIS().Wait();
-               GetRBICreditCommissionDataFromMIS().Wait();
-               
 
-               
+                GetOleCommissionDataFromMIS().Wait();
+
+                GetRBICreditCommissionDataFromMIS().Wait();
+
                 CalculateCommissionOPS_Staff().Wait();
                 CalculateCommissionOLE_Leopards().Wait();
                 CalculateCommissionExpressBookingCreditINTL().Wait();
+
+
                 CalculateCommissionRBICredit().Wait();
-                CalculateCommissionExpressBookingCreditProject().Wait();
+
+                // No need for this Method Project
+                //CalculateCommissionExpressBookingCreditProject().Wait();
                 CalculateCommissionDeliveryCredit().Wait();
-               
-             
+
+
                 bool chkBS = chkBillingStatus.Checked ? true : false;
                 bool chkAtt = chkAttendanceStatus.Checked ? true : false;
 
@@ -352,7 +357,7 @@ WHERE l.BILLINGCITYID = (SELECT c.station_id FROM lcs_hr.hr_city c WHERE c.Code 
 
         }
         catch (Exception ex)
-         {
+        {
             try
             {
                 if (_transaction != null)
@@ -384,7 +389,7 @@ WHERE l.BILLINGCITYID = (SELECT c.station_id FROM lcs_hr.hr_city c WHERE c.Code 
         {
             var _con = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["MIS"].ConnectionString);
             await _con.OpenAsync();
-           
+
             string query = @"
 SELECT 
 a.Station_id,
@@ -565,17 +570,29 @@ AND a.amount !=0 AND a.cour_id<>'00000' AND a.is_deleted=0 GROUP BY a.cour_id;
 
             List<OLECommissionList> objOleComm = (List<OLECommissionList>)(await _con.QueryAsync<OLECommissionList>(query, new { @fromDate = fromdate.ToString("yyyy-MM-dd"), @toDate = todate.ToString("yyyy-MM-dd"), @cityID = stationsIDS, @hrcity = dropDownCity.SelectedValue.ToString() }, commandTimeout: int.MaxValue));
 
-           
+
 
             query = $@"WITH a AS (SELECT cn_number,Arvl_Origin,STATUS,delivery_date,ACTIVITY_DATE,ACTIVITY_TIME,COURIER_ID,Cour_Name,pcs,WEIGHT,ARVL_DEST 
 FROM lcs_db.arival  WHERE COUR_DATE BETWEEN @fromdate AND @todate 
 AND STATUS IN ('DV','DS','DR','DW')
 AND ARVL_DEST IN @stations
+ /*
 AND `SHART_CN` NOT BETWEEN '750000000' AND '769999999' 
 AND `SHART_CN` NOT BETWEEN '780000000' AND '799999999' 
 AND `SHART_CN` NOT BETWEEN '870000000' AND '879999999' 
+ */
+ AND NOT EXISTS (
+        SELECT 1
+        FROM lcs_db.cod_ranges r
+        WHERE SHART_CN BETWEEN r.start_range AND r.end_range
+  )
+AND NOT EXISTS (
+    SELECT 1
+    FROM lcs_hr.temp_cn tc
+    WHERE tc.cn = cn_number
+)
 AND SUBSTR(CN_NUMBER,1,2) <> 'ZZ'
-AND LENGTH(CN_NUMBER) = 11)
+AND LENGTH(CN_NUMBER) = 12)
 SELECT * FROM (
 SELECT 
 g.shipment_type_id AS `BillingShipmentTypeId`,
@@ -591,8 +608,27 @@ a.`ARVL_DEST` AS `ArrivalDestCity`,
 (g.Weight/1000) AS Billing_Weight
 FROM   a 
 LEFT JOIN lcs_db.book_dispatch e  ON (a.cn_number=e.cn_number AND a.arvl_origin=e.station_id AND e.STATUS_CODE='CB')
-LEFT JOIN lcs_billing_download.billing_details g ON ( a.cn_number=g.cn_number AND a.arvl_origin=g.station_id AND is_deleted=0 )
+LEFT JOIN lcs_billing_download.billing_details g ON ( a.cn_number=g.cn_number 
+-- Wrong Clause --
+-- AND a.arvl_origin=g.station_id  
+ AND is_deleted=0 )
 LEFT JOIN lcs_billing_download.client h ON (g.client_id=h.clnt_id AND g.station_id=h.city_id)
+
+-- Exclude VAS Clients for VAS Commission
+-- LEFT JOIN lcs_db.client_vas v ON (h.clnt_id=v.CLNT_ID AND h.city_id = v.City_id)
+ -- WHERE 
+-- v.CLNT_ID  IS NULL
+
+-- Exclude VAS Clients for VAS Commission
+  LEFT JOIN lcs_db.client_vas v ON (h.clnt_id=v.CLNT_ID AND h.city_id = v.City_id)
+  LEFT JOIN lcs_hr.hr_city c ON a.ARVL_DEST=c.station_id
+  LEFT JOIN lcs_hr.hr_employeeroutecode rc ON c.Code = rc.citycode AND a.COURIER_ID = rc.RouteCode AND rc.ToDate IS NULL 
+  WHERE 
+  (
+    (rc.CodeType = 4 AND v.CLNT_ID IS NOT NULL) OR
+    (v.CLNT_ID IS NULL)
+  )
+
 ORDER BY CONCAT(a.`ACTIVITY_DATE`,' ',a.`ACTIVITY_TIME`) DESC
 ) AS xb GROUP BY xb.CN_NUMBER;";
 
@@ -690,10 +726,10 @@ ORDER BY CONCAT(a.`ACTIVITY_DATE`,' ',a.`ACTIVITY_TIME`) DESC
                 objOleComm.Add(obj);
             }
 
-         
+
 
             await SaveOLECommission(objOleComm);
-           
+
             return true;
         }
 
@@ -702,105 +738,955 @@ ORDER BY CONCAT(a.`ACTIVITY_DATE`,' ',a.`ACTIVITY_TIME`) DESC
             throw ex;
         }
     }
+
+    //    private async Task<bool> GetRBICreditCommissionDataFromMIS()
+    //    {
+
+    //        try
+    //        {
+
+
+    //            var _con = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["MIS"].ConnectionString);
+    //            var conn = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["connectionstring"].ConnectionString);
+    //            //  List<string> clients = conn.QueryAsync<string>(@"SELECT r.ClientId FROM rbi_clients r WHERE r.Station_id='ALL' OR  r.Station_id   IN @STN; ", new { @STN = stationsIDS }, commandTimeout: int.MaxValue).Result.ToList();
+
+
+    //            await _con.OpenAsync();
+
+    //            string query = @"
+    //                        SELECT xbb.*, 
+    //                               IF(OldIncentive > NewIncentive, OldIncentive, NewIncentive) AS FinalIncentive 
+    //                        FROM (
+    //                            SELECT xb.*, 
+    //                                   (CASE 
+    //                                       WHEN ShipmentType = 'Local' AND RateID IN (75, 76, 77, 78) THEN 
+    //                                           (CASE 
+    //                                               WHEN xb.client_id = (SELECT Client_ID 
+    //                                                                    FROM lcs_billing_download.rbi_clients r 
+    //                                                                    WHERE r.Client_ID = xb.client_id AND r.Station_Id = xb.Station_ID) 
+    //                                               THEN (SELECT Local_Rate 
+    //                                                     FROM lcs_billing_download.rbi_clients r 
+    //                                                     WHERE r.Client_ID = xb.client_id AND r.Station_Id = xb.Station_ID) 
+    //                                               ELSE 1 
+    //                                           END)  
+    //                                       WHEN ShipmentType = 'Domestic' AND RateID IN (75, 76, 77, 78) THEN  
+    //                                           (CASE 
+    //                                               WHEN xb.client_id = (SELECT Client_ID 
+    //                                                                    FROM lcs_billing_download.rbi_clients r 
+    //                                                                    WHERE r.Client_ID = xb.client_id AND r.Station_Id = xb.Station_ID) 
+    //                                               THEN (SELECT Domestic_Rate 
+    //                                                     FROM lcs_billing_download.rbi_clients r 
+    //                                                     WHERE r.Client_ID = xb.client_id AND r.Station_Id = xb.Station_ID) 
+    //                                               ELSE 2 
+    //                                           END) 
+    //                                       WHEN RateID = 78 THEN xb.Total_Weight * 0.20 
+    //                                       ELSE 0 
+    //                                   END) AS OldIncentive, 
+    //                                   (CASE 
+    //                                       WHEN RateID = 75 THEN 
+    //                                           (CASE 
+    //                                               WHEN xb.client_id = (SELECT Client_ID 
+    //                                                                    FROM lcs_billing_download.rbi_clients r 
+    //                                                                    WHERE r.Client_ID = xb.client_id AND r.Station_Id = xb.Station_ID) 
+    //                                               THEN 0 
+    //                                               ELSE 
+    //                                                   (CASE 
+    //                                                       WHEN epd.appoint_date <= '2023-07-01 00:00:00' THEN (xb.Total_Amount * 5.5 / 100)
+    //                                                       ELSE (xb.Total_Amount * 10.0 / 100)
+    //                                                   END) 
+    //                                           END) 
+    //                                       WHEN RateID = 76 THEN 
+    //                                           (CASE 
+    //                                               WHEN xb.client_id = (SELECT Client_ID 
+    //                                                                    FROM lcs_billing_download.rbi_clients r 
+    //                                                                    WHERE r.Client_ID = xb.client_id AND r.Station_Id = xb.Station_ID) 
+    //                                               THEN 0 
+    //                                               ELSE 
+    //                                                   (CASE 
+    //                                                       WHEN epd.appoint_date <= '2023-07-01 00:00:00' THEN (xb.Total_Amount * 1.75 / 100)
+    //                                                       ELSE (xb.Total_Amount * 2.5 / 100)
+    //                                                   END) 
+    //                                           END) 
+    //                                       WHEN RateID = 77 THEN 
+    //                                           (CASE 
+    //                                               WHEN xb.client_id = (SELECT Client_ID 
+    //                                                                    FROM lcs_billing_download.rbi_clients r 
+    //                                                                    WHERE r.Client_ID = xb.client_id AND r.Station_Id = xb.Station_ID) 
+    //                                               THEN 0 
+    //                                               ELSE 
+    //                                                   (CASE 
+    //                                                       WHEN epd.appoint_date <= '2023-07-01 00:00:00' THEN (xb.Total_Amount * 1.5 / 100)
+    //                                                       ELSE (xb.Total_Amount * 2.0 / 100)
+    //                                                   END) 
+    //                                           END)  
+    //                                       WHEN RateID = 78 THEN 
+    //                                           (CASE 
+    //                                               WHEN xb.client_id = (SELECT Client_ID 
+    //                                                                    FROM lcs_billing_download.rbi_clients r 
+    //                                                                    WHERE r.Client_ID = xb.client_id AND r.Station_Id = xb.Station_ID) 
+    //                                               THEN 0 
+    //                                               ELSE 
+    //                                                   (CASE 
+    //                                                       WHEN epd.appoint_date <= '2023-07-01 00:00:00' THEN (xb.Total_Amount * 1.75 / 100)
+    //                                                       ELSE (xb.Total_Amount * 2.0 / 100)
+    //                                                   END) 
+    //                                           END) 
+    //                                       ELSE 0 
+    //                                   END) AS NewIncentive 
+    //                            FROM (
+    //                                SELECT a.Station_id, 
+    //                                       a.cour_id, 
+    //                                       a.cour_name, 
+    //                                       IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') AS ShipmentType, 
+    //                                       IF(a.weight / 1000 <= 2, 'UpTo2Kg', 'Above2Kg') AS WeightSlab, 
+    //                                       a.cn_number, 
+    //                                       a.shipment_type_id, 
+    //                                       a.client_id, 
+    //                                       a.amount AS Total_Amount, 
+    //                                       a.weight / 1000 AS Total_Weight, 
+    //                                       (CASE 
+    //                                           WHEN (a.shipment_type_id IN (1, 9, 10) AND (a.weight / 1000) <= 2) THEN 75 
+    //                                           WHEN (a.shipment_type_id IN (1, 9, 10) AND (a.weight / 1000) > 2) THEN 76 
+    //                                           WHEN a.shipment_type_id IN (2) THEN 77 
+    //                                           WHEN a.shipment_type_id IN (3, 8) THEN 78 
+    //                                           ELSE 0 
+    //                                       END) AS RateID 
+    //                                FROM lcs_billing_download.billing_details a  
+    //                                WHERE a.shipment_type_id IN (1, 9, 10, 2, 3, 8) 
+    //                                  AND a.Billing_Type = 'CREDIT' 
+    //                                  AND a.billing_date BETWEEN @toDate AND @fromDate  
+    //                                  AND a.Station_id IN @cityID 
+    //                                  AND a.amount != 0 
+    //                                  AND a.cour_id <> '00000' 
+    //                                  AND a.is_deleted = 0  
+    //                                GROUP BY a.cn_number, 
+    //                                         a.Station_id, 
+    //                                         a.cour_id, 
+    //                                         RateID 
+    //                                ORDER BY RateID
+    //                            ) AS xb 
+    //                            JOIN lcs_hr.hr_employeepersonaldetail epd 
+    //                            ON xb.cour_id = epd.emp_id
+    //                        ) AS xbb;
+    //            ";
+
+    //            // old query
+    ////            var query = @"SELECT xbb.*,IF(OldIncentive>NewIncentive,OldIncentive,NewIncentive) AS FinalIncentive FROM (
+    ////SELECT xb.*,
+    ////(
+    ////CASE WHEN ShipmentType = 'Local' AND RateID IN (75,76,77) THEN 
+
+    ////(CASE WHEN xb.client_id = (SELECT Client_ID FROM lcs_billing_download.rbi_clients r WHERE r.Client_ID =xb.client_id AND r.Station_Id = xb.Station_ID ) 
+    ////THEN (SELECT Local_Rate FROM lcs_billing_download.rbi_clients r WHERE r.Client_ID =xb.client_id AND r.Station_Id = xb.Station_ID) ELSE 1 END )  
+
+
+    ////WHEN ShipmentType = 'Domestic' AND RateID IN (75,76,77) THEN  
+
+    ////(CASE WHEN xb.client_id = (SELECT Client_ID FROM lcs_billing_download.rbi_clients r WHERE r.Client_ID =xb.client_id AND r.Station_Id = xb.Station_ID ) 
+    ////THEN (SELECT Domestic_Rate FROM lcs_billing_download.rbi_clients r WHERE r.Client_ID =xb.client_id AND r.Station_Id = xb.Station_ID) ELSE 2 END ) 
+
+    ////WHEN RateID = 78 THEN xb.Total_Weight * 0.20 ELSE 0 END
+    ////) AS OldIncentive,
+
+    ////-- if(ShipmentType = 'Local' , xb.No_of_Pieces * 1 , xb.No_of_Pieces * 2 ) As OldIncentive,
+    ////(CASE WHEN RateID = 75 THEN 
+
+    ////(CASE WHEN xb.client_id = (SELECT Client_ID FROM lcs_billing_download.rbi_clients r WHERE r.Client_ID =xb.client_id AND r.Station_Id = xb.Station_ID ) 
+    ////THEN 0 ELSE (xb.Total_Amount * 8/100) END ) 
+
+    ////WHEN RateID = 76 THEN 
+    ////(CASE WHEN xb.client_id = (SELECT Client_ID FROM lcs_billing_download.rbi_clients r WHERE r.Client_ID =xb.client_id AND r.Station_Id = xb.Station_ID ) 
+    ////THEN 0 ELSE (xb.Total_Amount * 2.5/100) END ) 
+
+
+    ////WHEN RateID = 77 THEN
+    ////(CASE WHEN xb.client_id = (SELECT Client_ID FROM lcs_billing_download.rbi_clients r WHERE r.Client_ID =xb.client_id AND r.Station_Id = xb.Station_ID ) 
+    ////THEN 0 ELSE (xb.Total_Amount * 2/100) END )  
+
+
+    ////WHEN RateID = 78 THEN 
+    ////(CASE WHEN xb.client_id = (SELECT Client_ID FROM lcs_billing_download.rbi_clients r WHERE r.Client_ID =xb.client_id AND r.Station_Id = xb.Station_ID ) 
+    ////THEN 0 ELSE (xb.Total_Amount * 2/100) END ) 
+    ////ELSE 0 END)
+    //// AS NewIncentive
+
+    //// FROM (
+    ////SELECT 
+    ////a.Station_id,
+    ////a.cour_id,
+    ////a.cour_name,
+    ////IF(a.Station_Id = a.dest_City_id , 'Local','Domestic') AS ShipmentType,
+    ////IF(a.weight/1000 <= 2 , 'UpTo2Kg','Above2Kg') AS WeightSlab,
+    ////a.cn_number  ,
+    ////a.shipment_type_id,
+    ////a.client_id,
+    ////a.amount AS Total_Amount ,
+    ////a.weight/1000 AS Total_Weight,
+
+
+    ////(CASE WHEN (a.shipment_type_id IN (1,9,10) AND (a.weight/1000) <= 2 ) THEN 75
+    ////WHEN (a.shipment_type_id IN (1,9,10) AND (a.weight/1000) > 2 ) THEN 76
+    ////WHEN a.shipment_type_id IN (2)   THEN 77
+    ////WHEN a.shipment_type_id IN (3,8)   THEN 78
+    ////ELSE 0 END)
+    //// AS RateID
+
+    ////FROM lcs_billing_download.billing_details a  
+    ////WHERE a.shipment_type_id IN (1,9,10,2,3,8) _
+    ////-- AND a.client_id NOT IN ()
+    ////AND a.Billing_Type='CREDIT'
+    ////AND a.billing_date BETWEEN  @toDate AND @fromDate  AND a.`Station_id` IN @cityID 
+    ////AND a.amount !=0 AND a.cour_id<>'00000' AND a.is_deleted=0  
+    ////-- AND a.cour_id = '29093'
+
+    ////GROUP BY 
+    ////a.cn_number,
+    ////a.Station_id,
+    ////a.cour_id,
+    ////RateID
+
+    ////ORDER BY RateID) AS xb ) AS xbb;"
+
+    //            List<Rbi_Incentive_Detail> objRbiIncetive = (List<Rbi_Incentive_Detail>)(await _con.QueryAsync<Rbi_Incentive_Detail>(query, new { @fromDate = fromdate.ToString("yyyy-MM-dd"), @toDate = todate.ToString("yyyy-MM-dd"), @cityID = stationsIDS /*, @clnts = clients */}, commandTimeout: 12000));
+
+    //            await SaveRBICommission(objRbiIncetive);
+    //            return true;
+    //        }
+
+    //        catch (Exception ex)
+    //        {
+    //            throw ex;
+    //        }
+    //    }
+
     private async Task<bool> GetRBICreditCommissionDataFromMIS()
     {
         try
         {
-         
-            var _con = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["MIS"].ConnectionString);
-            var conn = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["connectionstring"].ConnectionString);
-          //  List<string> clients = conn.QueryAsync<string>(@"SELECT r.ClientId FROM rbi_clients r WHERE r.Station_id='ALL' OR  r.Station_id   IN @STN; ", new { @STN = stationsIDS }, commandTimeout: int.MaxValue).Result.ToList();
-        
-            await _con.OpenAsync();
+            var misConnectionString = System.Configuration.ConfigurationManager.ConnectionStrings["MIS"].ConnectionString;
+            var con = System.Configuration.ConfigurationManager.ConnectionStrings["connectionstring"].ConnectionString;
 
-            string query = @"
-SELECT xbb.*,IF(OldIncentive>NewIncentive,OldIncentive,NewIncentive) AS FinalIncentive FROM (
-SELECT xb.*,
-(
-CASE WHEN ShipmentType = 'Local' AND RateID IN (75,76,77) THEN 
+            // Fetch employee data from the local server
+            // var employeeTable = await GetEmployeeDataAsync(con);
 
-(CASE WHEN xb.client_id = (SELECT Client_ID FROM lcs_billing_download.rbi_clients r WHERE r.Client_ID =xb.client_id AND r.Station_Id = xb.Station_ID ) 
-THEN (SELECT Local_Rate FROM lcs_billing_download.rbi_clients r WHERE r.Client_ID =xb.client_id AND r.Station_Id = xb.Station_ID) ELSE 1 END )  
+            using (var _con = new MySqlConnection(misConnectionString))
+            {
+                await _con.OpenAsync();
 
 
-WHEN ShipmentType = 'Domestic' AND RateID IN (75,76,77) THEN  
+                //Comment by hammad for testing
 
-(CASE WHEN xb.client_id = (SELECT Client_ID FROM lcs_billing_download.rbi_clients r WHERE r.Client_ID =xb.client_id AND r.Station_Id = xb.Station_ID ) 
-THEN (SELECT Domestic_Rate FROM lcs_billing_download.rbi_clients r WHERE r.Client_ID =xb.client_id AND r.Station_Id = xb.Station_ID) ELSE 2 END ) 
+                //                string query = @"WITH incentives AS (
+                //    SELECT 
+                //        sub.Station_id, 
+                //        sub.cour_id, 
+                //        sub.cour_name, 
+                //        sub.ShipmentType, 
+                //        sub.WeightSlab, 
+                //        sub.cn_number, 
+                //        sub.shipment_type_id,
+                //        sub.ShipmentCategory, 
+                //        sub.client_id, 
+                //        sub.ClientName,
+                //        sub.Total_Amount, 
+                //        sub.Total_Weight, 
+                //        sub.RateID,
+                //        sub.OldRateID,
+                //        sub.ClientAcntOpen,
+                //        sub.ClientStatus,  
+                //        sub.code,
+                //        sub.CodeType,
+                //        sub.RBIClinetID,
+                //        sub.Emp_No,
+                //        sub.RBIExclude,
+                //        (CASE 
+                //            WHEN sub.CodeType IN (3, 10, 11) THEN 0
+                //            WHEN sub.CodeType = 9 AND sub.RateID IN (84, 85, 86, 87, 88, 89) THEN 0
+                //            WHEN sub.ShipmentType = 'Local'  AND (sub.RBIClinetID IS NULL) AND 
+                //                  sub.RateID IN (84, 85, 86, 87, 88, 89) THEN 
+                //                COALESCE((SELECT Local_Rate FROM lcs_billing_download.rbi_clients rbi 
+                //                          WHERE rbi.Client_ID = sub.client_id AND rbi.Station_Id = sub.Station_ID), 1)
+                //            WHEN  sub.ShipmentType = 'Domestic' AND  (sub.RBIClinetID IS NULL) AND
+                //                  sub.RateID IN (84, 85, 86, 87, 88, 89) THEN 
+                //                COALESCE((SELECT Domestic_Rate FROM lcs_billing_download.rbi_clients rbi 
+                //                          WHERE rbi.Client_ID = sub.client_id AND rbi.Station_Id = sub.Station_ID), 2)
 
-WHEN RateID = 78 THEN xb.Total_Weight * 0.20 ELSE 0 END
-) AS OldIncentive,
--- if(ShipmentType = 'Local' , xb.No_of_Pieces * 1 , xb.No_of_Pieces * 2 ) As OldIncentive,
-(CASE WHEN RateID = 75 THEN 
-
-(CASE WHEN xb.client_id = (SELECT Client_ID FROM lcs_billing_download.rbi_clients r WHERE r.Client_ID =xb.client_id AND r.Station_Id = xb.Station_ID ) 
-THEN 0 ELSE (xb.Total_Amount * 8/100) END ) 
-
-WHEN RateID = 76 THEN 
-(CASE WHEN xb.client_id = (SELECT Client_ID FROM lcs_billing_download.rbi_clients r WHERE r.Client_ID =xb.client_id AND r.Station_Id = xb.Station_ID ) 
-THEN 0 ELSE (xb.Total_Amount * 2.5/100) END ) 
-
-
-WHEN RateID = 77 THEN
-(CASE WHEN xb.client_id = (SELECT Client_ID FROM lcs_billing_download.rbi_clients r WHERE r.Client_ID =xb.client_id AND r.Station_Id = xb.Station_ID ) 
-THEN 0 ELSE (xb.Total_Amount * 2/100) END )  
-
-
-WHEN RateID = 78 THEN 
-(CASE WHEN xb.client_id = (SELECT Client_ID FROM lcs_billing_download.rbi_clients r WHERE r.Client_ID =xb.client_id AND r.Station_Id = xb.Station_ID ) 
-THEN 0 ELSE (xb.Total_Amount * 2/100) END ) 
-ELSE 0 END)
- AS NewIncentive
-
- FROM (
-SELECT 
-a.Station_id,
-a.cour_id,
-a.cour_name,
-IF(a.Station_Id = a.dest_City_id , 'Local','Domestic') AS ShipmentType,
-IF(a.weight/1000 <= 2 , 'UpTo2Kg','Above2Kg') AS WeightSlab,
-a.cn_number  ,
-a.shipment_type_id,
-a.client_id,
-a.amount AS Total_Amount ,
-a.weight/1000 AS Total_Weight,
-
-
-(CASE WHEN (a.shipment_type_id IN (1,9,10) AND (a.weight/1000) <= 2 ) THEN 75
-WHEN (a.shipment_type_id IN (1,9,10) AND (a.weight/1000) > 2 ) THEN 76
-WHEN a.shipment_type_id IN (2)   THEN 77
-WHEN a.shipment_type_id IN (3,8)   THEN 78
-ELSE 0 END)
- AS RateID
-
-FROM lcs_billing_download.billing_details a  
-WHERE a.shipment_type_id IN (1,9,10,2,3,8) 
--- AND a.client_id NOT IN ()
-AND a.Billing_Type='CREDIT'
-AND a.billing_date BETWEEN  @toDate AND @fromDate  AND a.`Station_id` IN @cityID 
-AND a.amount !=0 AND a.cour_id<>'00000' AND a.is_deleted=0  
--- AND a.cour_id = '29093'
-
-GROUP BY 
-a.cn_number,
-a.Station_id,
-a.cour_id,
-RateID
-
-ORDER BY RateID) AS xb ) AS xbb;";
+                //	    WHEN sub.RateID IN (92) THEN 0.2
+                //            WHEN sub.RateID IN (93) THEN 0.35
+                //            WHEN sub.RateID IN (94) THEN 0.35
+                //            WHEN sub.RateID IN (95) THEN 0.5
 
 
-            List<Rbi_Incentive_Detail> objRbiIncetive = (List<Rbi_Incentive_Detail>)(await _con.QueryAsync<Rbi_Incentive_Detail>(query, new { @fromDate = fromdate.ToString("yyyy-MM-dd"), @toDate = todate.ToString("yyyy-MM-dd"), @cityID = stationsIDS /*, @clnts = clients */}, commandTimeout: int.MaxValue));
-            
-             await SaveRBICommission(objRbiIncetive);
-            return true;
+                //            WHEN sub.RateID IN ( 90, 91 ) AND sub.CodeType IN (4, 9) AND sub.RBIClinetID IS NOT NULL THEN sub.Total_Weight * 0.2
+                //            WHEN sub.RateID IN (90, 91) THEN sub.Total_Weight * 0.2
+                //            ELSE 0 
+                //        END) AS OldIncentive,
+                //        (CASE 
+                //            WHEN sub.CodeType IN (3, 10, 11) THEN 0
+                //            WHEN sub.RateID IN (90, 91) AND sub.CodeType IN (4, 9) THEN 0
+                //            WHEN sub.RateID = 90 AND sub.RBIExclude = 0 AND (sub.RBIClinetID IS NULL) THEN sub.Total_Amount * 1.75 / 100
+                //            WHEN sub.RateID = 91 AND sub.RBIExclude = 0 AND (sub.RBIClinetID IS NULL) THEN sub.Total_Amount * 2 / 100
+                //            WHEN sub.CodeType IN (4) AND sub.RBIClinetID IS NULL THEN 0
+                //            WHEN sub.RateID = 84 AND sub.RBIExclude = 0 THEN sub.Total_Amount * 5.5 / 100
+                //            WHEN sub.RateID = 85 AND sub.RBIExclude = 0 THEN sub.Total_Amount * 10 / 100
+                //            WHEN sub.RateID = 86 AND sub.RBIExclude = 0 THEN sub.Total_Amount * 1.75 / 100
+                //            WHEN sub.RateID = 87 AND sub.RBIExclude = 0 THEN sub.Total_Amount * 2.5 / 100
+                //            WHEN sub.RateID = 88 AND sub.RBIExclude = 0 THEN sub.Total_Amount * 1.5 / 100
+                //            WHEN sub.RateID = 89 AND sub.RBIExclude = 0 THEN sub.Total_Amount * 2 / 100
+
+                //            ELSE 0 
+                //        END) AS NewIncentive
+                //    FROM (
+                //        SELECT 
+                //            a.Station_id, 
+                //            a.cour_id, 
+                //            a.cour_name, 
+                //            IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') AS ShipmentType, 
+                //            IF(a.weight / 1000 <= 2, 'UpTo2Kg', 'Above2Kg') AS WeightSlab, 
+                //            a.cn_number, 
+                //            a.shipment_type_id,
+                //            CASE 
+                //		WHEN a.shipment_type_id = 1 THEN 'Overnight'
+                //		WHEN a.shipment_type_id = 2 THEN 'Detain'
+                //		WHEN a.shipment_type_id = 3 THEN 'Overland'
+                //		WHEN a.shipment_type_id = 8 THEN 'LOGISTIC OVERLAND'
+                //		WHEN a.shipment_type_id = 9 THEN 'GR'
+                //		WHEN a.shipment_type_id = 10 THEN 'Flyer'
+                //		ELSE 'Unknown'
+                //	    END AS ShipmentCategory,
+                //            a.client_id,
+                //            c.clnt_name AS ClientName, 
+                //            a.amount AS Total_Amount, 
+                //            a.weight / 1000 AS Total_Weight, 
+                //            c.acnt_open_date AS ClientAcntOpen,
+                //            IF(c.acnt_open_date <= '2023-07-01 00:00:00', 'Existing', 'New Acquisition') AS ClientStatus, 
+                //            hr_c.code,
+                //            hr_rc.codetype AS CodeType,
+                //            r.Client_ID AS RBIClinetID,
+                //            hr_rc.EMP_NO AS Emp_No,
+                //            hr_rc.rbiexclude AS RBIExclude,
+                //            (CASE 
+                //                WHEN (a.shipment_type_id IN (3, 8) AND c.ACNT_OPEN_DATE <= '2023-07-01 00:00:00') THEN 90
+                //                WHEN (a.shipment_type_id IN (3, 8) AND c.ACNT_OPEN_DATE > '2023-07-01 00:00:00') THEN 91 
+
+                //  WHEN a.shipment_type_id IN (1, 9, 10) 
+                //         AND CodeType NOT IN (9) 
+                //         AND (a.weight / 1000) <= 2 
+                //         AND c.ACNT_OPEN_DATE <= '2023-07-01 00:00:00' THEN
+                //        CASE
+                //            WHEN EXISTS (
+                //                SELECT 1
+                //                FROM lcs_billing_download.rbi_clients rbi 
+                //                WHERE rbi.Client_ID = a.client_id AND rbi.Station_Id = a.Station_ID
+                //                  AND a.Station_Id = a.dest_City_id
+                //            ) THEN 92
+                //            WHEN EXISTS (
+                //                SELECT 1
+                //                FROM lcs_billing_download.rbi_clients rbi 
+                //                WHERE rbi.Client_ID = a.client_id AND rbi.Station_Id = a.Station_ID
+                //                  AND a.Station_Id <> a.dest_City_id
+                //            ) THEN 94
+                //            ELSE 84
+                //        END
+
+                //  WHEN (a.shipment_type_id IN (1, 9, 10) 
+                //      AND CodeType NOT IN (9) 
+                //      AND (a.weight / 1000) <= 2 
+                //      AND c.ACNT_OPEN_DATE > '2023-07-01 00:00:00') 
+                //THEN
+                //    CASE
+                //        WHEN EXISTS (
+                //            SELECT 1
+                //            FROM lcs_billing_download.rbi_clients rbi 
+                //            WHERE rbi.Client_ID = a.client_id AND rbi.Station_Id = a.Station_ID
+                //              AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Local')
+                //        ) THEN 93
+                //        WHEN EXISTS (
+                //            SELECT 1
+                //            FROM lcs_billing_download.rbi_clients rbi 
+                //            WHERE rbi.Client_ID = a.client_id AND rbi.Station_Id = a.Station_ID
+                //              AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Domestic')
+                //        ) THEN 95
+                //        ELSE 85
+                //    END
+
+                //  WHEN (a.shipment_type_id IN (1, 9, 10) 
+                //      AND CodeType NOT IN (9) 
+                //      AND (a.weight / 1000) > 2 
+                //      AND c.ACNT_OPEN_DATE <= '2023-07-01 00:00:00') 
+                //THEN
+                //    CASE
+                //        WHEN EXISTS (
+                //            SELECT 1
+                //            FROM lcs_billing_download.rbi_clients rbi 
+                //            WHERE rbi.Client_ID = a.client_id AND rbi.Station_Id = a.Station_ID
+                //              AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Local')
+                //        ) THEN 92
+                //        WHEN EXISTS (
+                //            SELECT 1
+                //            FROM lcs_billing_download.rbi_clients rbi 
+                //            WHERE rbi.Client_ID = a.client_id AND rbi.Station_Id = a.Station_ID
+                //              AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Domestic')
+                //        ) THEN 94
+                //        ELSE 86
+                //    END
+
+
+                //    WHEN (a.shipment_type_id IN (1, 9, 10) 
+                //      AND CodeType NOT IN (9) 
+                //      AND (a.weight / 1000) > 2 
+                //      AND c.ACNT_OPEN_DATE > '2023-07-01 00:00:00') 
+                //THEN
+                //    CASE
+                //        WHEN EXISTS (
+                //            SELECT 1
+                //            FROM lcs_billing_download.rbi_clients rbi 
+                //            WHERE rbi.Client_ID = a.client_id AND rbi.Station_Id = a.Station_ID
+                //              AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Local')
+                //        ) THEN 93
+                //        WHEN EXISTS (
+                //            SELECT 1
+                //            FROM lcs_billing_download.rbi_clients rbi 
+                //            WHERE rbi.Client_ID = a.client_id AND rbi.Station_Id = a.Station_ID
+                //              AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Domestic')
+                //        ) THEN 95
+                //        ELSE 87
+                //    END
+
+
+                //   WHEN (a.shipment_type_id = 2 
+                //      AND CodeType NOT IN (9) 
+                //      AND c.ACNT_OPEN_DATE <= '2023-07-01 00:00:00') 
+                //THEN
+                //    CASE
+                //        WHEN EXISTS (
+                //            SELECT 1
+                //            FROM lcs_billing_download.rbi_clients rbi 
+                //            WHERE rbi.Client_ID = a.client_id AND rbi.Station_Id = a.Station_ID
+                //              AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Local')
+                //        ) THEN 92
+                //        WHEN EXISTS (
+                //            SELECT 1
+                //            FROM lcs_billing_download.rbi_clients rbi 
+                //            WHERE rbi.Client_ID = a.client_id AND rbi.Station_Id = a.Station_ID
+                //              AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Domestic')
+                //        ) THEN 94
+                //        ELSE 88
+                //    END
+
+
+                //    WHEN (a.shipment_type_id = 2 
+                //      AND CodeType NOT IN (9) 
+                //      AND c.ACNT_OPEN_DATE > '2023-07-01 00:00:00') 
+                //THEN
+                //    CASE
+                //        WHEN EXISTS (
+                //            SELECT 1
+                //            FROM lcs_billing_download.rbi_clients rbi 
+                //            WHERE rbi.Client_ID = a.client_id AND rbi.Station_Id = a.Station_ID
+                //              AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Local')
+                //        ) THEN 93
+                //        WHEN EXISTS (
+                //            SELECT 1
+                //            FROM lcs_billing_download.rbi_clients rbi 
+                //            WHERE rbi.Client_ID = a.client_id AND rbi.Station_Id = a.Station_ID
+                //              AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Domestic')
+                //        ) THEN 95
+                //        ELSE 89
+                //    END
+
+
+                //                WHEN (a.shipment_type_id IN (1, 9, 10) 
+                //                AND CodeType IN (4, 9) 
+                //                AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Local') 
+                //                AND (a.weight / 1000) <= 2 
+                //                AND c.ACNT_OPEN_DATE <= '2023-07-01 00:00:00') THEN 92
+
+                //                 WHEN (a.shipment_type_id IN (1, 9, 10) 
+                //                 AND CodeType IN (4, 9) 
+                //                 AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Domestic') 
+                //                 AND (a.weight / 1000) <= 2 
+                //                 AND c.ACNT_OPEN_DATE <= '2023-07-01 00:00:00') THEN 94
+
+                //                WHEN (a.shipment_type_id IN (1, 9, 10) 
+                //                AND CodeType IN (4, 9) 
+                //                AND(IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'local')
+                //                AND (a.weight / 1000) <= 2 
+                //                AND c.ACNT_OPEN_DATE > '2023-07-01 00:00:00') THEN 93
+
+                //                WHEN (a.shipment_type_id IN (1, 9, 10) 
+                //                AND CodeType IN (4, 9) 
+                //                AND(IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Domestic')  
+                //                AND (a.weight / 1000) <= 2 
+                //                AND c.ACNT_OPEN_DATE > '2023-07-01 00:00:00') THEN 95
+
+                //                WHEN (a.shipment_type_id IN (1, 9, 10) 
+                //                AND CodeType IN (4, 9)
+                //                AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'local')  
+                //                AND(a.weight / 1000) > 2 
+                //                AND c.ACNT_OPEN_DATE <= '2023-07-01 00:00:00') THEN 92
+
+
+                //                WHEN (a.shipment_type_id IN (1, 9, 10) 
+                //                AND CodeType IN (4, 9) 
+                //                AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Domestic')  
+                //                AND (a.weight / 1000) > 2 
+                //                AND c.ACNT_OPEN_DATE <= '2023-07-01 00:00:00') THEN 94
+
+
+                //                WHEN (a.shipment_type_id IN (1, 9, 10) 
+                //                AND CodeType IN (4, 9) 
+                //                AND(IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'local')  
+                //                AND(a.weight / 1000) > 2 
+                //                AND c.ACNT_OPEN_DATE > '2023-07-01 00:00:00') THEN 93
+
+                //                WHEN (a.shipment_type_id IN (1, 9, 10) 
+                //                AND CodeType IN (4, 9) 
+                //                AND(IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Domestic')  
+                //                AND (a.weight / 1000) > 2 
+                //                AND c.ACNT_OPEN_DATE > '2023-07-01 00:00:00') THEN 95
+
+
+                //                WHEN (a.shipment_type_id = 2 
+                //                AND CodeType IN (4, 9) 
+                //                AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'local')  
+                //                AND c.ACNT_OPEN_DATE <= '2023-07-01 00:00:00') THEN 92
+
+                //                WHEN (a.shipment_type_id = 2 
+                //                AND CodeType IN (4, 9) 
+                //                AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Domestic')  
+                //                AND c.ACNT_OPEN_DATE <= '2023-07-01 00:00:00') THEN 94
+
+                //                WHEN (a.shipment_type_id = 2 
+                //                AND CodeType IN (4, 9) 
+                //                AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'local')  
+                //                AND c.ACNT_OPEN_DATE > '2023-07-01 00:00:00') THEN 93
+
+                //                WHEN (a.shipment_type_id = 2 
+                //                AND CodeType IN (4, 9) 
+                //                AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Domestic')  
+                //                AND c.ACNT_OPEN_DATE > '2023-07-01 00:00:00') THEN 95
+
+                //                ELSE 0 
+                //            END) AS RateID,
+                //            (CASE 
+                //                WHEN (a.shipment_type_id IN (3, 8)) THEN 1
+                //                WHEN a.Station_Id = a.dest_City_id
+                //		    AND (r.Client_ID IS NULL) 
+                //		    AND a.shipment_type_id IN (1, 2, 9, 10)  THEN 7
+
+                //		WHEN a.Station_Id <> a.dest_City_id
+                //		    AND (r.Client_ID IS NULL) 
+                //		    AND a.shipment_type_id IN (1, 2, 9, 10)  THEN 6
+                //                ELSE 0 
+                //            END) AS OldRateID
+                //        FROM 
+                //            lcs_billing_download.billing_details a  
+                //        INNER JOIN 
+                //            lcs_billing_download.client c ON c.clnt_id = a.client_id AND a.Station_id = c.city_id
+                //        INNER JOIN 
+                //            lcs_hr.hr_city hr_c ON a.Station_Id = hr_c.Station_Id
+                //        LEFT JOIN 
+                //            lcs_hr.hr_employeeroutecode hr_rc ON a.cour_id = hr_rc.routecode AND hr_c.code = hr_rc.citycode
+                //        LEFT JOIN 
+                //            lcs_billing_download.rbi_clients r ON r.Client_ID = a.client_id AND r.Station_Id = a.Station_ID
+
+                //       WHERE a.shipment_type_id IN (1, 9, 10, 2, 3, 8) 
+                //		AND hr_rc.todate IS NULL
+                //		AND a.Billing_Type = 'CREDIT' 
+                //		AND a.billing_date BETWEEN @toDate AND @fromDate 
+                //		AND a.Station_id IN @cityID
+                //		AND a.amount != 0 
+                //		AND a.cour_id <> '00000' 
+                //		AND a.is_deleted = 0  
+                //    ) sub
+                //)
+                //SELECT *,
+                //       IF(OldIncentive > NewIncentive, OldIncentive, NewIncentive) AS FinalIncentive
+                //FROM incentives;
+                //";
+
+
+                string query = @"WITH incentives AS (
+                    SELECT 
+                        sub.Station_id, 
+                        sub.cour_id, 
+                        sub.cour_name, 
+                        sub.ShipmentType, 
+                        sub.WeightSlab, 
+                        sub.cn_number, 
+                        sub.shipment_type_id,
+                        sub.ShipmentCategory, 
+                        sub.client_id, 
+                        sub.ClientName,
+                        sub.Total_Amount, 
+                        sub.Total_Weight, 
+                        sub.RateID,
+                        sub.OldRateID,
+                        sub.ClientAcntOpen,
+                        sub.ClientStatus,  
+                        sub.code,
+                        sub.CodeType,
+                        sub.RBIClinetID,
+                        sub.Emp_No,
+                        sub.RBIExclude,
+                        (CASE 
+                            WHEN sub.CodeType IN (3, 10, 11) THEN 0
+                            WHEN sub.CodeType = 9 AND sub.RateID IN (84, 85, 86, 87, 88, 89) THEN 0
+                            WHEN sub.ShipmentType = 'Local'  AND (sub.RBIClinetID IS NULL) AND 
+                                  sub.RateID IN (84, 85, 86, 87, 88, 89) THEN 
+                                COALESCE((SELECT Local_Rate FROM lcs_billing_download.rbi_clients rbi 
+                                          WHERE rbi.Client_ID = sub.client_id AND rbi.Station_Id = sub.Station_ID), 1)
+                            WHEN  sub.ShipmentType = 'Domestic' AND  (sub.RBIClinetID IS NULL) AND
+                                  sub.RateID IN (84, 85, 86, 87, 88, 89) THEN 
+                                COALESCE((SELECT Domestic_Rate FROM lcs_billing_download.rbi_clients rbi 
+                                          WHERE rbi.Client_ID = sub.client_id AND rbi.Station_Id = sub.Station_ID), 2)
+
+                	    WHEN sub.RateID IN (92) THEN 0.2
+                            WHEN sub.RateID IN (93) THEN 0.35
+                            WHEN sub.RateID IN (94) THEN 0.35
+                            WHEN sub.RateID IN (95) THEN 0.5
+
+
+                            WHEN sub.RateID IN ( 90, 91 ) AND sub.CodeType IN (4, 9) AND sub.RBIClinetID IS NOT NULL THEN sub.Total_Weight * 0.2
+                            WHEN sub.RateID IN (90, 91) THEN sub.Total_Weight * 0.2
+                            ELSE 0 
+                        END) AS OldIncentive,
+                        (CASE 
+                            WHEN sub.CodeType IN (3, 10, 11) THEN 0
+                            WHEN sub.RateID IN (90, 91) AND sub.CodeType IN (4, 9) THEN 0
+                            WHEN sub.RateID = 90 AND sub.RBIExclude = 0 AND (sub.RBIClinetID IS NULL) THEN sub.Total_Amount * 1.75 / 100
+                            WHEN sub.RateID = 91 AND sub.RBIExclude = 0 AND (sub.RBIClinetID IS NULL) THEN sub.Total_Amount * 2 / 100
+                            WHEN sub.CodeType IN (4) AND sub.RBIClinetID IS NULL THEN 0
+                            WHEN sub.RateID = 84 AND sub.RBIExclude = 0 THEN sub.Total_Amount * 5.5 / 100
+                            WHEN sub.RateID = 85 AND sub.RBIExclude = 0 THEN sub.Total_Amount * 10 / 100
+                            WHEN sub.RateID = 86 AND sub.RBIExclude = 0 THEN sub.Total_Amount * 1.75 / 100
+                            WHEN sub.RateID = 87 AND sub.RBIExclude = 0 THEN sub.Total_Amount * 2.5 / 100
+                            WHEN sub.RateID = 88 AND sub.RBIExclude = 0 THEN sub.Total_Amount * 1.5 / 100
+                            WHEN sub.RateID = 89 AND sub.RBIExclude = 0 THEN sub.Total_Amount * 2 / 100
+
+                            ELSE 0 
+                        END) AS NewIncentive
+                    FROM (
+                        SELECT 
+                            a.Station_id, 
+                            a.cour_id, 
+                            a.cour_name, 
+                            IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') AS ShipmentType, 
+                            IF(a.weight / 1000 <= 2, 'UpTo2Kg', 'Above2Kg') AS WeightSlab, 
+                            a.cn_number, 
+                            a.shipment_type_id,
+                            CASE 
+                		WHEN a.shipment_type_id = 1 THEN 'Overnight'
+                		WHEN a.shipment_type_id = 2 THEN 'Detain'
+                		WHEN a.shipment_type_id = 3 THEN 'Overland'
+                		WHEN a.shipment_type_id = 8 THEN 'LOGISTIC OVERLAND'
+                		WHEN a.shipment_type_id = 9 THEN 'GR'
+                		WHEN a.shipment_type_id = 10 THEN 'Flyer'
+                		ELSE 'Unknown'
+                	    END AS ShipmentCategory,
+                            a.client_id,
+                            c.clnt_name AS ClientName, 
+                            a.amount AS Total_Amount, 
+                            a.weight / 1000 AS Total_Weight, 
+                            c.acnt_open_date AS ClientAcntOpen,
+                            IF(c.acnt_open_date <= '2023-07-01 00:00:00', 'Existing', 'New Acquisition') AS ClientStatus, 
+                            hr_c.code,
+                            hr_rc.codetype AS CodeType,
+                            r.Client_ID AS RBIClinetID,
+                            hr_rc.EMP_NO AS Emp_No,
+                            hr_rc.rbiexclude AS RBIExclude,
+                            (CASE 
+                                WHEN (a.shipment_type_id IN (3, 8) AND c.ACNT_OPEN_DATE <= '2023-07-01 00:00:00') THEN 90
+                                WHEN (a.shipment_type_id IN (3, 8) AND c.ACNT_OPEN_DATE > '2023-07-01 00:00:00') THEN 91 
+
+                  WHEN a.shipment_type_id IN (1, 9, 10) 
+                         AND CodeType NOT IN (9) 
+                         AND (a.weight / 1000) <= 2 
+                         AND c.ACNT_OPEN_DATE <= '2023-07-01 00:00:00' THEN
+                        CASE
+                            WHEN EXISTS (
+                                SELECT 1
+                                FROM lcs_billing_download.rbi_clients rbi 
+                                WHERE rbi.Client_ID = a.client_id AND rbi.Station_Id = a.Station_ID
+                                  AND a.Station_Id = a.dest_City_id
+                            ) THEN 92
+                            WHEN EXISTS (
+                                SELECT 1
+                                FROM lcs_billing_download.rbi_clients rbi 
+                                WHERE rbi.Client_ID = a.client_id AND rbi.Station_Id = a.Station_ID
+                                  AND a.Station_Id <> a.dest_City_id
+                            ) THEN 94
+                            ELSE 84
+                        END
+
+                  WHEN (a.shipment_type_id IN (1, 9, 10) 
+                      AND CodeType NOT IN (9) 
+                      AND (a.weight / 1000) <= 2 
+                      AND c.ACNT_OPEN_DATE > '2023-07-01 00:00:00') 
+                THEN
+                    CASE
+                        WHEN EXISTS (
+                            SELECT 1
+                            FROM lcs_billing_download.rbi_clients rbi 
+                            WHERE rbi.Client_ID = a.client_id AND rbi.Station_Id = a.Station_ID
+                              AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Local')
+                        ) THEN 93
+                        WHEN EXISTS (
+                            SELECT 1
+                            FROM lcs_billing_download.rbi_clients rbi 
+                            WHERE rbi.Client_ID = a.client_id AND rbi.Station_Id = a.Station_ID
+                              AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Domestic')
+                        ) THEN 95
+                        ELSE 85
+                    END
+
+                  WHEN (a.shipment_type_id IN (1, 9, 10) 
+                      AND CodeType NOT IN (9) 
+                      AND (a.weight / 1000) > 2 
+                      AND c.ACNT_OPEN_DATE <= '2023-07-01 00:00:00') 
+                THEN
+                    CASE
+                        WHEN EXISTS (
+                            SELECT 1
+                            FROM lcs_billing_download.rbi_clients rbi 
+                            WHERE rbi.Client_ID = a.client_id AND rbi.Station_Id = a.Station_ID
+                              AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Local')
+                        ) THEN 92
+                        WHEN EXISTS (
+                            SELECT 1
+                            FROM lcs_billing_download.rbi_clients rbi 
+                            WHERE rbi.Client_ID = a.client_id AND rbi.Station_Id = a.Station_ID
+                              AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Domestic')
+                        ) THEN 94
+                        ELSE 86
+                    END
+
+
+                    WHEN (a.shipment_type_id IN (1, 9, 10) 
+                      AND CodeType NOT IN (9) 
+                      AND (a.weight / 1000) > 2 
+                      AND c.ACNT_OPEN_DATE > '2023-07-01 00:00:00') 
+                THEN
+                    CASE
+                        WHEN EXISTS (
+                            SELECT 1
+                            FROM lcs_billing_download.rbi_clients rbi 
+                            WHERE rbi.Client_ID = a.client_id AND rbi.Station_Id = a.Station_ID
+                              AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Local')
+                        ) THEN 93
+                        WHEN EXISTS (
+                            SELECT 1
+                            FROM lcs_billing_download.rbi_clients rbi 
+                            WHERE rbi.Client_ID = a.client_id AND rbi.Station_Id = a.Station_ID
+                              AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Domestic')
+                        ) THEN 95
+                        ELSE 87
+                    END
+
+
+                   WHEN (a.shipment_type_id = 2 
+                      AND CodeType NOT IN (9) 
+                      AND c.ACNT_OPEN_DATE <= '2023-07-01 00:00:00') 
+                THEN
+                    CASE
+                        WHEN EXISTS (
+                            SELECT 1
+                            FROM lcs_billing_download.rbi_clients rbi 
+                            WHERE rbi.Client_ID = a.client_id AND rbi.Station_Id = a.Station_ID
+                              AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Local')
+                        ) THEN 92
+                        WHEN EXISTS (
+                            SELECT 1
+                            FROM lcs_billing_download.rbi_clients rbi 
+                            WHERE rbi.Client_ID = a.client_id AND rbi.Station_Id = a.Station_ID
+                              AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Domestic')
+                        ) THEN 94
+                        ELSE 88
+                    END
+
+
+                    WHEN (a.shipment_type_id = 2 
+                      AND CodeType NOT IN (9) 
+                      AND c.ACNT_OPEN_DATE > '2023-07-01 00:00:00') 
+                THEN
+                    CASE
+                        WHEN EXISTS (
+                            SELECT 1
+                            FROM lcs_billing_download.rbi_clients rbi 
+                            WHERE rbi.Client_ID = a.client_id AND rbi.Station_Id = a.Station_ID
+                              AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Local')
+                        ) THEN 93
+                        WHEN EXISTS (
+                            SELECT 1
+                            FROM lcs_billing_download.rbi_clients rbi 
+                            WHERE rbi.Client_ID = a.client_id AND rbi.Station_Id = a.Station_ID
+                              AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Domestic')
+                        ) THEN 95
+                        ELSE 89
+                    END
+
+
+                                WHEN (a.shipment_type_id IN (1, 9, 10) 
+                                AND CodeType IN (4, 9) 
+                                AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Local') 
+                                AND (a.weight / 1000) <= 2 
+                                AND c.ACNT_OPEN_DATE <= '2023-07-01 00:00:00') THEN 92
+
+                                 WHEN (a.shipment_type_id IN (1, 9, 10) 
+                                 AND CodeType IN (4, 9) 
+                                 AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Domestic') 
+                                 AND (a.weight / 1000) <= 2 
+                                 AND c.ACNT_OPEN_DATE <= '2023-07-01 00:00:00') THEN 94
+
+                                WHEN (a.shipment_type_id IN (1, 9, 10) 
+                                AND CodeType IN (4, 9) 
+                                AND(IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'local')
+                                AND (a.weight / 1000) <= 2 
+                                AND c.ACNT_OPEN_DATE > '2023-07-01 00:00:00') THEN 93
+
+                                WHEN (a.shipment_type_id IN (1, 9, 10) 
+                                AND CodeType IN (4, 9) 
+                                AND(IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Domestic')  
+                                AND (a.weight / 1000) <= 2 
+                                AND c.ACNT_OPEN_DATE > '2023-07-01 00:00:00') THEN 95
+
+                                WHEN (a.shipment_type_id IN (1, 9, 10) 
+                                AND CodeType IN (4, 9)
+                                AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'local')  
+                                AND(a.weight / 1000) > 2 
+                                AND c.ACNT_OPEN_DATE <= '2023-07-01 00:00:00') THEN 92
+
+
+                                WHEN (a.shipment_type_id IN (1, 9, 10) 
+                                AND CodeType IN (4, 9) 
+                                AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Domestic')  
+                                AND (a.weight / 1000) > 2 
+                                AND c.ACNT_OPEN_DATE <= '2023-07-01 00:00:00') THEN 94
+
+
+                                WHEN (a.shipment_type_id IN (1, 9, 10) 
+                                AND CodeType IN (4, 9) 
+                                AND(IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'local')  
+                                AND(a.weight / 1000) > 2 
+                                AND c.ACNT_OPEN_DATE > '2023-07-01 00:00:00') THEN 93
+
+                                WHEN (a.shipment_type_id IN (1, 9, 10) 
+                                AND CodeType IN (4, 9) 
+                                AND(IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Domestic')  
+                                AND (a.weight / 1000) > 2 
+                                AND c.ACNT_OPEN_DATE > '2023-07-01 00:00:00') THEN 95
+
+
+                                WHEN (a.shipment_type_id = 2 
+                                AND CodeType IN (4, 9) 
+                                AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'local')  
+                                AND c.ACNT_OPEN_DATE <= '2023-07-01 00:00:00') THEN 92
+
+                                WHEN (a.shipment_type_id = 2 
+                                AND CodeType IN (4, 9) 
+                                AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Domestic')  
+                                AND c.ACNT_OPEN_DATE <= '2023-07-01 00:00:00') THEN 94
+
+                                WHEN (a.shipment_type_id = 2 
+                                AND CodeType IN (4, 9) 
+                                AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'local')  
+                                AND c.ACNT_OPEN_DATE > '2023-07-01 00:00:00') THEN 93
+
+                                WHEN (a.shipment_type_id = 2 
+                                AND CodeType IN (4, 9) 
+                                AND (IF(a.Station_Id = a.dest_City_id, 'Local', 'Domestic') = 'Domestic')  
+                                AND c.ACNT_OPEN_DATE > '2023-07-01 00:00:00') THEN 95
+
+                                ELSE 0 
+                            END) AS RateID,
+                            (CASE 
+                                WHEN (a.shipment_type_id IN (3, 8)) THEN 1
+                                WHEN a.Station_Id = a.dest_City_id
+                		    AND (r.Client_ID IS NULL) 
+                		    AND a.shipment_type_id IN (1, 2, 9, 10)  THEN 7
+
+                		WHEN a.Station_Id <> a.dest_City_id
+                		    AND (r.Client_ID IS NULL) 
+                		    AND a.shipment_type_id IN (1, 2, 9, 10)  THEN 6
+                                ELSE 0 
+                            END) AS OldRateID
+                        FROM 
+                            lcs_billing_download.billing_details a  
+                        INNER JOIN 
+                            lcs_billing_download.client c ON c.clnt_id = a.client_id AND a.Station_id = c.city_id
+                        INNER JOIN 
+                            lcs_hr.hr_city hr_c ON a.Station_Id = hr_c.Station_Id
+                        LEFT JOIN 
+                            lcs_hr.hr_employeeroutecode hr_rc ON a.cour_id = hr_rc.routecode AND hr_c.code = hr_rc.citycode
+                        LEFT JOIN 
+                            lcs_billing_download.rbi_clients r ON r.Client_ID = a.client_id AND r.Station_Id = a.Station_ID
+
+                       WHERE a.shipment_type_id IN (1, 9, 10, 2, 3, 8) 
+                		AND hr_rc.todate IS NULL
+                		AND a.Billing_Type = 'CREDIT' 
+                		AND a.billing_date BETWEEN @toDate AND @fromDate 
+                		AND a.Station_id IN @cityID
+                		AND a.amount != 0 
+                		AND a.cour_id <> '00000' 
+                		AND a.is_deleted = 0  
+                    ) sub
+                ),
+ranked AS (
+    SELECT *,
+           ROW_NUMBER() OVER (
+               PARTITION BY cn_number
+               ORDER BY IF(OldIncentive > NewIncentive, OldIncentive, NewIncentive) DESC
+           ) AS rn
+    FROM incentives
+)
+SELECT *,
+       IF(OldIncentive > NewIncentive, OldIncentive, NewIncentive) AS FinalIncentive
+FROM ranked
+WHERE rn = 1;";
+
+
+                // Execute the query and fetch results
+                List<Rbi_Incentive_Detail> objRbiIncetive = (List<Rbi_Incentive_Detail>)(await _con.QueryAsync<Rbi_Incentive_Detail>(query, new
+                {
+                    @fromDate = fromdate.ToString("yyyy-MM-dd"),
+                    @toDate = todate.ToString("yyyy-MM-dd"),
+                    @cityID = stationsIDS
+                }, commandTimeout: 12000));
+
+                // Save the results (assuming you have a method SaveRBICommission for this)
+                await SaveRBICommission(objRbiIncetive);
+                return true;
+            }
         }
-
         catch (Exception ex)
         {
             throw ex;
         }
     }
+
+    //private async Task<DataTable> GetEmployeeDataAsync(string connectionString)
+    //{
+    //    using (var conn = new MySqlConnection(connectionString))
+    //    {
+    //        await conn.OpenAsync();
+
+    //        var queryForEmployee = "SELECT emp_no, appoint_date FROM lcs_hr.hr_employeepersonaldetail";
+    //        var employeeDetails = (await conn.QueryAsync<EmployeeDetailsList>(queryForEmployee)).ToList();
+
+    //        // Create a DataTable for passing as a parameter
+    //        var employeeTable = new DataTable();
+    //        employeeTable.Columns.Add("emp_no", typeof(int));
+    //        employeeTable.Columns.Add("appoint_date", typeof(DateTime));
+
+    //        foreach (var employee in employeeDetails)
+    //        {
+    //            employeeTable.Rows.Add(employee.emp_no, employee.appoint_date);
+    //        }
+
+    //        return employeeTable;
+    //    }
+    //}
 
     protected void btnreset_Click(object sender, EventArgs e)
     {
@@ -866,7 +1752,7 @@ ORDER BY RateID) AS xb ) AS xbb;";
                 @createdBy = StateHelper.userid,
                 @createdDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
 
-            }), transaction: trans);
+            }), transaction: trans, commandTimeout: int.MaxValue);
 
             trans.Commit();
             await con.CloseAsync();
@@ -882,69 +1768,403 @@ ORDER BY RateID) AS xb ) AS xbb;";
 
         //return  true;
     }
+
+    //public async Task<bool> SaveRBICommission(List<Rbi_Incentive_Detail> objRBIComm)
+    //{
+    //    var con = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["connectionstring"].ConnectionString);
+    //    await con.OpenAsync();
+
+    //    var Deltrans = await con.BeginTransactionAsync();
+    //    await con.ExecuteAsync(" DELETE FROM `hr_RBI_Incentive_Detail` WHERE `year` = " + _year + " AND `month` =" + _month + " AND  `Station_id` IN (" + string.Join(",", stationsIDS) + ");", commandTimeout: int.MaxValue, transaction: Deltrans);
+    //    Deltrans.Commit();
+    //    MySqlTransaction Inserttrans = null;
+    //    await con.CloseAsync();
+
+    //    try
+    //    {
+    //        List<Rbi_Incentive_Detail_Chuncked> chunkedData = new List<Rbi_Incentive_Detail_Chuncked>();
+    //        int counter = 0;
+    //        Inserttrans = null;
+    //        //await con.OpenAsync();
+    //        await con.OpenAsync();
+    //        Inserttrans = await con.BeginTransactionAsync();
+    //        string query = string.Empty;
+    //        foreach (var dt in objRBIComm)
+    //        {
+    //            chunkedData.Add(new Rbi_Incentive_Detail_Chuncked
+    //            {
+    //                Station_Id = dt.Station_Id,
+    //                Cour_Id = dt.Cour_Id,
+    //                cour_name = dt.cour_name,
+    //                ShipmentType = dt.ShipmentType,
+    //                WeightSlab = dt.WeightSlab,
+    //                cn_number = dt.cn_number,
+    //                shipment_type_id = dt.shipment_type_id,
+    //                client_id = dt.client_id,
+    //                Total_Amount = dt.Total_Amount,
+    //                Total_Weight = dt.Total_Weight,
+    //                RateID = dt.RateID,
+    //                OldIncentive = dt.OldIncentive,
+    //                NewIncentive = dt.NewIncentive,
+    //                FinalIncentive = dt.FinalIncentive,
+    //                CreatedBy = StateHelper.userid,
+    //                CreatedDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+    //                Year = _year,
+    //                Month = _month
+    //            });
+
+    //            counter++;
+    //            if (counter == 10000)
+    //            {
+    //                query = string.Format(@"
+    //                INSERT INTO `lcs_hr`.`hr_RBI_Incentive_Detail` VALUES( @stationId,@courierId,@courierName,@ShipmentType,@WeightSlab, @CnNumber,@ShimentTypeID,@Client_ID,@TotalAmt, @TotalWeight, @RateID, @OldIncentive,@NewIncentive ,@FinalIncentive,@createBy,@CreateDate,@year,@month)"
+    //                );
+    //                await con.ExecuteAsync(query, chunkedData.Select(x => new
+    //                {
+    //                    @stationId = x.Station_Id,
+    //                    @courierId = x.Cour_Id,
+    //                    @courierName = x.cour_name,
+    //                    @ShipmentType = x.ShipmentType,
+    //                    @WeightSlab = x.WeightSlab,
+    //                    @CnNumber = x.cn_number,
+    //                    @ShimentTypeID = x.shipment_type_id,
+    //                    @Client_ID = x.client_id,
+    //                    @TotalAmt = x.Total_Amount,
+    //                    @TotalWeight = x.Total_Weight,
+    //                    @RateID = x.RateID,
+    //                    @OldIncentive = x.OldIncentive,
+    //                    @NewIncentive = x.NewIncentive,
+    //                    @FinalIncentive = x.FinalIncentive,
+    //                    @createBy = StateHelper.userid,
+    //                    @CreateDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+    //                    @year = _year,
+    //                    @month = _month
+    //                }), transaction: Inserttrans, commandTimeout: int.MaxValue);
+    //                counter = 0;
+    //                chunkedData.Clear();
+    //                Inserttrans.Commit();
+    //            }
+    //            //}),commandTimeout: int.MaxValue, transaction: Inserttrans);
+    //        }
+
+
+
+    //        await con.CloseAsync();
+    //        return true;
+
+    //    }
+    //    catch (Exception ex)
+    //    {
+    //        await con.OpenAsync();
+    //        Inserttrans.Rollback();
+    //        con.CloseAsync().Wait();
+    //        throw ex;
+    //    }
+
+    //    //return  true;
+    //}
+
+
+
     public async Task<bool> SaveRBICommission(List<Rbi_Incentive_Detail> objRBIComm)
     {
-        var con = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["connectionstring"].ConnectionString);
-        await con.OpenAsync();
-
-       var Deltrans = await con.BeginTransactionAsync();
-       await con.ExecuteAsync(" DELETE FROM `hr_RBI_Incentive_Detail` WHERE `year` = " + _year + " AND `month` =" + _month + " AND  `Station_id` IN (" + string.Join(",", stationsIDS) + ");", commandTimeout: int.MaxValue, transaction: Deltrans);
-       Deltrans.Commit();
-        MySqlTransaction Inserttrans = null;
+        var conStr = System.Configuration.ConfigurationManager.ConnectionStrings["connectionstring"].ConnectionString;
+        var batchSize = 1000; // Define batch size
+        var maxParallelTasks = 5; // Max number of parallel tasks to run simultaneously
 
         try
         {
-          
-            
-           
-                Inserttrans = null;
-                Inserttrans = await con.BeginTransactionAsync();
-                string query = string.Empty;
- 
-                query = string.Format(@"
-  INSERT INTO `lcs_hr`.`hr_RBI_Incentive_Detail` VALUES( @stationId,@courierId,@courierName,@ShipmentType,@WeightSlab, @CnNumber,@ShimentTypeID,@Client_ID,@TotalAmt, @TotalWeight, @RateID, @OldIncentive,@NewIncentive ,@FinalIncentive,@createBy,@CreateDate,@year,@month)"
-);
-                await con.ExecuteAsync(query, objRBIComm.Select(x => new
+            using (var con = new MySqlConnection(conStr))
+            {
+                await con.OpenAsync();
+
+                // Delete existing data in a single transaction
+                using (var Deltrans = await con.BeginTransactionAsync())
                 {
-                    @stationId = x.Station_Id,
-                    @courierId = x.Cour_Id,
-                    @courierName = x.cour_name,
-                    @ShipmentType = x.ShipmentType,
-                    @WeightSlab = x.WeightSlab,
-                    @CnNumber = x.cn_number,
-                    @ShimentTypeID = x.shipment_type_id,
-                    @Client_ID = x.client_id,
-                    @TotalAmt = x.Total_Amount,
-                    @TotalWeight = x.Total_Weight,
-                    @RateID = x.RateID,
-                    @OldIncentive = x.OldIncentive,
-                    @NewIncentive = x.NewIncentive,
-                    @FinalIncentive = x.FinalIncentive,
-                    @createBy = StateHelper.userid,
-                    @CreateDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
-                    @year = _year,
-                    @month = _month
-                }),commandTimeout:int.MaxValue, transaction: Inserttrans);
+                    await con.ExecuteAsync(
+                        "DELETE FROM lcs_hr.hr_RBI_Incentive_Detail WHERE year = @Year AND month = @Month AND Station_id IN @StationIDs;",
+                        new { Year = _year, Month = _month, StationIDs = stationsIDS },
+                        transaction: Deltrans, commandTimeout: int.MaxValue);
+                    Deltrans.Commit();
+                }
 
-                Inserttrans.Commit();
-          
+                // Split data into batches
+                var batches = objRBIComm.Select((item, index) => new { item, index })
+                                        .GroupBy(x => x.index / batchSize)
+                                        .Select(g => g.Select(x => x.item).ToList())
+                                        .ToList();
 
-           
+                // Process batches in parallel
+                var tasks = new List<Task>();
 
-            await con.CloseAsync();
+                foreach (var batch in batches)
+                {
+                    // Limit the degree of parallelism to avoid overwhelming the server
+                    if (tasks.Count >= maxParallelTasks)
+                    {
+                        await Task.WhenAny(tasks);
+                        tasks = tasks.Where(t => !t.IsCompleted).ToList();
+                    }
+
+                    tasks.Add(InsertBatchAsync(batch, conStr));
+                }
+
+                await Task.WhenAll(tasks); // Wait for all tasks to complete
+            }
+
             return true;
-
         }
         catch (Exception ex)
         {
-            Inserttrans.Rollback();
-            con.CloseAsync().Wait();
-            throw ex;
+            Console.WriteLine($"Error: {ex.Message}");
+            throw;
         }
-
-        //return  true;
     }
 
+    private async Task InsertBatchAsync(List<Rbi_Incentive_Detail> batch, string connectionString)
+    {
+        DateTime parsedDate;
+        using (var con = new MySqlConnection(connectionString))
+        {
+            await con.OpenAsync();
+            using (var transaction = await con.BeginTransactionAsync())
+            {
+
+                try
+                {
+                    string query = @"
+                INSERT INTO lcs_hr.hr_RBI_Incentive_Detail
+                (Station_Id, Cour_Id, cour_name, ShimpmentType, WeightSlab, cn_number, ShipmentTypeID, client_id, 
+                ClientName, ClientStatus, RBIExclude, ShipmentCategory, Total_Amount, Total_Weight, RateID, OldRateID,
+                ClientAcntOpen, CodeType, RbiClinetID, Emp_No, OldIncentive, NewIncentive, FinalIncentive, Create_By, Created_Date, Year, Month)
+                VALUES
+                (@stationId, @courierId, @courierName, @ShimpmentType, @WeightSlab, @CnNumber, @ShipmentTypeID, @Client_ID,
+                @ClientName, @ClientStatus, @RBIExclude, @ShipmentCategory,@TotalAmt, @TotalWeight, @RateID, @OldRateID,
+                @ClientAcntOpen, @CodeType, @RbiClinetID, @Emp_No, @OldIncentive, @NewIncentive, @FinalIncentive, 
+                @CreateBy, @CreateDate, @year, @month);";
+
+                    var chunkedData = batch.Select(x => new
+                    {
+                        stationId = x.Station_Id,
+                        courierId = x.Cour_Id,
+                        courierName = x.cour_name,
+                        ShimpmentType = x.ShipmentType,
+                        WeightSlab = x.WeightSlab,
+                        CnNumber = x.cn_number,
+                        ShipmentTypeID = x.shipment_type_id,
+                        Client_ID = x.client_id,
+                        ClientName = x.ClientName,
+                        ClientStatus = x.ClientStatus,
+                        RBIExclude = x.RBIExclude,
+                        ShipmentCategory = x.ShipmentCategory,
+                        TotalAmt = x.Total_Amount,
+                        TotalWeight = x.Total_Weight,
+                        RateID = x.RateID,
+                        OldRateID = x.OldRateID,
+                        ClientAcntOpen = DateTime.TryParse(x.ClientAcntOpen, out parsedDate)
+                            ? parsedDate.ToString("yyyy-MM-dd HH:mm:ss")
+                            : x.ClientAcntOpen,
+                        CodeType = x.CodeType,
+                        RbiClinetID = x.RBIClinetID,
+                        Emp_No = x.Emp_No,
+                        OldIncentive = x.OldIncentive,
+                        NewIncentive = x.NewIncentive,
+                        FinalIncentive = x.FinalIncentive,
+                        CreateBy = StateHelper.userid,
+                        CreateDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                        year = _year,
+                        month = _month
+                    });
+
+                    await con.ExecuteAsync(query, chunkedData, transaction: transaction, commandTimeout: int.MaxValue);
+
+                    transaction.Commit();
+                }
+                catch
+                {
+                    transaction.Rollback();
+                    throw;
+                }
+            }
+        }
+    }
+
+
+    //public async Task<bool> SaveRBICommission(List<Rbi_Incentive_Detail> objRBIComm)
+    //{
+    //    var con = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["connectionstring"].ConnectionString);
+
+    //    // Only Open When Karachi Data is too long 
+    //    //var con = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["MIS"].ConnectionString);
+
+    //    await con.OpenAsync();
+
+
+
+    //    var Deltrans = await con.BeginTransactionAsync();
+    //    await con.ExecuteAsync(" DELETE FROM lcs_hr.hr_RBI_Incentive_Detail WHERE year = " + _year + " AND month =" + _month + " AND  Station_id IN (" + string.Join(",", stationsIDS) + ");", commandTimeout: int.MaxValue, transaction: Deltrans);
+    //    Deltrans.Commit();
+
+    //    // Insertion part
+    //    MySqlTransaction Inserttrans = null;
+    //    await con.CloseAsync();
+
+    //    try
+    //    {
+    //        List<Rbi_Incentive_Detail_Chuncked> chunkedData = new List<Rbi_Incentive_Detail_Chuncked>();
+    //        int counter = 0;
+    //        DateTime parsedDate;
+    //        await con.OpenAsync();
+    //        Inserttrans = await con.BeginTransactionAsync();
+
+    //        foreach (var dt in objRBIComm)
+    //        {
+    //            chunkedData.Add(new Rbi_Incentive_Detail_Chuncked
+    //            {
+    //                Station_Id = dt.Station_Id,
+    //                Cour_Id = dt.Cour_Id,
+    //                cour_name = dt.cour_name,
+    //                ShipmentType = dt.ShipmentType,
+    //                WeightSlab = dt.WeightSlab,
+    //                cn_number = dt.cn_number,
+    //                shipment_type_id = dt.shipment_type_id,
+    //                client_id = dt.client_id,
+    //                ClientName = dt.ClientName,
+    //                ClientStatus = dt.ClientStatus,
+    //                RBIExclude = dt.RBIExclude,
+    //                ShipmentCategory = dt.ShipmentCategory,
+    //                Total_Amount = dt.Total_Amount,
+    //                Total_Weight = dt.Total_Weight,
+    //                RateID = dt.RateID,
+    //                OldRateID = dt.OldRateID,
+    //                ClientAcntOpen = DateTime.TryParse(dt.ClientAcntOpen, out parsedDate)
+    //                    ? parsedDate.ToString("yyyy-MM-dd HH:mm:ss")
+    //                    : dt.ClientAcntOpen,
+    //                CodeType = dt.CodeType,
+    //                RBIClinetID = dt.RBIClinetID,
+    //                Emp_No = dt.Emp_No,
+    //                OldIncentive = dt.OldIncentive,
+    //                NewIncentive = dt.NewIncentive,
+    //                FinalIncentive = dt.FinalIncentive,
+    //                CreatedBy = StateHelper.userid,
+    //                CreatedDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+    //                Year = _year,
+    //                Month = _month
+    //            });
+
+    //            counter++;
+    //            if (counter == 1000)
+    //            {
+    //                string query = @"
+    //                INSERT INTO lcs_hr.hr_RBI_Incentive_Detail
+    //                (Station_Id, Cour_Id, cour_name, ShimpmentType, WeightSlab, cn_number, ShipmentTypeID, client_id,
+    //                ClientName, ClientStatus, RBIExclude, ShipmentCategory,Total_Amount, Total_Weight, RateID, OldRateID,
+    //                ClientAcntOpen, CodeType, RbiClinetID, Emp_No, OldIncentive, NewIncentive, FinalIncentive, Create_By, Created_Date, Year, Month)
+    //                VALUES
+    //                (@stationId, @courierId, @courierName, @ShimpmentType, @WeightSlab, @CnNumber, @ShipmentTypeID,@Client_ID, 
+    //                @ClientName, @ClientStatus, @RBIExclude, @ShipmentCategory, @TotalAmt, @TotalWeight, @RateID, @OldRateID,
+    //                @ClientAcntOpen, @CodeType, @RbiClinetID, @Emp_No, @OldIncentive, @NewIncentive, @FinalIncentive,
+    //                @CreateBy, @CreatedDate, @year, @month);";
+
+    //                await con.ExecuteAsync(query, chunkedData.Select(x => new
+    //                {
+    //                    stationId = x.Station_Id,
+    //                    courierId = x.Cour_Id,
+    //                    courierName = x.cour_name,
+    //                    ShimpmentType = x.ShipmentType,
+    //                    WeightSlab = x.WeightSlab,
+    //                    CnNumber = x.cn_number,
+    //                    ShipmentTypeID = x.shipment_type_id,
+    //                    Client_ID = x.client_id,
+    //                    ClientName = x.ClientName,
+    //                    ClientStatus = x.ClientStatus,
+    //                    RBIExclude = x.RBIExclude,
+    //                    ShipmentCategory = x.ShipmentCategory,
+    //                    TotalAmt = x.Total_Amount,
+    //                    TotalWeight = x.Total_Weight,
+    //                    RateID = x.RateID,
+    //                    OldRateID = x.OldRateID,
+    //                    ClientAcntOpen = x.ClientAcntOpen,
+    //                    CodeType = x.CodeType,
+    //                    RbiClinetID = x.RBIClinetID,
+    //                    Emp_No = x.Emp_No,
+    //                    OldIncentive = x.OldIncentive,
+    //                    NewIncentive = x.NewIncentive,
+    //                    FinalIncentive = x.FinalIncentive,
+    //                    CreateBy = StateHelper.userid,
+    //                    CreatedDate = x.CreatedDate,
+    //                    year = x.Year,
+    //                    month = x.Month
+    //                }), transaction: Inserttrans, commandTimeout: int.MaxValue);
+
+    //                counter = 0;
+    //                chunkedData.Clear();
+    //                Inserttrans.Commit();
+    //                Inserttrans = await con.BeginTransactionAsync();
+    //            }
+    //        }
+
+    //        // Insert remaining data
+    //        if (counter > 0)
+    //        {
+    //            string query = @"
+    //            INSERT INTO lcs_hr.hr_RBI_Incentive_Detail
+    //            (Station_Id, Cour_Id, cour_name, ShimpmentType, WeightSlab, cn_number, ShipmentTypeID, client_id, 
+    //            ClientName, ClientStatus, RBIExclude, ShipmentCategory,Total_Amount, Total_Weight, RateID, OldRateID,
+    //            ClientAcntOpen, CodeType, RbiClinetID, Emp_No, OldIncentive, NewIncentive, FinalIncentive, Create_By, Created_Date, Year, Month)
+    //            VALUES
+    //            (@stationId, @courierId, @courierName, @ShimpmentType, @WeightSlab, @CnNumber, @ShipmentTypeID, @Client_ID,
+    //            @ClientName, @ClientStatus, @RBIExclude, @ShipmentCategory,@TotalAmt, @TotalWeight, @RateID, @OldRateID,
+    //            @ClientAcntOpen, @CodeType, @RbiClinetID, @Emp_No, @OldIncentive, @NewIncentive, @FinalIncentive, 
+    //            @CreateBy, @CreateDate, @year, @month);";
+
+    //            await con.ExecuteAsync(query, chunkedData.Select(x => new
+    //            {
+    //                stationId = x.Station_Id,
+    //                courierId = x.Cour_Id,
+    //                courierName = x.cour_name,
+    //                ShimpmentType = x.ShipmentType,
+    //                WeightSlab = x.WeightSlab,
+    //                CnNumber = x.cn_number,
+    //                ShipmentTypeID = x.shipment_type_id,
+    //                Client_ID = x.client_id,
+    //                ClientName = x.ClientName,
+    //                ClientStatus = x.ClientStatus,
+    //                RBIExclude = x.RBIExclude,
+    //                ShipmentCategory = x.ShipmentCategory,
+    //                TotalAmt = x.Total_Amount,
+    //                TotalWeight = x.Total_Weight,
+    //                RateID = x.RateID,
+    //                OldRateID = x.OldRateID,
+    //                ClientAcntOpen = x.ClientAcntOpen,
+    //                CodeType = x.CodeType,
+    //                RbiClinetID = x.RBIClinetID,
+    //                Emp_No = x.Emp_No,
+    //                OldIncentive = x.OldIncentive,
+    //                NewIncentive = x.NewIncentive,
+    //                FinalIncentive = x.FinalIncentive,
+    //                CreateBy = StateHelper.userid,
+    //                CreateDate = x.CreatedDate,
+    //                year = x.Year,
+    //                month = x.Month
+    //            }), transaction: Inserttrans, commandTimeout: int.MaxValue);
+
+    //            Inserttrans.Commit();
+    //        }
+
+    //        return true;
+    //    }
+    //    catch (Exception ex)
+    //    {
+    //        Console.WriteLine("153 Records");
+    //        Inserttrans?.Rollback();
+    //        throw;
+    //    }
+    //    finally
+    //    {
+    //        await con.CloseAsync();
+    //    }
+    //}
     private async Task<bool> CalculateCommissionOPS_Staff()
     {
         /*Calculate And Save Commission 2,3,4 RateID*/
@@ -1192,8 +2412,8 @@ ORDER BY RateID) AS xb ) AS xbb;";
                 int rateID = item.RateID;
                 string courierID = item.CourierID;
                 var totalShipments = item.No_Of_Shipment;
-              var rate = rateID == 6 ? Convert.ToDecimal(0.5) : rateID == 7 ? Convert.ToDecimal(0.25) : rateID==8? 50:0;
-              // var rate = rateID == 6 ? 0 : rateID == 7 ? 0 : rateID==8? 50:0;
+                var rate = rateID == 6 ? Convert.ToDecimal(0.5) : rateID == 7 ? Convert.ToDecimal(0.25) : rateID == 8 ? 50 : 0;
+                // var rate = rateID == 6 ? 0 : rateID == 7 ? 0 : rateID==8? 50:0;
                 var finalAmt = totalShipments * rate;
                 objPerKG.GlLocationId = glLocID;
                 objPerKG.RateID = rateID;
@@ -1292,8 +2512,10 @@ ORDER BY RateID;", new { @year = _year, @month = _month, @cityId = dropDownCity.
     {
 
         var con = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["connectionstring"].ConnectionString);
+        //var con = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["MIS"].ConnectionString);
+
         await con.OpenAsync();
-       
+
 
         var query = @"SELECT 
 e.`LocationId` AS `GlLocationId`,
@@ -1304,21 +2526,22 @@ SUM(a.OldIncentive)
 ELSE
  SUM(a.FinalIncentive) 
 END AS oleCommission
-FROM hr_rbi_incentive_detail a
+FROM lcs_hr.hr_rbi_incentive_detail a
 INNER JOIN lcs_hr.hr_city b ON a.Station_id=b.station_id
 INNER JOIN lcs_hr.hr_employeeroutecode c ON c.`citycode`=b.`Code` AND a.`Cour_Id`=c.`RouteCode` AND c.`ToDate` IS NULL
 INNER JOIN lcs_hr.`hr_employeepersonaldetail` d ON c.`Emp_No`=d.`EMP_NO`
 INNER JOIN lcs_hr.`hr_employeelocationdetails` e ON d.`EMP_NO`=e.`Emp_No` AND e.`ToDate` IS NULL
 INNER JOIN lcs_setup.`locations` f ON e.`LocationId`=f.`LocationID`
-                        WHERE a.`Month`= @month AND a.`Year`= @year AND ifnull(c.CodeType,0) Not IN (3,9) AND b.`Code`= @cityId AND a.`RateID` IN(75,76,77,78)
+                        WHERE a.`Month`= @month AND a.`Year`= @year 
+                        AND ifnull(c.CodeType,0) Not IN (3,10,11) AND b.`Code`= @cityId AND a.`RateID` IN(84,85,86,87,88,89,90,91,92,93,94,95)
                         GROUP BY a.Station_id,a.Cour_Id,a.`RateID`;";
-       var objRbiIncetive = await con.QueryAsync<OLECommissionPerKG>(query, new { @year =_year, @month =_month, @cityID = dropDownCity.SelectedValue.ToString() }, commandTimeout: int.MaxValue);
+        var objRbiIncetive = await con.QueryAsync<OLECommissionPerKG>(query, new { @year = _year, @month = _month, @cityID = dropDownCity.SelectedValue.ToString() }, commandTimeout: int.MaxValue);
 
 
         await con.CloseAsync();
         if (objRbiIncetive.ToList().Count > 0)
         {
-            bool result = await SaveOLECommissionAfterProcess(objRbiIncetive.ToList(), "75,76,77,78", true);
+            bool result = await SaveOLECommissionAfterProcess(objRbiIncetive.ToList(), "84,85,86,87,88,89,90,91,92,93,94,95", true);
             return result;
         }
         else
@@ -1332,28 +2555,30 @@ INNER JOIN lcs_setup.`locations` f ON e.`LocationId`=f.`LocationID`
 
 
     }
+
     public async Task<bool> SaveOLECommissionAfterProcess(List<OLECommissionPerKG> objOleComm, string rateID, bool delete)
     {
         var con = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["connectionstring"].ConnectionString);
+        //var con = new MySqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["MIS"].ConnectionString);
+
         await con.OpenAsync();
         var trans = await con.BeginTransactionAsync();
-        //string query = @"delete from hr_cash_consignments where Station_id=@citycode";
-        //DAL.ExecuteNonQuery(con, CommandType.Text, query, new MySqlParameter("@month", _month), new MySqlParameter("@year", _year), new MySqlParameter("@citycode", stationid.Trim()));
 
+        if (delete)
+        {
+            // await con.ExecuteAsync("DELETE FROM `hr_olecommissionprocess` WHERE `Year` = " + _year + " AND `Month` =" + _month + " AND GlLocationId IN (" + locationID + ")  AND FIND_IN_SET( `RateId`,'" + rateID + "');", transaction: trans);
+            await con.ExecuteAsync("DELETE FROM `lcs_hr`.`hr_olecommissionprocess` WHERE `Year` = " + _year + " AND `Month` =" + _month + " AND GlLocationId IN (" + locationID + ")  AND FIND_IN_SET( `RateId`,'" + rateID + "');",
+                commandTimeout: int.MaxValue, transaction: trans);
+        }
 
         try
         {
 
-            if (delete)
-            {
-                await con.ExecuteAsync("DELETE FROM `hr_olecommissionprocess` WHERE `Year` = " + _year + " AND `Month` =" + _month + " AND GlLocationId IN (" + locationID + ")  AND FIND_IN_SET( `RateId`,'" + rateID + "');", transaction: trans);
-            }
-
             string query = string.Empty;
 
             query = string.Format(@"
-  INSERT INTO `lcs_hr`.`hr_olecommissionprocess` VALUES(@year, @month, @glLOCID,@courierId,@ratedID,@TotalAmt, @createdBy ,@createdDate)"
-);
+              INSERT INTO `lcs_hr`.`hr_olecommissionprocess` VALUES(@year, @month, @glLOCID,@courierId,@ratedID,@TotalAmt, @createdBy ,@createdDate)"
+            );
             await con.ExecuteAsync(query, objOleComm.Select(x => new
             {
                 @year = _year,
@@ -1386,11 +2611,19 @@ INNER JOIN lcs_setup.`locations` f ON e.`LocationId`=f.`LocationID`
         //return  true;
     }
 
+
+
     protected void ddlZone_SelectedIndexChanged(object sender, EventArgs e)
     {
         getCity();
     }
 }
+
+//public class EmployeeDetailsList
+//    {
+//    public int emp_no { get; set; }
+//    public DateTime appoint_date { get; set; }
+//}
 public class OLECommissionList
 {
     public string Station_id { get; set; }
@@ -1449,5 +2682,59 @@ public class Rbi_Incentive_Detail
     public decimal OldIncentive { get; set; }
     public decimal NewIncentive { get; set; }
     public decimal FinalIncentive { get; set; }
+    public string CreatedBy { get; set; }
+    public string CreatedDate { get; set; }
+    public int Year { get; set; }
+    public int Month { get; set; }
+
+    // Add By Hammad For RBI
+    public string ClientAcntOpen { get; set; }
+    public int CodeType { get; set; }
+    public int? RBIClinetID { get; set; }
+    public string Emp_No { get; set; }
+    public string ClientName { get; set; }
+    public string ClientStatus { get; set; }
+    public string RBIExclude { get; set; }
+    public string ShipmentCategory { get; set; }
+
+    public int? OldRateID { get; set; }
 
 }
+
+public class Rbi_Incentive_Detail_Chuncked
+{
+    public string Station_Id { get; set; }
+    public string Cour_Id { get; set; }
+    public string cour_name { get; set; }
+    public string ShipmentType { get; set; }
+    public string WeightSlab { get; set; }
+    public string cn_number { get; set; }
+    public int shipment_type_id { get; set; }
+    public string client_id { get; set; }
+    public decimal Total_Amount { get; set; }
+    public decimal Total_Weight { get; set; }
+    public int RateID { get; set; }
+    public decimal OldIncentive { get; set; }
+    public decimal NewIncentive { get; set; }
+    public decimal FinalIncentive { get; set; }
+    public string CreatedBy { get; set; }
+    public string CreatedDate { get; set; }
+    public int Year { get; set; }
+    public int Month { get; set; }
+
+    public string ClientAcntOpen { get; set; }
+    public int CodeType { get; set; }
+    public int? RBIClinetID { get; set; }
+    public string Emp_No { get; set; }
+
+    public string ClientName { get; set; }
+    public string ClientStatus { get; set; }
+    public string RBIExclude { get; set; }
+    public string ShipmentCategory { get; set; }
+    public int? OldRateID { get; set; }
+
+
+
+}
+
+

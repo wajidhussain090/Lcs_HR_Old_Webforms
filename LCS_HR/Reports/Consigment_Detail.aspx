@@ -65,8 +65,8 @@
 
                                                 <td colspan="2">
 
-                                                    <asp:DropDownList ID="ddlYear" Width="180px" runat="server" CssClass="ddl"  AutoPostBack="true">
-                                                    </asp:DropDownList>
+                                                   <asp:DropDownList ID="ddlYear" runat="server" CssClass="ddl req" OnSelectedIndexChanged="ddlYear_SelectedIndexChanged" AutoPostBack="true">
+                                                     </asp:DropDownList>
                                                 </td>
                                             </tr>
                                             <tr>

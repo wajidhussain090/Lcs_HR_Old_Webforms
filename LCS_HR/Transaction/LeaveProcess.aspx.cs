@@ -112,6 +112,8 @@ public partial class Transaction_LeaveProcess : System.Web.UI.Page
                     INNER JOIN hr_city c ON c.`Code`=l.`City`
                     WHERE  LEMonth =@month  AND LEYear =@Lyear";
 
+
+
         if (emp.Checked)
         { query += " AND l.`Emp_No`='" + txtEmployeeCode.Text.Trim() + "' "; }
         else
@@ -151,10 +153,10 @@ public partial class Transaction_LeaveProcess : System.Web.UI.Page
         using (var con = DAL.GetConnection())
         {
             int NoOfRowsInserted = DAL.ExecuteNonQuery(con, CommandType.Text, query, paramaters.ToArray());
-            if (NoOfRowsInserted <= 0)
-            {
-                throw new ArgumentException("Error while deleting data from the database.");
-            }
+            //if (NoOfRowsInserted <= 0)
+            //{
+            //    throw new ArgumentException("Error while deleting data from the database.");
+            //}
         }
     }
     private DataTable ProcessLeave(DataTable dt)
@@ -172,10 +174,21 @@ public partial class Transaction_LeaveProcess : System.Web.UI.Page
                 for (int i = 0; i < dt.Rows.Count; i++)
                 {
                     DataTable salary = new DataTable();
-                    salary = DAL.ExecuteDataTable(con, CommandType.Text, "SELECT FixGrossSalary('" + dt.Rows[i]["EMP_NO"] + "') AS 'gross Salary' ");
+                    // salary = DAL.ExecuteDataTable(con, CommandType.Text, "SELECT FixGrossSalary('" + dt.Rows[i]["EMP_NO"] + "') AS 'gross Salary' ");
+                    salary = DAL.ExecuteDataTable(con, CommandType.Text,
+    "SELECT CASE " +
+    "WHEN '" + dt.Rows[i]["EMP_NO"] + "' IN ('00000000038860', '00000000042558') THEN " +
+    "(SELECT TotalFixedGross FROM hr_employeepersonaldetail WHERE emp_no = '" + dt.Rows[i]["EMP_NO"] + "') " +
+    "ELSE FixGrossSalary('" + dt.Rows[i]["EMP_NO"] + "') " +
+    "END AS `gross Salary`");
+
+
                     EmpSalary = float.Parse(salary.Rows[0][0].ToString());
                     salary = new DataTable();
-                    salary = DAL.ExecuteDataTable(con, CommandType.Text, " SELECT `GetCurrentSalary`('" + dt.Rows[i]["EMP_NO"] + "','" + DateTime.Now.ToString("yyyy-MM-dd") + "') ;");
+                    //salary = DAL.ExecuteDataTable(con, CommandType.Text, " SELECT `GetCurrentSalary`('" + dt.Rows[i]["EMP_NO"] + "','" + DateTime.Now.ToString("yyyy-MM-dd") + "') ;");
+                    salary = DAL.ExecuteDataTable(con, CommandType.Text,
+    "SELECT newbasicsalary as BasicSalary FROM hr_employeepersonaldetail WHERE emp_no = '" + dt.Rows[i]["EMP_NO"] + "' AND left_date IS NULL;");
+
                     currentSalary = float.Parse(salary.Rows[0][0].ToString());
                     query = @"SELECT
                         ab.EMP_NO
@@ -278,7 +291,7 @@ public partial class Transaction_LeaveProcess : System.Web.UI.Page
             using (var con = DAL.GetConnection())
             {
 
-                string sqlQuery = $@"SELECT 
+                string sqlQuery = $@"SELECT distinct
                                 rz.`FullName` AS  Zone ,
                                 c.`Code` AS city ,
                                 p.`EMP_NO`,
@@ -469,7 +482,7 @@ public partial class Transaction_LeaveProcess : System.Web.UI.Page
 
 
                 string query = string.Empty;
-                query = @"INSERT INTO `hr_leave_encashment` 
+                query = @"Replace INTO `hr_leave_encashment` 
                     (City,Emp_No,Appoint_Date,`Name`,FatherName,Designation,NIC_NO,Department,
                     `leaves`,BasicSalary,GrossSalary,Leave_Encashment,Total_Amount,`Mode`,CreatedOn,
                     Comments,LEMonth,LEYear)

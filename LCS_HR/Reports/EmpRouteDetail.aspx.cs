@@ -128,11 +128,6 @@ public partial class EmpRouteDetail: Page
 
 
     }
-
-
-
-
-
     private void GetData()
     {
         _fromDate.SelectedDate = StateHelper.workingdate;
@@ -421,8 +416,6 @@ FROM hr_employeeroutecode empRoute
 
         return routeEmps;
     }
-
-
     protected void txtEmployeeDescription_TextChanged(object sender, EventArgs e)
     {
         try

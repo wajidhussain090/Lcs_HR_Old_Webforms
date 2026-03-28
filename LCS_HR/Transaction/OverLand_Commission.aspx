@@ -1,23 +1,20 @@
-﻿<%@ Page Title="" Language="C#" MasterPageFile="~/MasterPage.master" AutoEventWireup="true" Async="true" CodeFile="OverLand_Commission.aspx.cs" EnableEventValidation="false"  Inherits="Transaction_OverLand_Commission" %>
+﻿<%@ Page Title="" Language="C#" MasterPageFile="~/MasterPage.master" AutoEventWireup="true" Async="true" CodeFile="OverLand_Commission.aspx.cs" EnableEventValidation="false" Inherits="Transaction_OverLand_Commission" %>
 
-<asp:Content ID="Content1" ContentPlaceHolderID="head" Runat="Server">
+<asp:Content ID="Content1" ContentPlaceHolderID="head" runat="Server">
     <script>
-        function confirmation()
-        {
+        function confirmation() {
             debugger;
-            if ($("#ContentPlaceHolder1_chkBillingStatus").prop("checked") == true && $("#ContentPlaceHolder1_chkAttendanceStatus").prop("checked") == true)
-            {
+            if ($("#ContentPlaceHolder1_chkBillingStatus").prop("checked") == true && $("#ContentPlaceHolder1_chkAttendanceStatus").prop("checked") == true) {
                 return true;
             }
-            else 
-            {
+            else {
                 alert("Acknowledgment Failed!");
                 return false;
             }
 
 
-    
-           
+
+
         }
     </script>
 </asp:Content>
@@ -25,7 +22,7 @@
 <asp:Content ID="content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="server">
 
     <asp:UpdatePanel ID="UpdatePanel1" runat="server">
-   
+
         <ContentTemplate>
             <div class="content_fullwidth">
                 <div id="pnlmessage" runat="server">
@@ -42,18 +39,18 @@
                                     </table>
                                     <table class="formTable" width="100%" border="0" cellpadding="0" cellspacing="5">
                                         <tbody>
-                                            
-                                             <tr>
-                                                 <td class="fCaption">
-                                                     <span id="lblYear" class="heading_black_thin">Year</span>
-                                                 </td>
 
-                                                 <td>
+                                            <tr>
+                                                <td class="fCaption">
+                                                    <span id="lblYear" class="heading_black_thin">Year</span>
+                                                </td>
 
-                                                     <asp:DropDownList ID="ddlYear" runat="server" CssClass="ddl" OnSelectedIndexChanged="ddlYear_SelectedIndexChanged" AutoPostBack="true">
-                                                     </asp:DropDownList>
-                                                 </td>
-                                             </tr>
+                                                <td>
+
+                                                    <asp:DropDownList ID="ddlYear" runat="server" CssClass="ddl" OnSelectedIndexChanged="ddlYear_SelectedIndexChanged" AutoPostBack="true">
+                                                    </asp:DropDownList>
+                                                </td>
+                                            </tr>
                                             <tr>
                                                 <td class="fCaption">
                                                     <span id="lblMonth" class="heading_black_thin">Month</span>
@@ -78,7 +75,7 @@
                                                 </td>
                                             </tr>
 
-                                              <tr>
+                                            <tr>
                                                 <td class="fCaption">
                                                     <span runat="server" class="heading_black_thin">Zone</span>
                                                 </td>
@@ -90,23 +87,23 @@
                                             </tr>
 
                                             <tr>
-                                            <td class="fCaption" width="100">
+                                                <td class="fCaption" width="100">
                                                     <span id="spanCity" class="heading_black_thin">City</span>
                                                 </td>
                                                 <td>
 
                                                     <asp:DropDownList ID="dropDownCity" runat="server" CssClass="ddl req" AutoPostBack="false">
-                                                        
                                                     </asp:DropDownList>
                                                     <asp:RequiredFieldValidator ErrorMessage="Required" ControlToValidate="dropDownCity" InitialValue="00" runat="server" SetFocusOnError="true" CssClass="rfv" ValidationGroup="vg" />
 
                                                 </td>
-                                                </tr>
+                                            </tr>
                                         </tbody>
                                     </table>
                                     <br />
-                                     <asp:CheckBox ID="chkBillingStatus" runat="server" Text="I have been Confirmed, Billing is UpToDate."  ToolTip="Acknowledment" /> <br />
-                                     <asp:CheckBox ID="chkAttendanceStatus" runat="server" Text="I have been Execute Employee Attendance Process."  ToolTip="Acknowledment" />
+                                    <asp:CheckBox ID="chkBillingStatus" runat="server" Text="I have been Confirmed, Billing is UpToDate." ToolTip="Acknowledment" />
+                                    <br />
+                                    <asp:CheckBox ID="chkAttendanceStatus" runat="server" Text="I have been Execute Employee Attendance Process." ToolTip="Acknowledment" />
                                 </fieldset>
                                 <div class="buttonWrapper">
                                     <asp:HiddenField ID="ModeUpdate" Value="0" runat="server" />
@@ -127,7 +124,7 @@
 
                     </asp:UpdateProgress>
         </ContentTemplate>
-  
+
     </asp:UpdatePanel>
 
 </asp:Content>

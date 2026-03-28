@@ -609,3 +609,16 @@ height: 0;
 .rimg {
 	width: 100%;
 }
+
+
+div#ExpireDate h6 {
+	float: right;
+	font-size: 15px;
+	color: #ff0000;
+	font-family: var(--Fontfamily);
+	font-weight: bold;
+}
+
+.header .topbar ul.languages li:first-child {
+	display: none;
+}

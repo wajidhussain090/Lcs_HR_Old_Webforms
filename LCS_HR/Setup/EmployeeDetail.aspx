@@ -211,6 +211,10 @@
             $("#ContentPlaceHolder1_MainTabContainer_tab1_AutoCompleteExtender2_completionListElem").css({ "visibility": "hidden", "display": "none" });
         });
 
+
+
+
+
     </script>
 
 
@@ -381,10 +385,6 @@
                                                                             <asp:DropDownList ID="tab1DropDownDivision" runat="server" CssClass="ddl req" Width="200px"></asp:DropDownList>
                                                                             <asp:RequiredFieldValidator ID="RequiredFieldValidator9" InitialValue="0" ErrorMessage="*" ControlToValidate="tab1DropDownDivision" runat="server" SetFocusOnError="True" CssClass="rfv" ValidationGroup="tab1" Display="Dynamic" />
                                                                         </td>
-
-
-
-
                                                                     </tr>
 
                                                                     <tr>
@@ -472,7 +472,7 @@
                                                                         </td>
 
                                                                         <td class="fCaption" width="130px">
-                                                                            <span id="spanEmployeeType" class="heading_black_thin">Employee Type</span>
+                                                                            <span id="spanEmployeeType" style="color:red" class="heading_black_thin">Employee Type</span>
                                                                         </td>
                                                                         <td>
                                                                             <asp:DropDownList runat="server" ID="tab1DropDownEmployeeType" AutoPostBack="True" OnSelectedIndexChanged="tab1DropDownEmployeeType_SelectedIndexChanged" CssClass="ddl req" Width="200px">
@@ -656,28 +656,31 @@
                                                                             <asp:TextBox ID="tab1TxtmarkOfId" Width="200px" runat="server" />
                                                                         </td>
                                                                         <td class="fCaption" width="130px">
-                                                                            <span id="spanEmployeePStatus" class="heading_black_thin">Is Permanent</span>
+                                                                            <span id="spanEmployeePStatus"style="color:red" class="heading_black_thin">Is Permanent</span>
                                                                         </td>
                                                                         <td>
                                                                             <asp:DropDownList runat="server" ID="ddlProbstatus" CssClass="ddl req" Width="200px">
-                                                                                <asp:ListItem Text="Please Select" Value="0" />
+                                                                                <asp:ListItem Text="Please Select" Value="0" Selected="True"  />
                                                                                 <asp:ListItem Text="Permanent" Value="Y" />
-                                                                                <asp:ListItem Text="On Probation" Value="N" Selected="True" />
+                                                                                <asp:ListItem Text="On Probation" Value="N" />
+                                                                                <asp:ListItem Text="Temporary" Value="T"/>
                                                                             </asp:DropDownList>
                                                                             <asp:RequiredFieldValidator ID="RequiredFieldValidator20" InitialValue="0" ErrorMessage="*" ControlToValidate="ddlProbstatus" runat="server" SetFocusOnError="True" CssClass="rfv" ValidationGroup="tab1" />
                                                                         </td>
 
                                                                     </tr>
                                                                     <tr>
-                                                                        <td class="fCaption" width="130px">
-                                                                            <span id="spanPayrollStartDate" class="heading_black_thin">Payroll Date</span>
-                                                                        </td>
-                                                                        <td>
-                                                                            <asp:TextBox ID="tab1TxtPayrollStartDate" runat="server" Width="200px" />
-                                                                            <cc1:CalendarExtender ID="tab1PayrollDate" runat="server" Format="dd/MM/yyyy" CssClass="Calendar"
-                                                                                TargetControlID="tab1TxtPayrollStartDate" Enabled="True">
-                                                                            </cc1:CalendarExtender>
-                                                                        </td>
+    <td class="fCaption" width="130px">
+        <span id="spanPayrollType" class="heading_black_thin">Payroll Type</span>
+    </td>
+    <td>
+        <asp:DropDownList ID="ddlPayrollType" runat="server" CssClass="ddl req">
+             <asp:ListItem Text="Normal" Value="b'00000000'" />
+            <asp:ListItem Text="Executive" Value="b'1'" />
+           <%-- <asp:ListItem Text="Normal" Value="b'00000000'" />--%>
+        </asp:DropDownList>
+        
+    </td>
 
                                                                         <td class="fCaption" width="130px">
                                                                             <span class="heading_black_thin">Line Manager</span>
@@ -750,7 +753,7 @@
 
                                                                             <telerik:RadAsyncUpload ID="tab1ImgUploadSignature" runat="server" AllowedFileExtensions="jpeg,jpg,png"
                                                                                 MaxFileInputsCount="1" MaxFileSize="<%$ AppSettings:GenDocSize %>" PostbackTriggers="tab1BtnSave,tab1BtnUpdate" TemporaryFileExpiration="00:04:00" ToolTip="File extension Supported are  (jpeg,jpg,png)" PersistConfiguration="True" UploadedFilesRendering="BelowFileInput"
-                                                                                OnClientValidationFailed="validationFailed" InputSize="30">
+                                                                                OnClientValidationFailed="validationFailed" InputSize="30" OnClientFileDropped="" OnClientFileSelected="" OnClientFilesSelected="">
                                                                                 <FileFilters>
                                                                                     <telerik:FileFilter Description="Images(jpeg;jpg;png)" Extensions="jpeg,jpg,png" />
                                                                                 </FileFilters>
@@ -792,7 +795,7 @@
                                                                         <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;</td>
                                                                         <td>
                                                                             <img runat="server" id="imgSignature" width="100" height="100" />
-                                                                            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</img></td>
+                                                                            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</img></td>
 
 
                                                                     </tr>
@@ -809,6 +812,38 @@
                                                                         </td>
                                                                     </tr>
 
+
+                                                              <tr>
+           <td class="fCaption">
+        <span class="heading_black_thin">Upload Bulk Employee Detail </span>
+    </td>
+    <td>
+        <asp:UpdatePanel ID="UpdatePanel3" runat="server">
+            <ContentTemplate>
+                <asp:Panel ID="pnlUploader" runat="server" Visible="true">
+                    <asp:FileUpload ID="bulkEmployeedetailFile" runat="server" />
+                    <%--<asp:Button ID="btnupdatesalarybreakups" runat="server" Text="Update Salary Breakups" OnClick="btnupdatesalarybreakups_Click" />--%>
+                </asp:Panel>
+            </ContentTemplate>
+            <Triggers>
+                <asp:PostBackTrigger ControlID="btnUpload" />
+            </Triggers>
+        </asp:UpdatePanel>
+        <asp:Label ID="Label1" runat="server" ForeColor="Green" Visible="false" />
+
+
+    </td>
+</tr>
+
+
+
+
+                                                                      <td colspan="2">
+            <asp:Label ID="lblMessage" runat="server" ForeColor="Green" />
+                                                                          </td>
+        </td>
+                                                 </tr>
+
                                                                 </tbody>
                                                             </table>
                                                             <div class="buttonWrapper">
@@ -819,6 +854,7 @@
                                                                 <asp:Button ID="tab1BtnReset" runat="server" Text="Reset" OnClick="tab1BtnReset_Click" />
                                                                 <asp:Button ID="tabBtnBAck" runat="server" Text="Back" OnClick="tabBtnBAck_Click" />
                                                                 <asp:Button ID="btnBulkUploadWalletNo" runat="server" Text="Bulk Insert WalletNo" OnClick="btnBulkUploadWalletNo_Click" />
+                                                                 <asp:Button ID="btnUpload" runat="server" Text="BulkInsertion"  OnClick="btnBulkUpload_Click" />
                                                             </div>
                                                         </fieldset>
                                                     </td>
@@ -1680,32 +1716,6 @@
 
         </Triggers>
     </asp:UpdatePanel>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 </asp:Content>

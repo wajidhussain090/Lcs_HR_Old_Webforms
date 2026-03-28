@@ -92,8 +92,6 @@ public partial class Transaction_ExcludeCodCN : System.Web.UI.Page
 
     }
 
-
-
     protected void message(string msg, bool error)
     {
         string color = "";
@@ -171,7 +169,7 @@ public partial class Transaction_ExcludeCodCN : System.Web.UI.Page
                         COD_CN_Exclude objModel = new COD_CN_Exclude();
                         var line = reader.ReadLine();
                         var values = line.Split(',');
-                        if (values.Length != 4)
+                        if (values.Length != 3)
                         {
                             isFormatCorrect = false;
                             break;
@@ -191,8 +189,8 @@ public partial class Transaction_ExcludeCodCN : System.Web.UI.Page
                             objModel.RowNumber = row;
                             objModel.CN_Number = (values[0] == string.Empty) ? string.Empty : values[0];
                             objModel.Courier_Id = (string.IsNullOrEmpty(values[1])) ? string.Empty : values[1].PadLeft(5, '0').ToString();
-                            objModel.CourierDate = (values[2] == string.Empty) ? string.Empty : Convert.ToDateTime(values[2]).ToString("yyyy-MM-dd");
-                            objModel.Arival_Dest = (string.IsNullOrEmpty(values[3])) ? string.Empty : values[3].PadLeft(5, '0').ToString();
+                           // objModel.CourierDate = (values[2] == string.Empty) ? string.Empty : Convert.ToDateTime(values[2]).ToString("yyyy-MM-dd");
+                            objModel.Arival_Dest = (string.IsNullOrEmpty(values[2])) ? string.Empty : values[2].PadLeft(5, '0').ToString();
 
                             COD_CN.Add(objModel);
                         }
@@ -224,12 +222,43 @@ public partial class Transaction_ExcludeCodCN : System.Web.UI.Page
                             //DataTable dt = DAL.ExecuteDataTable(con, CommandType.Text, $@"SELECT c.`CN` AS CN_Number, c.`CourierID` AS Courier_Id, c.`StationID` AS Arival_Dest, c.`Courier_Date` AS CourierDate
                             //                                             FROM cod_prepaid_commission c WHERE FIND_IN_SET(c.`CN`,'{string.Join(",", cns)}');");
 
-                            var DuplicateCNs = con.Query<COD_CN_Exclude>(@"SELECT c.`CN` AS CN_Number,c.`CourierID` AS Courier_Id , c.`StationID` AS Arival_Dest , c.`Courier_Date` AS CourierDate
-                                                                         FROM cod_prepaid_commission c WHERE c.`CN` IN @CNs;", new { @CNs = cns }, commandTimeout: int.MaxValue).ToList();
+                            // Step 1: Create a temporary table
+                            con.Execute(@"
+    CREATE TEMPORARY TABLE TempCNs (
+        CN VARCHAR(50)
+    );
+");
 
-                            if (DuplicateCNs.Count > 0)
+                            // Step 2: Insert the data into the temporary table
+                            foreach (var cn in cns)
                             {
-                                throw new ArgumentException("Uploading Faild. There are some CN which are already Exists");
+                                con.Execute("INSERT INTO TempCNs (CN) VALUES (@CN);", new { CN = cn });
+                            }
+
+                            // Step 3: Query using the temporary table
+                            var DuplicateCNs = con.Query<COD_CN_Exclude>(@"
+    SELECT 
+        c.`CN` AS CN_Number, 
+        c.`CourierID` AS Courier_Id, 
+        c.`StationID` AS Arival_Dest, 
+        c.`Courier_Date` AS CourierDate
+    FROM 
+        cod_prepaid_commission c
+    INNER JOIN 
+        TempCNs t ON c.`CN` = t.`CN`;",
+                                commandTimeout: int.MaxValue).ToList();
+
+                            // Step 4: Drop the temporary table (optional since it drops automatically at the end of the session)
+                            con.Execute("DROP TEMPORARY TABLE IF EXISTS TempCNs;");
+
+                            foreach (var dt in DuplicateCNs)
+                            {
+                                COD_CN.RemoveAll(x=>x.CN_Number == dt.CN_Number);
+                            }
+                            //if (DuplicateCNs.Count > 0)
+                            //{
+                                //COD_CN.RemoveAll(DuplicateCNs.Where(x=>x.CN_Number = cod);
+                               // throw new ArgumentException("Uploading Faild. There are some CN which are already Exists");
                                 //          string errorMessage = @"CN Uploading  failed.There are some duplicate CN. \n
                                 //Check exported excel file for errors.";
                                 //          ScriptManager.RegisterClientScriptBlock(this, this.GetType(), "script",
@@ -242,26 +271,35 @@ public partial class Transaction_ExcludeCodCN : System.Web.UI.Page
                                 //              false,
                                 //              "",
                                 //              "",
-                                //              false
+                                //(false
                                 //              );
                                 //          export.DataSource = dt;
                                 //          ExcelPackage excelPackage = export.GetExcelPackageFromDataTable(dt);
                                 //          ReformatExcelSheet(excelPackage);
                                 //          message(errorMessage, true);
                                 //          export.ExportToHttpResponse(excelPackage, Response, Context, "Duplicate_CN".GetCustomFileName());
-                            }
+                            //}
 
-                           
-                                string query = $@"INSERT INTO `cod_prepaid_commission` VALUES (@cn,@courierID,@StationID,@CourierDate,b'0',NOW(),NULL,@createBy); ";
-                                var rs = con.Execute(query, COD_CN.Select(x => new
+
+                            //string query = $@"INSERT INTO `cod_prepaid_commission` 
+                            //    SELECT @cn, @courierID, @StationID, @CourierDate, b'0', NOW(), NULL, @createBy
+                            //    FROM cod_prepaid_commission
+                            //    WHERE NOT EXISTS (SELECT 1 FROM `cod_prepaid_commission` WHERE CN = @cn);
+                            //     ";
+
+                            string query = $@"INSERT INTO `cod_prepaid_commission` SELECT @cn,@courierID,@StationID,NOW(),b'0',NOW(),NULL,@createBy
+                                WHERE NOT EXISTS (SELECT 1 FROM `cod_prepaid_commission` WHERE CN = @cn); ";
+                         //   string query = $@"INSERT IGNORE INTO  `cod_prepaid_commission` VALUES (@cn,@courierID,@StationID,@CourierDate,b'0',NOW(),NULL,@createBy); ";
+
+                            var rs = con.Execute(query, COD_CN.Select(x => new
                                 {
                                     @cn = x.CN_Number,
                                     @courierID = x.Courier_Id,
                                     @StationID = x.Arival_Dest,
-                                    @CourierDate = x.CourierDate,
+                                   // @CourierDate = x.CourierDate,
                                     @createBy = StateHelper.userid
 
-                                }), transaction: _transaction);
+                                }), transaction: _transaction, commandTimeout:int.MaxValue);
 
 
                                 if (rs <= 0)
@@ -352,7 +390,10 @@ public partial class Transaction_ExcludeCodCN : System.Web.UI.Page
     {
         Response.Redirect(Request.RawUrl, false);
         Context.ApplicationInstance.CompleteRequest();
+        
     }
+
+    
 }
 
 class COD_CN_Exclude

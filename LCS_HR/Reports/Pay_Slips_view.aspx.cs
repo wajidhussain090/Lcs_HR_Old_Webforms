@@ -10,6 +10,7 @@ using System.Text;
 using System.Xml.Serialization;
 using AjaxControlToolkit;
 using System.Web.Services;
+using System.Globalization;
 
 public partial class SalaryTracking2: Page
 {
@@ -154,24 +155,27 @@ public partial class SalaryTracking2: Page
     {
 
         StringBuilder sqlQuery = new StringBuilder();
-        sqlQuery.Append(@"SELECT    s.SalaryYEAR,
+        sqlQuery.Append(@"SELECT    
+  s.SalaryYEAR,
   s.SalaryMONTH,
   s.Emp_No,
-  GetEmpCode(s.emp_no) emp_code,
-  concat(CONCAT(CONVERT(s.SalaryYear,char),CONVERT(s.Salarymonth,char),right(s.Emp_No,5)),' | ',ifnull(p.Emp_WalletNumber,'N/A')) voucherno,
-  GetRouteCodeWithName(s.emp_no) NAME,
-p.APPOINT_DATE,
-ifnull(p.Emp_WalletNumber,'N/A') as WalletNumber,
-  GetRoutCode(s.emp_no) route,
+  GetEmpCode(s.emp_no) AS emp_code,
+  CONCAT(CONCAT(CONVERT(s.SalaryYear, CHAR), CONVERT(s.Salarymonth, CHAR), RIGHT(s.Emp_No, 5)), ' | ', IFNULL(p.Emp_WalletNumber, 'N/A')) AS voucherno,
+  GetRouteCodeWithName(s.emp_no) AS NAME,
+  p.APPOINT_DATE,
+  IFNULL(p.Emp_WalletNumber, 'N/A') AS WalletNumber,
+  GetRoutCode(s.emp_no) AS route,
   Dept,
-  CONCAT(d.FullName,' (',hc.FullName,')') fullname,
+  CONCAT(d.FullName, ' (', hc.FullName, ')') AS fullname,
   SalaryProcessedDate,
-  -- BasicSalary,
-currentsalary As BasicSalary,
+
+  -- Override fields for specific emp_no
+  currentsalary AS BasicSalary,
+  s.SalaryAdExtraFixed AS SalaryAdjustmentExtraFixed,
   WorkedDays,
-  currentsalary,
+  currentsalary  AS currentsalary,
   AbsentDays,
-RAbsentDays,
+  RAbsentDays,
   Absent_amt,
   OT_Amount,
   PT_Amount,
@@ -182,11 +186,11 @@ RAbsentDays,
   extra_fuel,
   extra_fuel_amt,
   extra_amount,
-`Extra_Amount_Taxable` ,
+  Extra_Amount_Taxable,
   Fuel_pday,
   Fuel_days,
   Fuel_Amount,
-Fuel_Card_Usage,
+  Fuel_Card_Usage,
   CommAmount,
   Allowances,
   deductions,
@@ -194,22 +198,26 @@ Fuel_Card_Usage,
   loan_balance,
   Advance,
   Tax,
-  GrossPay,
+  PF,
+  GrossPay  AS GrossPay,
   Total_Deduction,
-  NetPay,
+  NetPay AS NetPay,
   CashPayment,
   amount_bank,
-  amount_cash,
-payment_mode,
-s.Comments,'DUPLICATE' status,
-p.IsExecutive
+  amount_cash  AS amount_cash,
+  payment_mode,
+  s.Comments,
+  'DUPLICATE' AS status,
+  p.IsExecutive
 
-FROM hr_salaryprocessed_hdr s INNER JOIN hr_employeepersonaldetail p ON s.Emp_No=p.EMP_NO
-INNER JOIN hr_employeedepartmentdetails pd ON pd.`Emp_No` = p.`EMP_NO` -- AND pd.`ToDate` IS NULL
-INNER JOIN hr_subdepartment d ON d.`SDID`=pd.`DeptCode` 
-INNER JOIN hr_city hc ON hc.`Code`=p.`P_CITY_CODE`
+FROM hr_salaryprocessed_hdr s 
+INNER JOIN hr_employeepersonaldetail p ON s.Emp_No = p.EMP_NO
+INNER JOIN hr_employeedepartmentdetails pd ON pd.Emp_No = p.EMP_NO
+INNER JOIN hr_subdepartment d ON d.SDID = pd.DeptCode 
+INNER JOIN hr_city hc ON hc.Code = p.P_CITY_CODE
 
-where s.Salaryyear=@year and s.Salarymonth=@month");
+WHERE s.Salaryyear = @year AND s.Salarymonth = @month
+");
 
         sqlQuery.Append(" and s.Emp_No=@Emp_No");
 
@@ -347,12 +355,65 @@ AND h.SalaryMonth = @month AND d.type='A' AND LEFT(d.Description,9) <> 'Allowanc
                     {
                         lblCharges.InnerText = "Salary Of";
                     }
-                    dtEarnings.Rows.Add(sal.fullname.Contains("courier") ? "Delivery Charges" : "Basic Salary",(object)sal.BasicSalary);
-                    dtEarnings.Rows.Add("Extra Days", string.Format("{0} ({1})", (object)sal.extra_days, sal.extra_days_amt));
-                    dtEarnings.Rows.Add("Extra Hours", string.Format("{0} ({1})", (object)sal.extra_hours, sal.extra_hours_amt));//(object)sal.extra_hours);
-                    dtEarnings.Rows.Add("Extra Fuel", string.Format("{0} ({1})", (object)sal.extra_fuel, sal.extra_fuel_amt));//(object)sal.extra_fuel_amt);
-                    dtEarnings.Rows.Add("Extra Amount",(object)sal.extra_amount);
-                    dtEarnings.Rows.Add("Taxable Extra Amount",(object)sal.Extra_Amount_Taxable);
+                    dtEarnings.Rows.Add(sal.fullname.Contains("courier") ? "Delivery Charges" : "Basic Salary",(object)sal.BasicSalary.ToString("F2"));
+                    dtEarnings.Rows.Add("Allowance", (object)sal.Allowances.ToString("F2"));
+                    dtEarnings.Rows.Add("Part Time", (object)sal.PT_Amount.ToString("F2"));
+                    dtEarnings.Rows.Add("Salary Adjustment Fixed", (object)sal.SalaryAdjustmentExtraFixed.ToString("F2"));
+                    dtEarnings.Rows.Add("Extra Days", string.Format("{0:F2} ({1:F2})", (object) sal.extra_days_amt, sal.extra_days));
+                    dtEarnings.Rows.Add("Extra Hours", string.Format("{0:F2} ({1:F2})", (object) sal.extra_hours_amt, sal.extra_hours));//(object)sal.extra_hours);
+                    dtEarnings.Rows.Add("Extra Fuel", string.Format("{0:F2} ({1:F2})", (object) sal.extra_fuel_amt, sal.extra_fuel));//(object)sal.extra_fuel_amt);
+
+                    //double res = SubtractValues(Convert.ToDouble(sal.SalaryAdjustmentExtraFixed) ,Convert.ToDouble(sal.extra_amount));
+                    //if (res <0)
+                    //{
+                    //    res = res * -1;
+                    //}
+
+                    //double res = Convert.ToDouble(sal.extra_amount);
+                    //if (res < 0)
+                    //{
+                    //    res = res * -1;
+                    //}
+                    double res = 0;
+                    decimal otherFixed = OtherFixedExtras(empNo);
+                    double diff = SubtractValues(Convert.ToDouble(sal.SalaryAdjustmentExtraFixed), Convert.ToDouble(sal.extra_amount));
+
+                    // Check if the difference is approximately zero after rounding
+                    if (Math.Round(diff, 2) == 0) // Adjust the rounding precision as per your need
+                    {
+                         res = SubtractValues(Convert.ToDouble(sal.SalaryAdjustmentExtraFixed), Convert.ToDouble(sal.extra_amount));
+                        // Uncomment this if you want to handle negative values
+                        // if (res < 0)
+                        // {
+                        //    res = res * -1;
+                        // }
+                    }
+                    else
+                    {
+                        res = Convert.ToDouble(sal.extra_amount);
+                        if (res < 0)
+                        {
+                            res = res * -1;
+                        }
+                    }
+
+                    // Calculate the Extra Amount
+                    var extraAmount = res ;
+                    //if (extraAmount < 0)
+                    //{
+                    //    extraAmount = 0.00;
+                    //}
+
+                    // Add the Extra Amount row
+                    dtEarnings.Rows.Add("Extra Amount", extraAmount.ToString("F2"));
+
+                    // Add the Other Fixed Extras row
+                    dtEarnings.Rows.Add("Other Fixed Extras", otherFixed.ToString("F2"));
+
+                    //dtEarnings.Rows.Add("Extra Amount",(object)sal.extra_amount);
+                    //dtEarnings.Rows.Add("Extra Amount", res.ToString("F2"));
+                    //dtEarnings.Rows.Add("Other Fixed Extras", otherFixed.ToString("F2"));
+                    dtEarnings.Rows.Add("Taxable Extra Amount",(object)sal.Extra_Amount_Taxable.ToString("F2"));
 
                   
                        DataTable dtFMode = DAL.ExecuteDataTable(DAL.GetConnection(), CommandType.Text, "SELECT Fuel_Mode FROM `hr_employeefueldetails` WHERE Emp_no = '"+ empNo + "' AND ToDate IS NULL;");
@@ -361,11 +422,10 @@ AND h.SalaryMonth = @month AND d.type='A' AND LEFT(d.Description,9) <> 'Allowanc
 
 
 
-                    dtEarnings.Rows.Add(IsShowDays? "Fuel Per Day": "Fuel", sal.Fuel_Amount > 0 && IsShowDays ? (object)(string.Format("({0} Days) {1}",sal.Fuel_days,sal.Fuel_Amount)) : (object)sal.Fuel_Amount);
-                    dtEarnings.Rows.Add("Commission",(object)sal.CommAmount);
-                    dtEarnings.Rows.Add("Allowance",(object)sal.Allowances);
-                    dtEarnings.Rows.Add("Part Time",(object)sal.PT_Amount);
-                    dtEarnings.Rows.Add("Cash Payment",(object)sal.CashPayment);
+                    dtEarnings.Rows.Add(IsShowDays? "Fuel Per Day": "Fuel", sal.Fuel_Amount > 0 && IsShowDays ? (object)(string.Format("({0:F2} Days) {1:F2}",sal.Fuel_days.ToString("F2"), sal.Fuel_Amount.ToString("F2"))) : (object)sal.Fuel_Amount.ToString("F2"));
+                    dtEarnings.Rows.Add("Commission",(object)sal.CommAmount.ToString("F2"));
+                    
+                    dtEarnings.Rows.Add("PF Adjustment",(object)sal.CashPayment.ToString("F2"));
 
 
                     grdEarnings.DataSource = dtEarnings;
@@ -383,20 +443,25 @@ AND h.SalaryMonth = @month AND d.type='A' AND LEFT(d.Description,9) <> 'Allowanc
                         + sal.extra_days_amt
                         + sal.extra_fuel_amt
                          + sal.Fuel_Amount + sal.CommAmount
-                         + sal.Allowances + sal.PT_Amount 
-                         + sal.extra_amount
+                         + sal.Allowances + sal.PT_Amount + sal.CashPayment
+                        
+                        
+                         + sal.SalaryAdjustmentExtraFixed
                          + sal.Extra_Amount_Taxable);
-                    grdEarnings.FooterRow.Cells[1].Text =
-                        grossEarningsAmount.ToString().ToCurrencyString();
+                    grdEarnings.FooterRow.Cells[1].Text = (grossEarningsAmount + Convert.ToDecimal(res)).ToString("F2").ToCurrencyString();
+
+                    //grdEarnings.FooterRow.Cells[1].Text =
+                    //    grossEarningsAmount.ToString("F2").ToCurrencyString();
                     ;
 
-                    dtDeductions.Rows.Add("Absents/Rule Absents",sal.Absent_amt > 0 ? (string.Format("({0}+{1} Days) {2}",sal.AbsentDays,sal.RAbsentDays,sal.Absent_amt)) : (object)sal.Absent_amt);
+                    dtDeductions.Rows.Add("Absents/Rule Absents",sal.Absent_amt > 0 ? (string.Format("({0}+{1} Days) {2}",sal.AbsentDays.ToString("F2"), sal.RAbsentDays.ToString("F2"), sal.Absent_amt.ToString("F2"))) : (object)sal.Absent_amt.ToString("F2"));
                     //dtDeductions.Rows.Add("Loan",sal.Loan);
-                    dtDeductions.Rows.Add("Loan", string.Format("{0} ({1})", (object)sal.Loan, "Rem-Bal "+sal.loan_balance));
-                    dtDeductions.Rows.Add("Advance",sal.Advance);
-                    dtDeductions.Rows.Add("Tax",sal.Tax);
-                    dtDeductions.Rows.Add("Fuel Card Usage ", sal.Fuel_Card_Usage);
-                    dtDeductions.Rows.Add("Other Deductions",sal.deductions);
+                    dtDeductions.Rows.Add("Loan", string.Format("{0} ({1})", (object)sal.Loan.ToString("F2"), "Rem-Bal "+sal.loan_balance.ToString("F2")));
+                    dtDeductions.Rows.Add("Advance",sal.Advance.ToString("F2"));
+                    dtDeductions.Rows.Add("Tax",sal.Tax.ToString("F2"));
+                    dtDeductions.Rows.Add("Provident Fund Employee Contribution", sal.PF.ToString("F2"));
+                    dtDeductions.Rows.Add("Fuel Card Usage ", sal.Fuel_Card_Usage.ToString("F2"));
+                    dtDeductions.Rows.Add("Other Deductions",sal.deductions.ToString("F2"));
 
                     grdDeductions.DataSource = dtDeductions;
                     grdDeductions.DataBind();
@@ -407,7 +472,7 @@ AND h.SalaryMonth = @month AND d.type='A' AND LEFT(d.Description,9) <> 'Allowanc
 
 
 
-                    var grossDeductionAmount = (sal.Absent_amt + sal.Loan + sal.Advance
+                    var grossDeductionAmount = (sal.Absent_amt + sal.Loan + sal.Advance + sal.PF
                         + sal.deductions + sal.Tax+sal.Fuel_Card_Usage);
                     grdDeductions.FooterRow.Cells[1].Text =
 
@@ -421,25 +486,29 @@ AND h.SalaryMonth = @month AND d.type='A' AND LEFT(d.Description,9) <> 'Allowanc
                     lblEmpNo.Text = sal.Emp_No;
                     lblDepartment.Text = sal.fullname;
                     //lblChargesOF.Text = sal.SalaryMONTH.ToString();
-                    lblChargesOF.Text = System.Globalization.DateTimeFormatInfo.CurrentInfo.GetAbbreviatedMonthName(Convert.ToInt32(sal.SalaryMONTH));
+                    string monthYear = GetMonthYear(Convert.ToInt32(ddlMonth.SelectedValue),Convert.ToInt32(ddlYear.SelectedValue));
+                    lblChargesOF.Text = monthYear;
+                  //  lblChargesOF.Text = System.Globalization.DateTimeFormatInfo.CurrentInfo.GetAbbreviatedMonthName(Convert.ToInt32(sal.SalaryMONTH));
 
                     lblAppointDate.Text = sal.APPOINT_DATE.ToString("dd/MM/yyyy");
                     lblVoucherNo.Text = sal.voucherno;
                    // lblWalletNumber.Text = sal.WalletNumber;
-                    lblBankCheque.Text = sal.amount_bank.ToString().ToCurrencyString();
-                    lblNetPayableInWords.Text = "";
-                    lblCashAmount.Text = sal.amount_cash.ToString().ToCurrencyString();
+                   
 
                     /* 
                      Round({@gross_earnings}-{@gross_deductions}) 
                      */
-                    lblNetPayable.Text = ((grossEarningsAmount - grossDeductionAmount))
+                    lblNetPayable.Text = ((grossEarningsAmount  - grossDeductionAmount + Convert.ToDecimal(res)))
                         .ToString().ToCurrencyString();
                     lblNetPayableInWords.Text =
                         string.Format("{0} Only",LCS.NumberToWords(
-                       long.Parse(Math.Round((grossEarningsAmount - grossDeductionAmount)).ToString()))).ToTitleCase();
+                       long.Parse(Math.Round((grossEarningsAmount - grossDeductionAmount + Convert.ToDecimal(res))).ToString()))).ToTitleCase();
+                    lblBankCheque.Text = sal.amount_bank.ToString().ToCurrencyString();
+                    lblNetPayableInWords.Text = "";
+                    lblCashAmount.Text = (Convert.ToDecimal(lblNetPayable.Text.Replace(",", "")) - sal.amount_bank)
+     .ToString("F2").ToCurrencyString();
 
-                    if(empSalary.SalaryDetailsEarningsDeductions != null)
+                    if (empSalary.SalaryDetailsEarningsDeductions != null)
                     {
                         if(empSalary.SalaryDetailsEarningsDeductions.Count() > 0)
                         {
@@ -533,6 +602,62 @@ AND h.SalaryMonth = @month AND d.type='A' AND LEFT(d.Description,9) <> 'Allowanc
             message("No records found",true);
         }
     }
+
+
+    public static string GetMonthYear(int monthNumber, int year)
+    {
+        // Validate that monthNumber is between 1 and 12
+        if (monthNumber < 1 || monthNumber > 12)
+        {
+            throw new ArgumentOutOfRangeException(nameof(monthNumber), "Month number must be between 1 and 12.");
+        }
+
+        // Validate the year (optional)
+        if (year < 1 || year > 9999)
+        {
+            throw new ArgumentOutOfRangeException(nameof(year), "Year must be a positive integer.");
+        }
+
+        // Get the month name using DateTime and CultureInfo
+        DateTime date = new DateTime(year, monthNumber, 1); // Use the provided year and month
+        string monthName = date.ToString("MMMM", CultureInfo.InvariantCulture);
+
+        // Combine month name and year
+        return $"{monthName} {year}";
+    }
+
+
+    public decimal OtherFixedExtras(string empno)
+    {
+        // Validate the employee number length
+        if (empno.Length != 14)
+            throw new ArgumentException("The employee number must be exactly 14 characters long.", nameof(empno));
+
+        decimal OtherExtraFixed = 0m;
+
+        using (var _connection = DAL.GetConnection())
+        {
+            // Define the query with parameter placeholders
+            string query = @"Select GetOtherFixedExtras(@EmpNo)";
+
+
+            // Define parameters
+            var parameters = new[]
+            {
+            new MySqlParameter("@EmpNo", MySqlDbType.VarChar) { Value = empno }
+        };
+
+            // Execute the query and convert the result to decimal
+            var result = DAL.ExecuteScalar(_connection, CommandType.Text, query, parameters);
+            if (result != null)
+            {
+                OtherExtraFixed = Convert.ToDecimal(result);
+            }
+
+            return OtherExtraFixed;
+        }
+    }
+
     private void BindDepartGrid(MySqlConnection _connection)
     {
         string sqlQuery = @"
@@ -570,6 +695,11 @@ WHERE perDet.`LEFT_DATE` IS NULL AND dp.`DeptCode`= @deptID and perDet.`P_CITY_C
         {
             ResetPage();
         }
+    }
+
+    public double SubtractValues(double value1, double value2)
+    {
+        return value1 - value2;
     }
     private void ResetPage()
     {
@@ -944,6 +1074,8 @@ public partial class EmployeeSalariesSalaryHeaders
 
     private decimal basicSalaryField;
 
+    private decimal SalaryAdjExtraFixed;
+
     private byte workedDaysField;
 
     private decimal currentsalaryField;
@@ -991,7 +1123,7 @@ public partial class EmployeeSalariesSalaryHeaders
     private decimal loan_balanceField;
 
     private decimal advanceField;
-
+    private decimal PFField;
     private decimal taxField;
     private decimal fuelCard;
 
@@ -1181,6 +1313,18 @@ public partial class EmployeeSalariesSalaryHeaders
         }
     }
 
+
+    public decimal SalaryAdjustmentExtraFixed
+    {
+        get
+        {
+            return this.SalaryAdjExtraFixed;
+        }
+        set
+        {
+            this.SalaryAdjExtraFixed = value;
+        }
+    }
     /// <remarks/>
     public byte WorkedDays
     {
@@ -1502,6 +1646,18 @@ public partial class EmployeeSalariesSalaryHeaders
             this.taxField = value;
         }
     }
+    public decimal PF
+    {
+        get
+        {
+            return this.PFField;
+        }
+        set
+        {
+            this.PFField = value;
+        }
+    }
+
     public decimal Fuel_Card_Usage
     {
         get
@@ -1754,6 +1910,7 @@ public partial class EmployeeSalariesSalaryDetailsCommissions
     private string emp_noField;
 
     private string descriptionField;
+    private string test;
 
     private decimal amountField;
 
@@ -1810,6 +1967,8 @@ public partial class EmployeeSalariesSalaryDetailsCommissions
             this.descriptionField = value;
         }
     }
+
+   
 
     /// <remarks/>
     public decimal Amount

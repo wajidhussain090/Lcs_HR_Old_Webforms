@@ -21,7 +21,7 @@ public partial class Salaries_Process_Emp_Wise : Page
     DataSet DsDifference = new DataSet();
     DateTime salarydate = new DateTime();
     DataTable fuel_prices = new DataTable();
-  
+
     DataTable dt_allowance_ded = new DataTable();
     DataTable commission_rate = new DataTable();
     List<TaxSlabList> taxSlabList = new List<TaxSlabList>();
@@ -91,13 +91,16 @@ public partial class Salaries_Process_Emp_Wise : Page
     int location = 0;
     int user_id = 0;
     decimal FuelAvrgPric = 0;
+    decimal FuelAvrgPric1 = 0;
     DateTime appointment_date;
+
     //int TotalWorkedDays = 30;
     //int startday = Convert.ToInt32(ConfigurationManager.AppSettings["MonthStartDay"].ToString());
     //int endday = Convert.ToInt32(ConfigurationManager.AppSettings["MonthEndDay"].ToString());
     //int monthDiff = Convert.ToInt32(ConfigurationManager.AppSettings["MonthStartDiff"].ToString());
     decimal CODKPIBonus = 0;
     decimal CODKPIDeduction = 0;
+    decimal totalfuelamount = 0;
     string page_id = "";
     protected void Page_PreInit(object sender, EventArgs e)
     {
@@ -167,7 +170,7 @@ public partial class Salaries_Process_Emp_Wise : Page
 
                     GetData();
                     buttonscheck();
-                   BindCityCombo();
+                    BindCityCombo();
 
 
                 }
@@ -202,9 +205,329 @@ public partial class Salaries_Process_Emp_Wise : Page
     }
 
 
+    private async Task<int> Tax_correct(DataSet ds, MySqlConnection con)
+    {
+        int result = 0;
+
+        using (var trans = await con.BeginTransactionAsync())
+        {
+            try
+            {
+                foreach (DataTable _dataTable in ds.Tables)
+                {
+                    if (_dataTable.TableName == "hr_salaryprocessed_hdr" && _dataTable.Rows.Count > 0)
+                    {
+
+                        var taxDetails = _dataTable.AsEnumerable().Select(dr => new
+                        {
+                            Emp_No = dr.Field<string>("Emp_No"),
+                            SalaryYear = dr.Field<int>("SalaryYear"),
+                            SalaryMonth = dr.Field<int>("SalaryMonth"),
+                            Payment_Mode = dr.Field<string>("Payment_Mode")
+                        }).Distinct().ToList();
+                        var excludedEmpNos = new List<string>
+{
+"00000000013203", "00000000013548", "00000000032787","00000000032864","00000000013203","00000000013548",
+    "00000000032837", "00000000032838", "00000000032857",
+    "00000000032861", "00000000032864", "00000000032865"
+};
+
+                        if (taxDetails.Any(td => !excludedEmpNos.Contains(td.Emp_No)))
+                        {
+                            if (taxDetails.Any(td => td.Payment_Mode != "Cash"))
+                            {
+                                // Create the temporary table in a single step
+                                var createTempTableQuery = @"
+                            DROP TEMPORARY TABLE IF EXISTS TempTax;
+                            CREATE TEMPORARY TABLE TempTax (
+                                emp_no VARCHAR(50),
+                                Monthlysalary DECIMAL(10, 2),
+                                Annualsalary DECIMAL(10, 2),
+                                AnnualTax DECIMAL(10, 2),
+                                MonthlyTax DECIMAL(10, 2)
+                            );";
+                                await con.ExecuteAsync(createTempTableQuery, transaction: trans);
+
+                                // Bulk insert into the temporary table
+                                foreach (var taxDetail in taxDetails)
+                                {
+                                    var insertIntoTempTableQuery = @"
+                                INSERT INTO TempTax (emp_no, Monthlysalary, Annualsalary)
+                                SELECT 
+                                    hdr.emp_no, 
+                                    hdr.FixGross - IFNULL(dtl.amount, 0) AS Monthlysalary, 
+                                    (hdr.FixGross - IFNULL(dtl.amount, 0)) * 12 AS Annualsalary
+                                FROM 
+                                    hr_salaryprocessed_hdr hdr
+                                LEFT JOIN 
+                                    hr_salaryprocessed_dtl dtl ON hdr.emp_no = dtl.emp_no 
+                                    AND dtl.salarymonth = @SalaryMonth 
+                                    AND dtl.salaryyear = @SalaryYear 
+                                    AND dtl.glcode = 167
+                                WHERE 
+                                    hdr.emp_no = @Emp_No 
+                                    AND hdr.salarymonth = @SalaryMonth 
+                                    AND hdr.salaryyear = @SalaryYear 
+                                    AND hdr.payment_mode = @Payment_Mode";
+
+                                    await con.ExecuteAsync(insertIntoTempTableQuery, new
+                                    {
+                                        SalaryMonth = taxDetail.SalaryMonth,
+                                        SalaryYear = taxDetail.SalaryYear,
+                                        Emp_No = taxDetail.Emp_No,
+                                        Payment_Mode = taxDetail.Payment_Mode
+                                    }, transaction: trans);
+                                }
+
+                                // Update the TempTax table with tax calculations
+                                var updateTaxCalculationQuery = @"
+                            UPDATE TempTax
+                            SET AnnualTax = CASE
+                                WHEN Annualsalary <= 600000 THEN 0
+                                WHEN Annualsalary <= 1200000 THEN (0.05 * (Annualsalary - 600000))
+                                WHEN Annualsalary <= 2200000 THEN (30000 + 0.15 * (Annualsalary - 1200000))
+                                WHEN Annualsalary <= 3200000 THEN (180000 + 0.25 * (Annualsalary - 2200000))
+                                WHEN Annualsalary <= 4100000 THEN (430000 + 0.30 * (Annualsalary - 3200000))
+                                ELSE (700000 + 0.35 * (Annualsalary - 4100000))
+                            END,
+                            MonthlyTax = AnnualTax / 12;";
+                                await con.ExecuteAsync(updateTaxCalculationQuery, transaction: trans);
+
+                                // Bulk update the hr_salaryprocessed_hdr table with MonthlyTax and other fields
+                                //foreach (var taxDetail in taxDetails)
+                                //{
+                                //    var updateSalaryHdrQuery = @"
+                                //UPDATE hr_salaryprocessed_hdr hdr
+                                //JOIN TempTax tt ON hdr.emp_no = tt.emp_no
+                                //SET 
+                                //    hdr.tax = tt.MonthlyTax,
+                                //    hdr.NetPay = hdr.Grosspay - hdr.Total_deduction - tt.MonthlyTax,
+                                //    hdr.amount_bank = hdr.fixgross - tt.MonthlyTax,
+                                //    hdr.amount_cash = hdr.NetPay - hdr.amount_bank,
+                                //    hdr.Total_deduction = hdr.Total_deduction + tt.MonthlyTax
+                                //WHERE hdr.emp_no = @Emp_No
+                                //AND hdr.salaryyear = @SalaryYear
+                                //AND hdr.salarymonth = @SalaryMonth";
+
+                                //    result = await con.ExecuteAsync(updateSalaryHdrQuery, new
+                                //    {
+                                //        Emp_No = taxDetail.Emp_No,
+                                //        SalaryYear = taxDetail.SalaryYear,
+                                //        SalaryMonth = taxDetail.SalaryMonth
+                                //    }, transaction: trans);
+
+                                // Define the list of specific emp_no values
+                                var specificEmpNos = new HashSet<string>
+{
+    "00000000000002", "00000000000111", "00000000000268", "00000000000284", "00000000001979",
+    "00000000001981", "00000000003186", "00000000003188", "00000000003193", "00000000003194",
+    "00000000003400", "00000000004155", "00000000005072", "00000000007173", "00000000012021",
+    "00000000012746", "00000000013781", "00000000013782", "00000000014597", "00000000016514",
+    "00000000016877", "00000000016911", "00000000018275", "00000000019278", "00000000019656",
+    "00000000020759", "00000000020828", "00000000024267", "00000000025374", "00000000026211",
+    "00000000027441", "00000000027974", "00000000028982", "00000000029344", "00000000031020",
+    "00000000031393", "00000000032376", "00000000032912", "00000000032914", "00000000036185",
+    "00000000041132"
+};
+
+                                foreach (var taxDetail in taxDetails)
+                                {
+                                    string updateSalaryHdrQuery;
+
+                                    // Check if the current emp_no is in the specific list
+                                    if (specificEmpNos.Contains(taxDetail.Emp_No))
+                                    {
+                                        updateSalaryHdrQuery = @"
+            UPDATE hr_salaryprocessed_hdr hdr
+JOIN TempTax tt ON hdr.emp_no = tt.emp_no
+SET
+    -- Update PF using the oldpf function
+    hdr.PF = oldpf(@Emp_No, NOW()),
+    hdr.cashpayment = hdr.NewBasic * 0.0833 - hdr.PF ,
+    
+    -- Update Grosspay
+    hdr.Grosspay = hdr.Grosspay + (hdr.NewBasic * 0.0833 - hdr.PF),
+    
+    -- Adjust Total_deduction by first subtracting the existing tax
+    hdr.Total_deduction = hdr.Total_deduction - hdr.tax,
+    
+    -- Update tax from TempTax
+    hdr.tax = tt.MonthlyTax ,
+    
+    -- Recalculate NetPay
+    hdr.NetPay = hdr.Grosspay - hdr.Total_deduction - tt.MonthlyTax - hdr.PF,
+    
+    -- Calculate amount_bank based on fixgross
+    hdr.amount_bank = hdr.fixgross - tt.MonthlyTax - hdr.PF,
+    
+    -- Initial amount_cash calculation
+    hdr.amount_cash = hdr.NetPay - hdr.amount_bank,
+    
+    -- Re-add the updated tax to Total_deduction
+    hdr.Total_deduction = hdr.Total_deduction + tt.MonthlyTax,
+    
+    -- Add PF to Total_deduction
+    hdr.Total_deduction = hdr.Total_deduction + hdr.PF,
+    
+    -- Adjust amount_bank if amount_cash is negative and amount_bank > 0
+    hdr.amount_bank = CASE
+        WHEN (hdr.NetPay - hdr.amount_bank + (hdr.NewBasic * 0.0833 - hdr.PF)) < 0 AND hdr.amount_bank > 0 
+        THEN GREATEST(hdr.amount_bank + (hdr.NetPay - hdr.amount_bank + (hdr.NewBasic * 0.0833 - hdr.PF)), 0)
+        ELSE hdr.amount_bank
+    END,
+    
+    -- Recalculate amount_cash after adjusting amount_bank
+    hdr.amount_cash = hdr.NetPay - hdr.amount_bank,
+    
+    -- Ensure NetPay is non-negative
+    hdr.NetPay = GREATEST(hdr.NetPay, 0),
+    
+    -- Ensure amount_bank is non-negative
+    hdr.amount_bank = GREATEST(hdr.amount_bank, 0)
+
+WHERE hdr.emp_no = @Emp_No
+  AND hdr.salaryyear = @SalaryYear
+  AND hdr.salarymonth = @SalaryMonth;
+        ";
+                                    }
+                                    else
+                                    {
+                                        updateSalaryHdrQuery = @"
+           UPDATE hr_salaryprocessed_hdr hdr
+JOIN TempTax tt ON hdr.emp_no = tt.emp_no
+SET 
+    hdr.Total_deduction = hdr.Total_deduction - hdr.tax,
+    hdr.tax = tt.MonthlyTax,
+    hdr.NetPay = hdr.Grosspay - hdr.Total_deduction - tt.MonthlyTax,
+    hdr.amount_bank = hdr.fixgross - tt.MonthlyTax,
+    hdr.amount_cash = hdr.NetPay - hdr.amount_bank,
+    hdr.Total_deduction = hdr.Total_deduction + tt.MonthlyTax,
+    
+    -- Adjust hdr.amount_bank if hdr.amount_cash is negative, but only if hdr.amount_bank > 0
+    hdr.amount_bank = CASE 
+        WHEN hdr.amount_cash < 0 AND hdr.amount_bank > 0
+        THEN GREATEST(hdr.amount_bank + hdr.amount_cash, 0) -- Deduct from amount_bank, but never below 0
+        ELSE hdr.amount_bank -- No change to amount_bank
+    END,
+
+    -- Recalculate hdr.amount_cash after adjusting hdr.amount_bank
+    hdr.amount_cash = CASE 
+        WHEN hdr.amount_cash < 0 AND hdr.amount_bank > 0
+        THEN LEAST(0, hdr.amount_cash + hdr.amount_bank) -- Adjust hdr.amount_cash, allowing it to remain negative if necessary
+        ELSE hdr.amount_cash -- No change if not negative
+    END,
+
+    -- Ensure NetPay is non-negative
+    hdr.NetPay = GREATEST(hdr.NetPay, 0),
+
+    -- Ensure amount_bank is non-negative
+    hdr.amount_bank = GREATEST(hdr.amount_bank, 0)
+
+WHERE hdr.emp_no = @Emp_No
+AND hdr.salaryyear = @SalaryYear
+AND hdr.salarymonth = @SalaryMonth;
+        ";
+                                    }
+
+                                    result = await con.ExecuteAsync(updateSalaryHdrQuery, new
+                                    {
+                                        Emp_No = taxDetail.Emp_No,
+                                        SalaryYear = taxDetail.SalaryYear,
+                                        SalaryMonth = taxDetail.SalaryMonth
+                                    }, transaction: trans);
+                                }
 
 
 
+
+                                trans.Commit();
+                            }
+
+                            if (taxDetails.Any(td => td.Payment_Mode == "Cash"))
+                            {
+                                // Update tax to 0 for Cash payment mode
+                                var updateTaxForCashQuery = @"
+        UPDATE hr_salaryprocessed_hdr 
+        SET tax = 0 
+        WHERE salaryyear = @SalaryYear 
+          AND salarymonth = @SalaryMonth 
+          AND payment_mode = 'Cash';";
+                                await con.ExecuteAsync(updateTaxForCashQuery, new
+                                {
+                                    SalaryYear = 2025,
+                                    SalaryMonth = 3
+                                }, transaction: trans);
+
+                                // Update Total_deduction for Cash payment mode
+                                var updateTotalDeductionForCashQuery = @"
+        UPDATE hr_salaryprocessed_hdr 
+        SET Total_deduction = deductions + Loan + Advance + Tax + Absent_amt + Fuel_Card_Usage 
+        WHERE salaryyear = @SalaryYear 
+          AND salarymonth = @SalaryMonth 
+          AND payment_mode = 'Cash';";
+                                await con.ExecuteAsync(updateTotalDeductionForCashQuery, new
+                                {
+                                    SalaryYear = 2025,
+                                    SalaryMonth = 3
+                                }, transaction: trans);
+
+                                // Update NetPay for Cash payment mode
+                                var updateNetPayForCashQuery = @"
+        UPDATE hr_salaryprocessed_hdr
+        SET netpay = Grosspay - Total_deduction
+        WHERE salaryyear = @SalaryYear
+          AND salarymonth = @SalaryMonth 
+          AND payment_mode = 'Cash';";
+                                await con.ExecuteAsync(updateNetPayForCashQuery, new
+                                {
+                                    SalaryYear = 2025,
+                                    SalaryMonth = 3
+                                }, transaction: trans);
+
+                                // Update amount_cash for Cash payment mode
+                                var updateAmountCashForCashQuery = @"
+        UPDATE hr_salaryprocessed_hdr 
+        SET amount_cash = Netpay
+        WHERE salaryyear = @SalaryYear
+          AND salarymonth = @SalaryMonth
+          AND payment_mode = 'Cash';";
+                                await con.ExecuteAsync(updateAmountCashForCashQuery, new
+                                {
+                                    SalaryYear = 2025,
+                                    SalaryMonth = 3
+                                }, transaction: trans);
+
+                                // Set amount_bank to 0 for Cash payment mode
+                                var updateAmountBankForCashQuery = @"
+        UPDATE hr_salaryprocessed_hdr 
+        SET amount_bank = 0 
+        WHERE salaryyear = @SalaryYear 
+          AND salarymonth = @SalaryMonth 
+          AND payment_mode = 'Cash';";
+                                await con.ExecuteAsync(updateAmountBankForCashQuery, new
+                                {
+                                    SalaryYear = 2025,
+                                    SalaryMonth = 3
+                                }, transaction: trans);
+                            }
+
+                        }
+                    }
+                }
+            }
+            catch (MySqlException ex)
+            {
+                trans.Rollback();
+                throw;
+            }
+            catch (Exception ex)
+            {
+                trans.Rollback();
+                throw;
+            }
+        }
+        return result;
+    }
     private async Task<int> MasterDetailEntry(DataSet ds, MySqlConnection con)
     {
 
@@ -293,6 +616,10 @@ public partial class Salaries_Process_Emp_Wise : Page
                                            loan_balance = Convert.ToDecimal(dr["loan_balance"]),
                                            Advance = Convert.ToDecimal(dr["Advance"]),
                                            Tax = Convert.ToDecimal(dr["Tax"]),
+                                           SalaryAdjustmentExtraFixed = SalaryAdjustmentExtraFixed(dr["Emp_No"].ToString()),
+                                           TotalFixedGross = TotalFixedGross(dr["Emp_No"].ToString()),
+                                           NewBasic = NewBasicSalary(dr["Emp_No"].ToString()),
+                                           FixGross = FixGrossSalary(dr["Emp_No"].ToString()),
                                            GrossPay = Convert.ToDecimal(dr["GrossPay"]),
                                            Total_Deduction = Convert.ToDecimal(dr["Total_Deduction"]),
                                            NetPay = Convert.ToDecimal(dr["NetPay"]),
@@ -303,24 +630,25 @@ public partial class Salaries_Process_Emp_Wise : Page
                                            Comments = dr["Comments"].ToString(),
                                            createdStation = Convert.ToInt32(dr["createdStation"]),
                                            CreatedLocation = Convert.ToInt32(dr["CreatedLocation"]),
-                                           Type = dr["Type"].ToString(),
+                                           Type = dr["Type"].ToString()
+
 
                                        }).ToList();
                     string query = string.Empty;
 
                     query = string.Format(@"
-  INSERT INTO `lcs_hr`.`hr_salaryprocessed_hdr` (SalaryYear, SalaryMonth, Emp_No, Dept, SalaryProcessedDate, BasicSalary, WorkedDays, 
-currentsalary, AbsentDays, RAbsentDays, Absent_amt, OT_Amount, PT_Amount, extra_hours, extra_hours_amt, extra_days, 
-extra_days_amt, extra_fuel, extra_fuel_amt, Extra_amount,Extra_Amount_Taxable, Fuel_pday, Fuel_days, Fuel_Amount,Fuel_Card_Usage,FuelCard_Qty_Usage, CommAmount
-,CODKPIBonus,CODKPIDeduction, Allowances, deductions, Loan, loan_balance, Advance, Tax, GrossPay, Total_Deduction, NetPay, CashPayment, amount_bank, amount_cash, 
-Payment_Mode, Comments, CreatedBy, Created_Date, UpdatedBy, Updated_Date,  createdStation, CreatedLocation,Type)
+      INSERT INTO `lcs_hr`.`hr_salaryprocessed_hdr` (SalaryYear, SalaryMonth, Emp_No, Dept, SalaryProcessedDate, BasicSalary, WorkedDays, 
+    currentsalary, AbsentDays, RAbsentDays, Absent_amt, OT_Amount, PT_Amount, extra_hours, extra_hours_amt, extra_days, 
+    extra_days_amt, extra_fuel, extra_fuel_amt, Extra_amount,Extra_Amount_Taxable, Fuel_pday, Fuel_days, Fuel_Amount,Fuel_Card_Usage,FuelCard_Qty_Usage, CommAmount
+    ,CODKPIBonus,CODKPIDeduction, Allowances, deductions, Loan, loan_balance, Advance, Tax, GrossPay, Total_Deduction, NetPay, CashPayment, amount_bank, amount_cash, 
+    Payment_Mode, Comments, CreatedBy, Created_Date, UpdatedBy, Updated_Date,  createdStation, CreatedLocation,Type,SalaryAdExtraFixed,TotalFixGross,NewBasic,FixGross)
 
 
-VALUES(@year, @month,@emp_No,@dept,@salaryPDate,@basicSalary, @workedDays , @Currentsalary,@absentDays,@rAbsentDays,@absent_amt,
-@oT_Amount,@pT_Amount,@extra_hours, @extra_hours_amt,@extra_days, @extra_days_amt,@extra_fuel,@extra_fuel_amt, @extra_amount,@extra_Amount_Taxable, 
- @fuel_pday,@fuel_days,@fuel_Amount,@fuelCardUsage,@fuelCard_QtyUsage,@commAmount,@codBonus,@codDeduct ,@allowances,@deductions, @loan , @loan_balance, @advance ,  @tax, 
-@grossPay,@total_Deduction,@netPay,@cashPayment ,@amount_bank , @amount_cash,@Payment_Mode ,  @comments ,@createdBy, @createdDate,
-@updatedBy,@updatedDate,@createdStation, @createdLocation,@type)"
+    VALUES(@year, @month,@emp_No,@dept,@salaryPDate,@basicSalary, @workedDays , @Currentsalary,@absentDays,@rAbsentDays,@absent_amt,
+    @oT_Amount,@pT_Amount,@extra_hours, @extra_hours_amt,@extra_days, @extra_days_amt,@extra_fuel,@extra_fuel_amt, @extra_amount,@extra_Amount_Taxable, 
+     @fuel_pday,@fuel_days,@fuel_Amount,@fuelCardUsage,@fuelCard_QtyUsage,@commAmount,@codBonus,@codDeduct ,@allowances,@deductions, @loan , @loan_balance, @advance ,  @tax, 
+    @grossPay,@total_Deduction,@netPay,@cashPayment ,@amount_bank , @amount_cash,@Payment_Mode ,  @comments ,@createdBy, @createdDate,
+    @updatedBy,@updatedDate,@createdStation, @createdLocation,@type,@SalaryAdExtraFixed,@TotalFixGross,@NewBasic,@FixGross)"
         );
                     result = await con.ExecuteAsync(query, objSalaryHeader.Select(x => new
                     {
@@ -359,12 +687,19 @@ VALUES(@year, @month,@emp_No,@dept,@salaryPDate,@basicSalary, @workedDays , @Cur
                         @loan_balance = x.loan_balance,
                         @advance = x.Advance,
                         @tax = x.Tax,
-                        @grossPay = x.GrossPay,
+                        @SalaryAdExtraFixed = x.SalaryAdjustmentExtraFixed,
+                        @TotalFixGross = x.TotalFixedGross,
+                        NewBasic = x.NewBasic,
+                        @FixGross = x.FixGross,
+                        @grossPay = x.GrossPay + x.SalaryAdjustmentExtraFixed,
                         @total_Deduction = x.Total_Deduction,
-                        @netPay = x.NetPay,
+                        //  @netPay = x.NetPay,
+                        @netPay = x.GrossPay + x.SalaryAdjustmentExtraFixed - x.Total_Deduction,
                         @cashPayment = x.CashPayment,
+                        // @amount_cash = x.amount_cash,
+
                         @amount_bank = x.amount_bank,
-                        @amount_cash = x.amount_cash,
+                        @amount_cash = x.GrossPay + x.SalaryAdjustmentExtraFixed - x.Total_Deduction - x.amount_bank,
                         @Payment_Mode = x.Payment_Mode,
                         @comments = x.Comments,
                         @createdBy = StateHelper.userid,
@@ -373,7 +708,8 @@ VALUES(@year, @month,@emp_No,@dept,@salaryPDate,@basicSalary, @workedDays , @Cur
                         @updatedDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
                         @createdStation = x.createdStation,
                         @createdLocation = x.CreatedLocation,
-                        @type = x.Type,
+                        @type = x.Type
+
 
                     }), transaction: trans, commandTimeout: int.MaxValue);
 
@@ -403,6 +739,7 @@ VALUES(@year, @month,@emp_No,@dept,@salaryPDate,@basicSalary, @workedDays , @Cur
 
                 if (_dataTable.TableName == "hr_salaryprocessed_dtl" && _dataTable.Rows.Count > 0)
                 {
+
                     List<SalaryProcessDetailEmpWise> objSalaryDetail = new List<SalaryProcessDetailEmpWise>();
                     objSalaryDetail = (from DataRow dr in _dataTable.Rows
                                        select new SalaryProcessDetailEmpWise()
@@ -422,11 +759,12 @@ VALUES(@year, @month,@emp_No,@dept,@salaryPDate,@basicSalary, @workedDays , @Cur
                     // var trans = await con.BeginTransactionAsync();
 
 
+
                     string query1 = string.Empty;
 
                     query1 = string.Format(@"
-  INSERT INTO `lcs_hr`.`hr_salaryprocessed_dtl` (SalaryYear, SalaryMonth, emp_no, Description, Amount, Deduction_Type, type, Allow_Code, glcode)
-   VALUES(@year, @month,@emp_No,@desc,@amt,@dType,@type,@allownceCode,@glcode)"
+      INSERT IGNORE INTO `lcs_hr`.`hr_salaryprocessed_dtl` (SalaryYear, SalaryMonth, emp_no, Description, Amount, Deduction_Type, type, Allow_Code, glcode)
+       VALUES(@year, @month,@emp_No,@desc,@amt,@dType,@type,@allownceCode,@glcode)"
         );
                     await con.ExecuteAsync(query1, objSalaryDetail.Select(x => new
                     {
@@ -465,8 +803,8 @@ VALUES(@year, @month,@emp_No,@dept,@salaryPDate,@basicSalary, @workedDays , @Cur
                     string query1 = string.Empty;
 
                     query1 = string.Format(@"DELETE FROM `hr_penalty_fine`  WHERE CODE =  @emp_No AND Remarks = 'Carry Forward'  AND DATE(`FineDate`) = @fineDate; 
-SET @CID = (SELECT RIGHT(CONCAT('000000',MAX(ID)+ 1),6) AS Code FROM `hr_penalty_fine`);
-INSERT INTO hr_penalty_fine VALUES (@CID, @emp_No,@city,'E', 1,@fineDate ,'Carry Forward', @createdBy,@createdDate,NUll,NUll,@amt);");
+    SET @CID = (SELECT RIGHT(CONCAT('000000',MAX(ID)+ 1),6) AS Code FROM `hr_penalty_fine`);
+    INSERT INTO hr_penalty_fine VALUES (@CID, @emp_No,@city,'E', 1,@fineDate ,'Carry Forward', @createdBy,@createdDate,NUll,NUll,@amt);");
                     await con.ExecuteAsync(query1, objFineForwardDetail.Select(x => new
                     {
 
@@ -482,10 +820,172 @@ INSERT INTO hr_penalty_fine VALUES (@CID, @emp_No,@city,'E', 1,@fineDate ,'Carry
 
 
                 }
+
+
+                // trans.Commit();
+
+
+
+                //var taxDetails = _dataTable.AsEnumerable().Select(dr => new
+                //{
+                //    Emp_No = dr.Field<string>("Emp_No"),
+                //    SalaryYear = dr.Field<int>("SalaryYear"),
+                //    SalaryMonth = dr.Field<int>("SalaryMonth"),
+                //    //Payment_Mode = dr.Field<string>("Payment_Mode")
+                //}).Distinct().ToList();
+
+                //// Create the temporary table
+                //var createTempTableQuery = @"
+                //         DROP TEMPORARY TABLE IF EXISTS TempTax;
+                //        CREATE TEMPORARY TABLE TempTax (
+                //            emp_no VARCHAR(50),
+                //            Monthlysalary DECIMAL(10, 2),
+                //            Annualsalary DECIMAL(10, 2),
+                //            AnnualTax DECIMAL(10, 2),
+                //            MonthlyTax DECIMAL(10, 2)
+                //        );";
+                //await con.ExecuteAsync(createTempTableQuery, transaction: trans);
+
+                //foreach (var taxDetail in taxDetails)
+                //{
+                //    // Insert data into the temporary table
+                //    var insertIntoTempTableQuery = @"
+                //            INSERT INTO TempTax (emp_no, Monthlysalary, Annualsalary)
+                //            SELECT 
+                //                hdr.emp_no, 
+                //                hdr.FixGross - IFNULL(dtl.amount, 0) AS Monthlysalary, 
+                //                (hdr.FixGross - IFNULL(dtl.amount, 0)) * 12 AS Annualsalary
+                //            FROM 
+                //                hr_salaryprocessed_hdr hdr
+                //            LEFT JOIN 
+                //                hr_salaryprocessed_dtl dtl ON hdr.emp_no = dtl.emp_no 
+                //                AND dtl.salarymonth = @SalaryMonth 
+                //                AND dtl.salaryyear = @SalaryYear 
+                //                AND dtl.glcode = 167
+                //            WHERE 
+                //                hdr.emp_no = @Emp_No 
+                //                AND hdr.salarymonth = @SalaryMonth 
+                //                AND hdr.salaryyear = @SalaryYear 
+                //                AND hdr.payment_mode = @Payment_Mode";
+
+                //    await con.ExecuteAsync(insertIntoTempTableQuery, new
+                //    {
+                //        SalaryMonth = taxDetail.SalaryMonth,
+                //        SalaryYear = taxDetail.SalaryYear,
+                //        Emp_No = taxDetail.Emp_No,
+                //        Payment_Mode = "Bank"
+                //    }, transaction: trans);
+
+                //    // Update the TempTax table with tax calculations
+                //    var updateTaxCalculationQuery = @"
+                //            UPDATE TempTax
+                //            SET AnnualTax = CASE
+                //                WHEN Annualsalary <= 600000 THEN 0
+                //                WHEN Annualsalary <= 1200000 THEN (0.05 * (Annualsalary - 600000))
+                //                WHEN Annualsalary <= 2200000 THEN (30000 + 0.15 * (Annualsalary - 1200000))
+                //                WHEN Annualsalary <= 3200000 THEN (180000 + 0.25 * (Annualsalary - 2200000))
+                //                WHEN Annualsalary <= 4100000 THEN (430000 + 0.30 * (Annualsalary - 3200000))
+                //                ELSE (700000 + 0.35 * (Annualsalary - 4100000))
+                //            END;";
+                //    await con.ExecuteAsync(updateTaxCalculationQuery, transaction: trans);
+
+                //    // Update MonthlyTax in the TempTax table
+                //    var updateMonthlyTaxQuery = @"
+                //            UPDATE TempTax
+                //            SET MonthlyTax = AnnualTax / 12;";
+                //    await con.ExecuteAsync(updateMonthlyTaxQuery, transaction: trans);
+
+                //    // Select MonthlyTax from TempTax for the given employee
+                //    var selectTaxQuery = @"
+                //            SELECT MonthlyTax 
+                //            FROM TempTax 
+                //            WHERE emp_no = @Emp_No;";
+                //    var monthlyTax = await con.ExecuteScalarAsync<decimal>(selectTaxQuery, new { Emp_No = taxDetail.Emp_No }, transaction: trans);
+
+                //    // Update the hr_salaryprocessed_hdr table with MonthlyTax
+                //    var updateSalaryHdrQuery = @"
+                //            UPDATE hr_salaryprocessed_hdr
+                //            SET tax = @MonthlyTax
+                //            WHERE emp_no = @Emp_No
+                //            AND salaryyear = @SalaryYear
+                //            AND salarymonth = @SalaryMonth";
+                //    result = await con.ExecuteAsync(updateSalaryHdrQuery, new
+                //    {
+                //        Emp_No = taxDetail.Emp_No,
+                //        SalaryYear = taxDetail.SalaryYear,
+                //        SalaryMonth = taxDetail.SalaryMonth,
+                //        MonthlyTax = monthlyTax
+                //    }, transaction: trans);
+
+
+                //    var NetPay = @"
+                //            UPDATE hr_salaryprocessed_hdr
+                //            SET NetPay = Grosspay - Total_deduction - tax
+                //            WHERE emp_no = @Emp_No
+                //            AND salaryyear = @SalaryYear
+                //            AND salarymonth = @SalaryMonth";
+                //    result = await con.ExecuteAsync(NetPay, new
+                //    {
+                //        Emp_No = taxDetail.Emp_No,
+                //        SalaryYear = taxDetail.SalaryYear,
+                //        SalaryMonth = taxDetail.SalaryMonth,
+                //        MonthlyTax = monthlyTax
+                //    }, transaction: trans);
+
+                //    var amount_bank = @"
+                //            UPDATE hr_salaryprocessed_hdr
+                //            SET amount_bank = fixgross - tax
+                //            WHERE emp_no = @Emp_No
+                //            AND salaryyear = @SalaryYear
+                //            AND salarymonth = @SalaryMonth";
+                //    result = await con.ExecuteAsync(amount_bank, new
+                //    {
+                //        Emp_No = taxDetail.Emp_No,
+                //        SalaryYear = taxDetail.SalaryYear,
+                //        SalaryMonth = taxDetail.SalaryMonth,
+                //        MonthlyTax = monthlyTax
+                //    }, transaction: trans);
+
+                //    var amount_cash = @"
+                //            UPDATE hr_salaryprocessed_hdr
+                //            SET amount_cash = netpay - amount_bank
+                //            WHERE emp_no = @Emp_No
+                //            AND salaryyear = @SalaryYear
+                //            AND salarymonth = @SalaryMonth";
+                //    result = await con.ExecuteAsync(amount_cash, new
+                //    {
+                //        Emp_No = taxDetail.Emp_No,
+                //        SalaryYear = taxDetail.SalaryYear,
+                //        SalaryMonth = taxDetail.SalaryMonth,
+                //        MonthlyTax = monthlyTax
+                //    }, transaction: trans);
+
+                //    var Total_deduction = @"
+                //            UPDATE hr_salaryprocessed_hdr
+                //            SET Total_deduction = Total_deduction - tax 
+                //            WHERE emp_no = @Emp_No
+                //            AND salaryyear = @SalaryYear
+                //            AND salarymonth = @SalaryMonth";
+                //    result = await con.ExecuteAsync(Total_deduction, new
+                //    {
+                //        Emp_No = taxDetail.Emp_No,
+                //        SalaryYear = taxDetail.SalaryYear,
+                //        SalaryMonth = taxDetail.SalaryMonth,
+                //        MonthlyTax = monthlyTax
+                //    }, transaction: trans);
+
+
+
+
+                //}
+
+
+
+
             }
 
             trans.Commit();
-            con.CloseAsync().Wait();
+            //con.CloseAsync().Wait();
         }
         catch (MySqlException ex)
         {
@@ -503,7 +1003,6 @@ INSERT INTO hr_penalty_fine VALUES (@CID, @emp_No,@city,'E', 1,@fineDate ,'Carry
         return result;
 
     }
-
     private int MasterDetailEntryForTemp(DataSet ds, MySqlConnection con)
     {
 
@@ -586,10 +1085,10 @@ INSERT INTO hr_penalty_fine VALUES (@CID, @emp_No,@city,'E', 1,@fineDate ,'Carry
         query = " DELETE h FROM  hr_salaryprocessed_hdr h WHERE  h.emp_no = @emp_no AND h.SalaryYear = @year AND h.SalaryMonth = @month";
         rowsaffected += DAL.ExecuteNonQuery(con, CommandType.Text, query, new MySqlParameter("@month", int.Parse(ddlMonth.SelectedValue)), new MySqlParameter("@year", int.Parse(ddlYear.SelectedValue)), new MySqlParameter("@emp_no", Emp_code));
 
-      //  query = @"DELETE a FROM hr_employeeloandeduction a INNER JOIN hr_employeedepartmentdetails b ON a.emp_no=b.emp_no
+        //  query = @"DELETE a FROM hr_employeeloandeduction a INNER JOIN hr_employeedepartmentdetails b ON a.emp_no=b.emp_no
         //          WHERE b.emp_no = @emp_no AND @salarydate BETWEEN b.fromdate AND IFNULL(b.todate,'2099-08-28') AND a.comments=@comments ";
 
-       // rowsaffected += DAL.ExecuteNonQuery(con, CommandType.Text, query, new MySqlParameter("@salarydate", salarydate), new MySqlParameter("@comments", "From Salary of " + ddlMonth.SelectedItem.Text + " " + ddlYear.SelectedValue), new MySqlParameter("@emp_no", Emp_code));
+        // rowsaffected += DAL.ExecuteNonQuery(con, CommandType.Text, query, new MySqlParameter("@salarydate", salarydate), new MySqlParameter("@comments", "From Salary of " + ddlMonth.SelectedItem.Text + " " + ddlYear.SelectedValue), new MySqlParameter("@emp_no", Emp_code));
     }
 
     private void DeleteLogDetail(MySqlConnection con, string Emp_code)
@@ -598,12 +1097,12 @@ INSERT INTO hr_penalty_fine VALUES (@CID, @emp_No,@city,'E', 1,@fineDate ,'Carry
         DAL.ExecuteNonQuery(con, CommandType.Text, query, new MySqlParameter("@month", int.Parse(ddlMonth.SelectedValue)), new MySqlParameter("@year", int.Parse(ddlYear.SelectedValue)), new MySqlParameter("@emp_no", Emp_code));
 
 
-    
+
         query = @"DELETE a FROM hr_employeeloandeduction a INNER JOIN hr_employeedepartmentdetails b ON a.emp_no=b.emp_no
                   WHERE b.emp_no = @emp_no AND @salarydate BETWEEN b.fromdate AND IFNULL(b.todate,'2099-08-28') AND a.comments=@comments  ";
         DAL.ExecuteNonQuery(con, CommandType.Text, query, new MySqlParameter("@salarydate", salarydate), new MySqlParameter("@comments", "From Salary of " + ddlMonth.SelectedItem.Text + " " + ddlYear.SelectedValue), new MySqlParameter("@emp_no", Emp_code));
-   
-    
+
+
     }
     private bool DeleteRecordsFromGl(MySqlConnection con, string Emp_code)
     {
@@ -731,8 +1230,6 @@ INSERT INTO hr_penalty_fine VALUES (@CID, @emp_No,@city,'E', 1,@fineDate ,'Carry
         return isproceed;
     }
 
-
-
     protected void CreateReversalVouchers(MySqlConnection con, string empno, int isReprocessed)
     {
         try
@@ -771,35 +1268,89 @@ INSERT INTO hr_penalty_fine VALUES (@CID, @emp_No,@city,'E', 1,@fineDate ,'Carry
         try
         {
             string GLCatlog = ConfigurationManager.AppSettings["GLCatlog"].ToString();
-            DataTable dtvouchers = DAL.ExecuteDataTable(con, CommandType.Text, "select SalaryMonth,SalaryYear,Emp_No from hr_salaryprocessed_hdr where IsProcessed=0  and SalaryMonth=" + ddlMonth.SelectedValue + " and SalaryYear=" + ddlYear.SelectedValue + " and emp_no= '" + empno + "'"); //and IsReprocessed=1
+            DataTable dtvouchers = DAL.ExecuteDataTable(con, CommandType.Text,
+                "select SalaryMonth,SalaryYear,Emp_No from hr_salaryprocessed_hdr " +
+                "where IsProcessed=0 and SalaryMonth=" + ddlMonth.SelectedValue +
+                " and SalaryYear=" + ddlYear.SelectedValue + " and emp_no= '" + empno + "'"); //and IsReprocessed=1
+
             if (dtvouchers.Rows.Count > 0)
             {
                 foreach (DataRow dr in dtvouchers.Rows)
                 {
-                    MySqlCommand cmd = new MySqlCommand();
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Connection = con;
-                    cmd.CommandText = GLCatlog + "CreateJvForSalary";//"sp_PostSalary";
-                    cmd.CommandTimeout = 1000;
-                    cmd.Parameters.AddWithValue("@smonth", Convert.ToInt32(dr["SalaryMonth"].ToString()));
-                    cmd.Parameters.AddWithValue("@syear", Convert.ToInt32(dr["SalaryYear"].ToString()));
+                    // Update the finance_vouchersubsidary table
+                    string updateQuery = @"
+    UPDATE lcs_finance.finance_vouchersubsidary
+    SET IsDeleted = 1
+    WHERE payeeid = @empno 
+      AND narration LIKE CONCAT('%', @narration, '%') 
+      AND vouchernumber LIKE CONCAT(@vouchernumber, '%')";
+
+                    using (MySqlCommand updateCmd = new MySqlCommand(updateQuery, con))
+                    {
+                        // Adding parameters to the query
+                        updateCmd.Parameters.AddWithValue("@empno", dr["Emp_No"]); // Assuming dr["Emp_No"] is a string or convertible.
+                        updateCmd.Parameters.AddWithValue("@narration", "for 12 2024"); // Avoid hardcoding; consider making this configurable.
+                        updateCmd.Parameters.AddWithValue("@vouchernumber", "JV");      // Pass only the prefix without wildcards.
+
+                        // Execute the query
+                        updateCmd.ExecuteNonQuery();
+                    }
+
+
+                    // Execute the stored procedure
+                    MySqlCommand cmd = new MySqlCommand
+                    {
+                        CommandType = CommandType.StoredProcedure,
+                        Connection = con,
+                        CommandText = GLCatlog + "createnewjv", // Stored procedure name
+                        CommandTimeout = 1000
+                    };
                     cmd.Parameters.AddWithValue("@empno", dr["Emp_No"].ToString());
-                    //  cmd.Parameters.AddWithValue("@pType", "H");
-
-                    var a = cmd.ExecuteReaderAsync();
+                    cmd.ExecuteReaderAsync();
                 }
-
             }
-
         }
         catch (MySqlException exx)
         {
 
         }
-
     }
+
+
+    //protected void CreateJournalVouchers(MySqlConnection con, string empno)
+    //{
+    //    try
+    //    {
+    //        string GLCatlog = ConfigurationManager.AppSettings["GLCatlog"].ToString();
+    //        DataTable dtvouchers = DAL.ExecuteDataTable(con, CommandType.Text, "select SalaryMonth,SalaryYear,Emp_No from hr_salaryprocessed_hdr where IsProcessed=0  and SalaryMonth=" + ddlMonth.SelectedValue + " and SalaryYear=" + ddlYear.SelectedValue + " and emp_no= '" + empno + "'"); //and IsReprocessed=1
+    //        if (dtvouchers.Rows.Count > 0)
+    //        {
+    //            foreach (DataRow dr in dtvouchers.Rows)
+    //            {
+    //                MySqlCommand cmd = new MySqlCommand();
+    //                cmd.CommandType = CommandType.StoredProcedure;
+    //                cmd.Connection = con;
+    //                cmd.CommandText = GLCatlog + "createnewjv";//"sp_PostSalary";
+    //                cmd.CommandTimeout = 1000;
+    //              //  cmd.Parameters.AddWithValue("@smonth", Convert.ToInt32(dr["SalaryMonth"].ToString()));
+    //               // cmd.Parameters.AddWithValue("@syear", Convert.ToInt32(dr["SalaryYear"].ToString()));
+    //                cmd.Parameters.AddWithValue("@empno", dr["Emp_No"].ToString());
+    //                //  cmd.Parameters.AddWithValue("@pType", "H");
+
+    //                var a = cmd.ExecuteReaderAsync();
+    //            }
+
+    //        }
+
+    //    }
+    //    catch (MySqlException exx)
+    //    {
+
+    //    }
+
+    //}
     protected void btnsave_Click(object sender, EventArgs e)
-     {
+    {
         if (int.Parse(ddlMonth.SelectedValue) - 1 == 0)
         {
             from = new DateTime(int.Parse(ddlYear.SelectedValue) - 1, 12, 26);
@@ -847,17 +1398,17 @@ INSERT INTO hr_penalty_fine VALUES (@CID, @emp_No,@city,'E', 1,@fineDate ,'Carry
                        fixed_extra_days = true;
                    }*/
                 //*** Getting Fuel Prices ***///
-             //   qry = "SELECT TYPE, Price FROM hr_fuelprices WHERE FromDate  BETWEEN @from AND @to AND TYPE='002' ORDER BY price ASC LIMIT 1";
+                //   qry = "SELECT TYPE, Price FROM hr_fuelprices WHERE FromDate  BETWEEN @from AND @to AND TYPE='002' ORDER BY price ASC LIMIT 1";
                 List<MySqlParameter> _params = new List<MySqlParameter>()
                         {   new MySqlParameter("@salarydate",salarydate.ToString("yyyy-MM-dd")),
                             new MySqlParameter("@from",from.ToString("yyyy-MM-dd")),
                             new MySqlParameter("@to",to.ToString("yyyy/MM/dd")),
                             new MySqlParameter("@emp_no", DBNull.Value)
                         };
-             //   fuel_prices = DAL.ExecuteDataTable(con, CommandType.Text, qry, _params.ToArray());
+                //   fuel_prices = DAL.ExecuteDataTable(con, CommandType.Text, qry, _params.ToArray());
 
                 FuelAvrgPric = LCS.GetFuelAvrfPrice(con, from, to, int.Parse(ddlYear.SelectedValue), int.Parse(ddlMonth.SelectedValue));
-
+                FuelAvrgPric1 = LCS.GetFuelAvrfPrice1(con, from, to, int.Parse(ddlYear.SelectedValue), int.Parse(ddlMonth.SelectedValue));
                 //** Getting Tax Detail ***////
                 qry = "SELECT htd.sno,htd.LimitFrom,htd.LimitTo,htd.Pct_Amount,htd.Fix_Amount FROM hr_tax_hdr hth INNER JOIN hr_tax_dtl htd ON hth.Code = htd.TaxCode WHERE @salarydate BETWEEN hth.DateFrom AND IFNULL(hth.DateTo,'2099-08-28') ORDER BY htd.sno ASC";
                 taxSlabList = con.QueryAsync<TaxSlabList>(qry, new { @salarydate = salarydate.ToString("yyyy/MM/dd") }).Result.ToList(); //DAL.ExecuteDataTable(con, CommandType.Text, qry, _params.ToArray());
@@ -910,7 +1461,7 @@ INSERT INTO hr_penalty_fine VALUES (@CID, @emp_No,@city,'E', 1,@fineDate ,'Carry
                                         /*
                                          ** IsPaid and isReProcess checks here
                                          */
-                                        if (dtAlreadyProcessed.Rows.Count > 0)
+                                        if (dtAlreadyProcessed.Rows.Count >= 0)
                                         {
                                             DeleteLogDetail(con, Emp_code);
                                             Ds = ProcessRecords(con, data);
@@ -927,7 +1478,8 @@ INSERT INTO hr_penalty_fine VALUES (@CID, @emp_No,@city,'E', 1,@fineDate ,'Carry
                                                     //MaintainLog(con, Emp_code);
                                                     DeleteRecords(con, Emp_code);
                                                     result += MasterDetailEntry(Ds, con).Result;
-                                                    CreateJournalVouchers(con, Emp_code);
+                                                    result += Tax_correct(Ds, con).Result;
+                                                    // CreateJournalVouchers(con, Emp_code);
                                                 }
                                                 else if (!(Convert.ToBoolean(dtHDR.Rows[0]["IsPaid"])) && (Convert.ToBoolean(dtHDR.Rows[0]["IsReprocessed"])))// didnt paid last diff entry
                                                 {
@@ -936,8 +1488,9 @@ INSERT INTO hr_penalty_fine VALUES (@CID, @emp_No,@city,'E', 1,@fineDate ,'Carry
                                                     CreateReversalVouchers(con, Emp_code, isReprocessed);
                                                     DeleteRecords(con, Emp_code);
                                                     result += MasterDetailEntry(Ds, con).Result; ;
+                                                    result += Tax_correct(Ds, con).Result;
                                                     rowsDiff += UpdateDifference(con, Emp_code);
-                                                    CreateJournalVouchers(con, Emp_code);
+                                                    // CreateJournalVouchers(con, Emp_code);
                                                 }
                                                 else // ispaid
                                                 {
@@ -963,8 +1516,9 @@ INSERT INTO hr_penalty_fine VALUES (@CID, @emp_No,@city,'E', 1,@fineDate ,'Carry
                                             else
                                             {
                                                 DeleteRecords(con, Emp_code);
-                                                result += MasterDetailEntry(Ds, con).Result; ;
-                                                CreateJournalVouchers(con, Emp_code);
+                                                result += MasterDetailEntry(Ds, con).Result;
+                                                result += Tax_correct(Ds, con).Result;
+                                                //  CreateJournalVouchers(con, Emp_code);
                                             }
 
 
@@ -1086,7 +1640,7 @@ INSERT INTO hr_penalty_fine VALUES (@CID, @emp_No,@city,'E', 1,@fineDate ,'Carry
         {
             deduction = 0;
             var emp_no = dr["Emp_No"].ToString();
-         
+
 
             if (!ProcessSalary(con, emp_no))
             {
@@ -1103,6 +1657,112 @@ INSERT INTO hr_penalty_fine VALUES (@CID, @emp_No,@city,'E', 1,@fineDate ,'Carry
             ProcessFuel(con, emp_no);
             ProcessFuelCardAmountPerDay(con, emp_no);
             getgrosspay(con, emp_no);
+
+
+            //var CurrentFlag = "";
+            //if (paymentmode == "C")
+            //{
+            //    CurrentFlag = "Cash";
+            //}
+            //else if (paymentmode == "Q")
+            //{
+            //    CurrentFlag = "Cheuqe";
+            //    paymentmode = "B";
+            //}
+            //else
+            //{
+            //    CurrentFlag = "Bank";
+            //}
+
+
+
+
+            //DataRow row = Ds.Tables[0].NewRow();
+
+            //row["SalaryYear"] = ddlYear.SelectedValue;
+            //row["SalaryMonth"] = ddlMonth.SelectedValue;
+            //row["Emp_No"] = emp_no;
+            //row["Dept"] = Department;
+            //row["SalaryProcessedDate"] = DateTime.Now;
+            //row["BasicSalary"] = basicsalary;
+            //row["WorkedDays"] = workeddays;
+            //if (workeddays <= 0)
+            //{
+            //    row["NetPay"] = 0;
+            //    //  row["Total_Deduction"] = grosspay;
+            //    row["Total_Deduction"] = total_deductions;
+            //}
+            //else
+            //{
+            //    row["Total_Deduction"] = total_deductions;
+            //    row["NetPay"] = grosspay - total_deductions;
+            //}
+
+            //row["currentsalary"] = currentsalary;
+            //row["AbsentDays"] = absents;
+            //row["RAbsentDays"] = Rule_absents;
+            //row["Absent_amt"] = absentamount;
+            //row["OT_Amount"] = "0";
+            //row["PT_Amount"] = PartTime;
+            //row["extra_hours"] = extra_hours;
+            //row["extra_hours_amt"] = extra_hours_amt;
+            //row["extra_days"] = extra_days;
+            //row["extra_days_amt"] = extra_days_amt;
+            //row["extra_fuel"] = extra_fuel;
+            //row["extra_fuel_amt"] = extra_fuel_amt;
+            //row["extra_amount"] = extra_amount;
+            //row["Extra_Amount_Taxable"] = extra_amountTaxable;
+            //row["Fuel_pday"] = fuelperday;
+            //if (fueldays > 0)
+            //    row["Fuel_days"] = fueldays;
+            //else
+            //    row["Fuel_days"] = 0;
+            //if (totalfuelamount > 0)
+            //    row["Fuel_Amount"] = totalfuelamount;
+            //else
+            //    row["Fuel_Amount"] = 0;
+            //row["Fuel_Card_Usage"] = fuelCardUsage;
+            //row["FuelCard_Qty_Usage"] = fuelCardQtyUsage;
+            //row["CommAmount"] = commamount;
+            //row["CODKPIBonus"] = CODKPIBonus;
+            //row["CODKPIDeduction"] = CODKPIDeduction;
+            //row["Allowances"] = allowance;
+            //row["Deductions"] = deduction + PenaltyDeduction;
+            //row["Loan"] = loan;
+            //row["Loan_balance"] = loan_balance;
+            //row["Advance"] = Advance_salary;
+            //row["Tax"] = tax;
+            //row["GrossPay"] = grosspay;
+            ////    row["Total_Deduction"] = total_deductions;
+            ////     row["NetPay"] = Math.Round(grosspay - total_deductions);
+            //row["CashPayment"] = cashamount;
+            //row["amount_bank"] = Amount_bank;
+            //row["amount_cash"] = amount_cash;
+            //row["Payment_mode"] = CurrentFlag;
+            //row["Comments"] = "Salary of " + ddlMonth.SelectedItem.Text + " " + ddlYear.SelectedValue;
+            //row["CreatedBy"] = StateHelper.userid;
+            //row["Created_Date"] = DateTime.Now;
+            //row["UpdatedBy"] = StateHelper.userid;
+            //row["Updated_Date"] = DateTime.Now;
+            //row["createdStation"] = station;
+            //row["CreatedLocation"] = location;
+            //row["Type"] = paymentmode;
+
+            ////additional columns
+            //row["IsPrint"] = 0;
+            //row["IsPaid"] = 0;
+            //row["IsViewable"] = 0;
+            //row["IsProcessed"] = 0;
+            //row["error"] = DBNull.Value;
+            //row["isShiftedtoarrears"] = 0;
+            //row["Arrears"] = DBNull.Value;
+            //row["dupCount"] = 0;
+            //row["IsReverse"] = 0;
+            //row["Pvtype"] = DBNull.Value;
+            //row["IsReprocessed"] = 0;
+            //row["IsCPVMade"] = 0;
+            //row["IsBPVMade"] = 0;
+            //row["CPVCount"] = 0;
 
             var CurrentFlag = "";
             if (paymentmode == "C")
@@ -1134,14 +1794,15 @@ INSERT INTO hr_penalty_fine VALUES (@CID, @emp_No,@city,'E', 1,@fineDate ,'Carry
             if (workeddays <= 0)
             {
                 row["NetPay"] = 0;
-                row["Total_Deduction"] = grosspay;
+                //  row["Total_Deduction"] = grosspay;
+                row["Total_Deduction"] = total_deductions;
             }
             else
             {
                 row["Total_Deduction"] = total_deductions;
                 row["NetPay"] = grosspay - total_deductions;
             }
-           
+
             row["currentsalary"] = currentsalary;
             row["AbsentDays"] = absents;
             row["RAbsentDays"] = Rule_absents;
@@ -1171,7 +1832,7 @@ INSERT INTO hr_penalty_fine VALUES (@CID, @emp_No,@city,'E', 1,@fineDate ,'Carry
             row["CODKPIBonus"] = CODKPIBonus;
             row["CODKPIDeduction"] = CODKPIDeduction;
             row["Allowances"] = allowance;
-            row["Deductions"] = deduction+PenaltyDeduction;
+            row["Deductions"] = deduction + PenaltyDeduction;
             row["Loan"] = loan;
             row["Loan_balance"] = loan_balance;
             row["Advance"] = Advance_salary;
@@ -1208,6 +1869,9 @@ INSERT INTO hr_penalty_fine VALUES (@CID, @emp_No,@city,'E', 1,@fineDate ,'Carry
             row["IsBPVMade"] = 0;
             row["CPVCount"] = 0;
 
+
+
+
             Ds.Tables[0].Rows.Add(row);
             decimal netPay = grosspay - total_deductions;
             DataRow rowPlnty = Ds.Tables[2].NewRow();
@@ -1230,7 +1894,7 @@ INSERT INTO hr_penalty_fine VALUES (@CID, @emp_No,@city,'E', 1,@fineDate ,'Carry
                 rowPlnty["city_id"] = dropDownCity.SelectedValue.ToString();
                 rowPlnty["FineDate"] = chkfinedate;
                 rowPlnty["amount"] = netPay * -1;
-                Ds.Tables[2].Rows.Add(rowPlnty); 
+                Ds.Tables[2].Rows.Add(rowPlnty);
 
             }
             else
@@ -1394,12 +2058,13 @@ INSERT INTO hr_penalty_fine VALUES (@CID, @emp_No,@city,'E', 1,@fineDate ,'Carry
         tax_deduct_on = 0;
         paymentmode = "";
 
-       
-       
 
-        int noofdays;//= DateTime.DaysInMonth(int.Parse(ddlYear.SelectedValue), int.Parse(ddlMonth.SelectedValue));
-        int[] tempnoofdays = LCS.GetListOfDayss(to, from);
-        noofdays = tempnoofdays.Count();
+
+
+        // int noofdays;//= DateTime.DaysInMonth(int.Parse(ddlYear.SelectedValue), int.Parse(ddlMonth.SelectedValue));
+        // int[] tempnoofdays = LCS.GetListOfDayss(to, from);
+        // noofdays = tempnoofdays.Count();
+        int noofdays = 28;
         qry = "SELECT Absents, Sundays,Holidays,Late,Leaves,ruleAbsents,Notout,Early,adjustmentLate,adjustmentAbsent,adjustmentRAbsent FROM hr_employeeattendanceprocess WHERE YEAR='" + ddlYear.SelectedValue + "' AND MONTH='" + ddlMonth.SelectedValue + "' AND emp_no='" + emp_no + "' ";
         List<MySqlParameter> _params = new List<MySqlParameter>()
                         {
@@ -1428,7 +2093,7 @@ INSERT INTO hr_penalty_fine VALUES (@CID, @emp_No,@city,'E', 1,@fineDate ,'Carry
                 }
                 else
                 {
-                    absents = Convert.ToInt16(dt.Rows[0]["Absents"]) - adjustmentAbsent  ; //-leaves
+                    absents = Convert.ToInt16(dt.Rows[0]["Absents"]) - adjustmentAbsent; //-leaves
                     if (absents < 0)
                     {
                         absents = 0;
@@ -1469,13 +2134,13 @@ INSERT INTO hr_penalty_fine VALUES (@CID, @emp_No,@city,'E', 1,@fineDate ,'Carry
                 }
                 else
                 {
-               
-                    workeddays = noofdays - (absents + Rule_absents );
-                    totalfueldays = noofdays - (Sundays + Holidays + absents + Rule_absents + leaves); 
+
+                    workeddays = noofdays - (absents + Rule_absents);
+                    totalfueldays = noofdays - (Sundays + Holidays + absents + Rule_absents + leaves);
                 }
 
                 //fueldays = noofdays - (absents + Convert.ToInt16(dt.Rows[0]["Sundays"]) + adjustmentAbsent);      adjustment Absent has to be include in fuel days as per order of Mr. Asif 19 June 2017
-                fueldays = noofdays - (absents + Sundays + Holidays + Rule_absents+ leaves);
+                fueldays = noofdays - (absents + Sundays + Holidays + Rule_absents + leaves);
                 fueldays = workeddays == 0 ? 0 : fueldays;
                 basicsalary = LCS.GetCurrentSalary(con, emp_no, salarydate, out tax_deduct_on, out paymentmode);
                 _params.Clear();
@@ -1579,12 +2244,12 @@ INSERT INTO hr_penalty_fine VALUES (@CID, @emp_No,@city,'E', 1,@fineDate ,'Carry
             }
         }
 
-        List<string> routeIDs = con.QueryAsync<string>($@"SELECT r.RouteCode FROM hr_employeeroutecode r WHERE r.Emp_No = @emp AND r.citycode = @citycode AND r.ToDate IS NULL And r.Codetype not in (3) ; ", new { @citycode = dropDownCity.SelectedValue.ToString(),@emp = emp_no }, commandTimeout: int.MaxValue).Result.ToList();
-        if (routeIDs!=null && routeIDs.Count>0)
+        List<string> routeIDs = con.QueryAsync<string>($@"SELECT r.RouteCode FROM hr_employeeroutecode r WHERE r.Emp_No = @emp AND r.citycode = @citycode AND r.ToDate IS NULL And r.Codetype not in (3) ; ", new { @citycode = dropDownCity.SelectedValue.ToString(), @emp = emp_no }, commandTimeout: int.MaxValue).Result.ToList();
+        if (routeIDs != null && routeIDs.Count > 0)
         {
             var ObjCodKpi = con.Query<CODKPIModel>(@"SELECT cd.Cour_id, cd.CODBonus AS CODBonus,cd.CODDeduction AS CODDeduction FROM hr_codcommission cd 
 WHERE cd.month= @month  AND cd.year= @year AND cd.City = @citycode AND cd.Cour_id IN @COUR ;", new { @COUR = routeIDs, @citycode = dropDownCity.SelectedValue.ToString(), @year = ddlYear.SelectedValue, @month = ddlMonth.SelectedValue }, commandTimeout: int.MaxValue).ToList();
-            
+
             foreach (var item in ObjCodKpi)
             {
                 if (item.CODBonus > 0 || item.CODDeduction > 0)
@@ -1607,11 +2272,148 @@ WHERE cd.month= @month  AND cd.year= @year AND cd.City = @citycode AND cd.Cour_i
 
         }
 
-        qry = $@"SELECT IFNULL(SUM((DOM_CREDIT+LOCAL_CREDIT+LOCAL_DLD+DomesticDelivery+INTL_CREDIT+COD+OVERNIGHT+YB1KG+YB2KG+YB5KG+YB10KG+YB15KG+YB25KG+FLAYER+DETAIN+OVERLAND+PREPAID+LOVELINE+INTL_CASH+OLE_Credit_Booking+OLE_Dispatch_Proper+OLE_Transit_Dispatch+OLE_Delivery_OPS+OLE_Delivery+MOFA_OTO+MOFA_OTD+Rms_Cod_Booking +
-              `CEB_UpTo_2Kg` + `CEB_Above_2Kg` + `Cor_Economy_Booking` + `Cor_Ole_Booking` + `CASH_EXP_BKG_UpTo_2Kg` + `CASH_EXP_BKG_Above_2Kg` + `CASH_Leop_BOX_Above_2Kg`  + `CASH_Economy_Booking` + `CASH_OLE_Booking`+`Insurance_Com`
-              ))+(SELECT IFNULL(SUM(Amount),0) FROM `hr_empcommadjdtl` WHERE YEAR = " + ddlYear.SelectedValue + " AND MONTH = " + ddlMonth.SelectedValue + " AND Emp_no = '" + emp_no + "'),0) - IFNULL(SUM(Retail_Deduction),0) AS Commission FROM hr_commissionprocess WHERE YEAR=" + ddlYear.SelectedValue + " AND MONTH=" + ddlMonth.SelectedValue + " AND emp_no= '" + emp_no + "' ";
+        qry = $@"SELECT 
+IFNULL(SUM((
+IFNULL(DOM_CREDIT,0)
++
+IFNULL(LOCAL_CREDIT,0)
++
+IFNULL(LOCAL_DLD,0)
++
+IFNULL(DomesticDelivery,0)
++
+IFNULL(INTL_CREDIT,0)
++
+IFNULL(COD,0)
++
+IFNULL(OVERNIGHT,0)
++
+IFNULL(YB1KG,0)
++
+IFNULL(YB2KG,0)
++
+IFNULL(YB5KG,0)
++
+IFNULL(YB10KG,0)
++
+IFNULL(YB15KG,0)
++
+IFNULL(YB25KG,0)
++
+IFNULL(FLAYER,0)
++
+IFNULL(DETAIN,0)
++
+IFNULL(OVERLAND,0)
++
+IFNULL(PREPAID,0)
++
+IFNULL(LOVELINE,0)
++
+IFNULL(INTL_CASH,0)
++
+IFNULL(OLE_Credit_Booking,0)
++
+IFNULL(OLE_Dispatch_Proper,0)
++
+IFNULL(OLE_Transit_Dispatch,0)
++
+IFNULL(OLE_Delivery_OPS,0)
++
+IFNULL(OLE_Delivery,0)
++
+IFNULL(MOFA_OTO,0)
++
+IFNULL(MOFA_OTD,0)
++
+IFNULL(Rms_Cod_Booking ,0)
++
+IFNULL(AllInOne ,0)
++ 
+IFNULL(DocumnetCare ,0)
++ 
+IFNULL(MTD ,0)
++ 
+IFNULL(VAS ,0)
++ 
+IFNULL(IntlDox ,0)
++ 
+IFNULL(IntlEconomy  ,0)
++ 
+IFNULL(IntlParcel ,0)
++ 
+IFNULL(ONUpto1kg ,0)
++ 
+IFNULL(ONAbove1kg ,0)
++ 
+IFNULL(ONUpto1kgRetailCOD ,0)
++ 
+IFNULL(ONAbove1kgRetailCOD ,0)
++
+IFNULL(EconomyRetail  ,0)
++ 
+IFNULL(YB1KGRetail  ,0)
++ 
+IFNULL(YB2KGRetail  ,0)
++ 
+IFNULL(YB5KGRetail  ,0)
++ 
+IFNULL(YB10KGRetail ,0)
++ 
+IFNULL(YB15KGRetail  ,0)
++ 
+IFNULL(YB25KGRetail ,0)
++ 
+IFNULL(MyCollect  ,0)
++ 
+IFNULL(Attestation ,0)
++
+IFNULL(CEB_UpTo_2Kg ,0)
++ 
+IFNULL(CEB_Above_2Kg ,0)
++ 
+IFNULL(Cor_Economy_Booking,0) 
++ 
+IFNULL(Cor_Ole_Booking,0)
++
+IFNULL(CEB_Upto_2KG_Exis,0) 
++ 
+IFNULL(CEB_Upto_2KG_New ,0)
++ 
+IFNULL(CEB_Above_2Kg_Exis ,0)
++ 
+IFNULL(CEB_Above_2Kg_New ,0)
++ 
+IFNULL(ECON_Credit_Booking_Exis ,0)
++ 
+IFNULL(ECON_Credit_Booking_New,0)
++ 
+IFNULL(OLE_CORP_Booking_Exis ,0)
++ 
+IFNULL(OLE_CORP_Booking_New,0) 
++ 
+IFNULL(Project_Local_Exis,0) 
++ 
+IFNULL(Project_Local_New ,0)
++ 
+IFNULL(Project_Domestic_Exis ,0)
++ 
+IFNULL(Project_Domestic_New,0)
++ 
+IFNULL(CASH_EXP_BKG_UpTo_2Kg ,0)
++ 
+IFNULL(CASH_EXP_BKG_Above_2Kg ,0)
++ 
+IFNULL(CASH_Leop_BOX_Above_2Kg  ,0)
++ 
+IFNULL(CASH_Economy_Booking ,0)
++ 
+IFNULL(CASH_OLE_Booking,0)
++
+IFNULL(Insurance_Com,0)
+)) +(SELECT IFNULL(SUM(Amount),0) FROM hr_empcommadjdtl WHERE YEAR = " + ddlYear.SelectedValue + " AND MONTH = " + ddlMonth.SelectedValue + " AND Emp_no = '" + emp_no + "'),0) - IFNULL(SUM(Retail_Deduction),0) AS Commission FROM hr_commissionprocess WHERE YEAR=" + ddlYear.SelectedValue + " AND MONTH=" + ddlMonth.SelectedValue + " AND emp_no= '" + emp_no + "' ";
 
-       
+
 
         dt = DAL.ExecuteDataTable(con, CommandType.Text, qry);
         if (dt != null)
@@ -1690,24 +2492,298 @@ WHERE cd.month= @month  AND cd.year= @year AND cd.City = @citycode AND cd.Cour_i
     }
 
     int[] present;
-    int[] _DaysInMonth; 
+    int[] _DaysInMonth;
+
+
+    //private bool ProcessFuel(MySqlConnection con, string emp_no)
+    //{
+    //    totalfuelamount = 0;
+    //    decimal fperday = 0;
+    //    decimal famount = 0;
+    //    //       decimal fuelperday = 0;
+    //    decimal fuelamount = 0;
+    //    decimal extra_fuel_amt = 0;
+    //    int presentMonthWise = 0;
+    //    famount = 0;
+    //    int absents = 0;
+    //    int sundays = 0;
+    //    int holidays = 0;
+    //    int leaves = 0;
+    //    int ruleAbsents = 0;
+    //    int adjustmnetabsent = 0;
+    //    int year = int.Parse(ddlYear.SelectedValue);
+    //    int month = int.Parse(ddlMonth.SelectedValue);
+    //    int totalDaysInCurrentMonth = DateTime.DaysInMonth(year, month);
+    //    int totalDaysInMonth = 0;
+    //    int previousmonth = 0;
+    //    int daysInPrevMonth = 0;
+    //    int presentdaycount = 0;
+
+
+
+
+
+
+
+    //    qry = "SELECT Fcode, Emp_No, Fuel_Pday, Fuel_mode, FromDate FROM hr_employeefueldetails WHERE @salarydate BETWEEN fromdate AND IFNULL(todate, '2099-08-28') AND emp_no=@emp_no ORDER BY CODE DESC LIMIT 1";
+    //    List<MySqlParameter> _params = new List<MySqlParameter>()
+    //{
+    //    new MySqlParameter("@emp_no", emp_no),
+    //    new MySqlParameter("@salarydate", salarydate.ToString("yyyy/MM/dd")),
+    //};
+
+    //    dt = DAL.ExecuteDataTable(con, CommandType.Text, qry, _params.ToArray());
+
+    //    if (dt != null && dt.Rows.Count > 0)
+    //    {
+    //        string fuelMode = string.Empty;
+    //        foreach (DataRow dr in dt.Rows)
+    //        {
+    //            fperday = Convert.ToDecimal(dr["Fuel_Pday"]);
+    //            fuelMode = dr["Fuel_mode"].ToString();
+
+    //            #region Fuel Days Calculation for Current Month Recruits
+    //            var fromDate = Convert.ToDateTime(dr["FromDate"]);
+    //            year = int.Parse(ddlYear.SelectedValue);
+    //            month = int.Parse(ddlMonth.SelectedValue);
+
+    //            if (2022 == 2022 && 5 == 5)
+    //            {
+    //                string qry = "SELECT Absents, Sundays, Holidays, Late, Leaves, ruleAbsents, Notout, Early, adjustmentLate, adjustmentAbsent, adjustmentRAbsent " +
+    //                             "FROM hr_employeeattendanceprocess " +
+    //                             "WHERE YEAR = @year AND MONTH = @month AND emp_no = @emp_no";
+
+    //                var attDays = DAL.ExecuteDataTable(con, CommandType.Text, qry,
+    //                    new MySqlParameter("@year", ddlYear.SelectedValue),
+    //                    new MySqlParameter("@month", ddlMonth.SelectedValue),
+    //                    new MySqlParameter("@emp_no", emp_no));
+
+    //                if (attDays != null && attDays.Rows.Count > 0)
+    //                {
+    //                    foreach (DataRow _day in attDays.Rows)
+    //                    {
+    //                        absents = Convert.ToInt32(_day["Absents"]);
+    //                        sundays = Convert.ToInt32(_day["Sundays"]);
+    //                        holidays = Convert.ToInt32(_day["Holidays"]);
+    //                        leaves = Convert.ToInt32(_day["Leaves"]);
+    //                        ruleAbsents = Convert.ToInt32(_day["ruleAbsents"]);
+    //                        adjustmnetabsent = Convert.ToInt32(_day["adjustmentAbsent"]);
+
+    //                        previousmonth = month - 1;
+
+    //                        if (previousmonth == 0)
+    //                        {
+    //                            previousmonth = 12;
+    //                            year--;
+    //                        }
+    //                        daysInPrevMonth = DateTime.DaysInMonth(year, previousmonth);
+
+    //                        var countdays = daysInPrevMonth - 25;
+    //                        totalDaysInMonth = countdays + 25;
+    //                        presentdaycount = totalDaysInMonth - (absents + holidays + leaves + sundays + ruleAbsents) + adjustmnetabsent;
+
+    //                        if (presentdaycount < 0)
+    //                        {
+    //                            presentdaycount = 0;
+    //                        }
+
+
+
+    //                    }
+    //                    presentMonthWise = presentdaycount;
+    //                }
+
+
+
+
+    //                if (fuelMode == "PD")
+    //                {
+    //                    previousmonth = month - 1;
+
+    //                    if (previousmonth == 0)
+    //                    {
+    //                        previousmonth = 12;
+    //                        year--;
+    //                    }
+    //                    daysInPrevMonth = DateTime.DaysInMonth(year, previousmonth);
+
+    //                    for (int day = 26; day <= daysInPrevMonth; day++)
+    //                    {
+    //                        var __day = new DateTime(year, previousmonth, day);
+
+    //                        var fuelQuery = $@"SELECT DATE(`FromDate`) AS FromDate, 
+    //                              IF(`ToDate` IS NULL, '{to.ToString("yyyy-MM-dd")}', DATE(ToDate)) AS ToDate, 
+    //                              Price 
+    //                       FROM hr_fuelprices  
+    //                       WHERE fromdate <= '{__day.ToString("yyyy-MM-dd")}' 
+    //                         AND Todate >=  '{__day.ToString("yyyy-MM-dd")}' 
+    //                         OR ToDate IS NULL AND `TYPE`='002' 
+    //                       ORDER BY CODE LIMIT 1;";
+
+    //                        var dtt = DAL.ExecuteDataTable(con, CommandType.Text, fuelQuery);
+    //                        famount = Convert.ToDecimal(dtt.Rows[0][2].ToString());
+    //                        fuelamount += fperday * famount;
+
+    //                    }
+
+    //                    totalDaysInCurrentMonth = DateTime.DaysInMonth(year, month);
+    //                    for (int day = 1; day <= 25; day++)
+    //                    {
+    //                        var __day = new DateTime(year, month, day);
+
+    //                        var fuelQuery = $@"SELECT DATE(`FromDate`) AS FromDate, 
+    //                              IF(`ToDate` IS NULL, '{to.ToString("yyyy-MM-dd")}', DATE(ToDate)) AS ToDate, 
+    //                              Price 
+    //                       FROM hr_fuelprices  
+    //                       WHERE fromdate <= '{__day.ToString("yyyy-MM-dd")}' 
+    //                         AND Todate >=  '{__day.ToString("yyyy-MM-dd")}' 
+    //                         OR ToDate IS NULL AND `TYPE`='002' 
+    //                       ORDER BY CODE LIMIT 1;";
+
+    //                        var dtt = DAL.ExecuteDataTable(con, CommandType.Text, fuelQuery);
+    //                        famount = Convert.ToDecimal(dtt.Rows[0][2].ToString());
+    //                        fuelamount += fperday * famount;
+    //                    }
+    //                    //only caluculate fuelday for pd employee 
+    //                    fueldays = presentMonthWise;
+    //                    totalfuelamount += (fuelamount / totalDaysInMonth) * presentMonthWise;
+    //                    totalfuelamount = Math.Round(totalfuelamount, 2);
+
+
+    //                }
+
+
+    //                else if (fuelMode == "FL")
+    //                {
+    //                    previousmonth = month - 1;
+
+    //                    if (previousmonth == 0)
+    //                    {
+    //                        previousmonth = 12;
+    //                        year--;
+    //                    }
+    //                    daysInPrevMonth = DateTime.DaysInMonth(year, previousmonth);
+    //                    for (int day = 26; day <= daysInPrevMonth; day++)
+    //                    {
+    //                        var __day = new DateTime(year, previousmonth, day);
+
+    //                        var fuelQuery = $@"SELECT DATE(`FromDate`) AS FromDate, 
+    //                              IF(`ToDate` IS NULL, '{to.ToString("yyyy-MM-dd")}', DATE(ToDate)) AS ToDate, 
+    //                              Price 
+    //                       FROM hr_fuelprices  
+    //                       WHERE fromdate <= '{__day.ToString("yyyy-MM-dd")}' 
+    //                         AND Todate >=  '{__day.ToString("yyyy-MM-dd")}' 
+    //                         OR ToDate IS NULL AND `TYPE`='002' 
+    //                       ORDER BY CODE LIMIT 1;";
+
+    //                        var dtt = DAL.ExecuteDataTable(con, CommandType.Text, fuelQuery);
+    //                        famount = Convert.ToDecimal(dtt.Rows[0][2].ToString());
+    //                        fuelamount += fperday * famount;
+
+
+    //                    }
+
+    //                    totalDaysInCurrentMonth = DateTime.DaysInMonth(year, month);
+    //                    for (int day = 1; day <= 25; day++)
+    //                    {
+    //                        var __day = new DateTime(year, month, day);
+
+    //                        var fuelQuery = $@"SELECT DATE(`FromDate`) AS FromDate, 
+    //                              IF(`ToDate` IS NULL, '{to.ToString("yyyy-MM-dd")}', DATE(ToDate)) AS ToDate, 
+    //                              Price 
+    //                       FROM hr_fuelprices  
+    //                       WHERE fromdate <= '{__day.ToString("yyyy-MM-dd")}' 
+    //                         AND Todate >=  '{__day.ToString("yyyy-MM-dd")}' 
+    //                         OR ToDate IS NULL AND `TYPE`='002' 
+    //                       ORDER BY CODE LIMIT 1;";
+
+    //                        var dtt = DAL.ExecuteDataTable(con, CommandType.Text, fuelQuery);
+    //                        famount = Convert.ToDecimal(dtt.Rows[0][2].ToString());
+    //                        fuelamount += fperday * famount;
+    //                    }
+    //                    var presentFl = totalDaysInMonth - absents + adjustmnetabsent + leaves;
+
+    //                    fueldays = presentFl;
+    //                    totalfuelamount += (fuelamount / totalDaysInMonth) * fueldays;
+    //                    totalfuelamount = Math.Round(totalfuelamount, 2);
+    //                }
+    //                else if (fuelMode == "FA")
+    //                {
+
+
+
+    //                    var prsentcountFA = totalDaysInMonth - absents + adjustmnetabsent + leaves;
+    //                    //only calculate fuel day to FA
+    //                    fueldays = prsentcountFA;
+
+    //                    totalfuelamount = (fperday / totalDaysInMonth) * fueldays;
+    //                    totalfuelamount = Math.Round(totalfuelamount, 2);
+
+
+
+    //                }
+    //            }
+    //            #endregion
+
+    //            // Handle extra fuel logic
+    //            //if (extra_fuel > 0)
+    //            //{
+    //            //    extra_fuel_amt = extra_fuel * fperday;
+    //            //    totalfuelamount += extra_fuel_amt;
+    //            //}
+
+    //            if (extra_days > 0)
+    //            {
+    //                //if (fuelMode == "FA")
+    //                //{
+    //                //    extra_fuel_amt = (extra_days * (fperday / totalDaysInMonth));
+    //                //    totalfuelamount += extra_fuel_amt;
+    //                //    totalfuelamount = Math.Round(totalfuelamount, 2);
+    //                //}
+    //                if (fuelMode == "PD")
+    //                {
+    //                    extra_fuel_amt = (extra_days * fperday) * famount;
+    //                    totalfuelamount += extra_fuel_amt;
+    //                    totalfuelamount = Math.Round(totalfuelamount, 2);
+    //                }
+    //                //else if (fuelMode == "FL")
+    //                //{
+    //                //    extra_fuel_amt = (extra_days * fperday) * famount;
+    //                //    totalfuelamount += extra_fuel_amt;
+
+    //                //}
+    //            }
+    //            //else if (extra_fuel > 0)
+    //            //{
+    //            //    extra_fuel_amt = extra_fuel * famount;
+    //            //}
+    //            else
+    //            {
+    //                return false;
+    //            }
+    //        }
+    //    }
+    //    return true;
+    //}
     private bool ProcessFuel(MySqlConnection con, string emp_no)
     {
         decimal fperday = 0;
         decimal famount = 0;
+        decimal famount_total = 0;
         fuelperday = 0;
         fuelamount = 0;
         extra_fuel_amt = 0;
         var tempMonth = 0;
         var temyear = 0;
-        famount =  FuelAvrgPric;
+        famount = FuelAvrgPric;
+        famount_total = FuelAvrgPric1;
         var fuelQuery = "";
         qry = "SELECT Fcode, Emp_No, Fuel_Pday, Fuel_mode,FromDate FROM hr_employeefueldetails  WHERE @salarydate BETWEEN fromdate AND IFNULL(todate,'2099-08-28') AND emp_no=@emp_no ORDER BY CODE DESC LIMIT 1 ";
         List<MySqlParameter> _params = new List<MySqlParameter>()
-                        {
-                            new MySqlParameter("@emp_no",emp_no),
-                            new MySqlParameter("@salarydate",salarydate.ToString("yyyy/MM/dd")),
-                        };
+                            {
+                                new MySqlParameter("@emp_no",emp_no),
+                                new MySqlParameter("@salarydate",salarydate.ToString("yyyy/MM/dd")),
+                            };
         dt = DAL.ExecuteDataTable(con, CommandType.Text, qry, _params.ToArray());
         if (dt != null)
         {
@@ -1719,37 +2795,37 @@ WHERE cd.month= @month  AND cd.year= @year AND cd.City = @citycode AND cd.Cour_i
                     //famount = 0;
                     fperday = Convert.ToDecimal(dr["Fuel_Pday"]);
                     fuelMode = dr["Fuel_mode"].ToString();
-                  /*  DataRow[] _dr = fuel_prices.Select("type='" + dr["Fcode"] + "'");
-                    if (_dr != null)
-                    {
-                        if (_dr.Count() > 0)
-                        {
-                          //  famount = Convert.ToDecimal(_dr[0]["Price"]);
-                        }
-                        else
-                        {
-                           // famount = 0;
-                        }
-                    }
-                    else
-                    {
-                       // famount = 0;
-                    } */
+                    /*  DataRow[] _dr = fuel_prices.Select("type='" + dr["Fcode"] + "'");
+                      if (_dr != null)
+                      {
+                          if (_dr.Count() > 0)
+                          {
+                            //  famount = Convert.ToDecimal(_dr[0]["Price"]);
+                          }
+                          else
+                          {
+                             // famount = 0;
+                          }
+                      }
+                      else
+                      {
+                         // famount = 0;
+                      } */
                     // Code By Murtaza
                     #region Fuel Days Calulation for current month Recruits
                     var fromDate = Convert.ToDateTime(dr["FromDate"]);
                     int year = int.Parse(ddlYear.SelectedValue);
                     int month = int.Parse(ddlMonth.SelectedValue);
-                    
+
                     if (2022 == 2022 && 5 == 5)
                     {
                         int fDayCounter = 0;
                         List<int> presentDays = new List<int>();
                         qry = @"SELECT DISTINCT att.Day FROM hr_employeeattendance att
-WHERE DATE(att.`CHECKTIME`) BETWEEN @from AND @to AND att.emp_no = @emp_no AND att.Status='N'
-UNION 
-SELECT DISTINCT DAY(adju.adjustmentDate) DAY FROM hr_employeeattandenceadjust adju
-WHERE DATE(adju.adjustmentDate) BETWEEN @from AND @to AND adju.emp_no = @emp_no;";
+    WHERE DATE(att.`CHECKTIME`) BETWEEN @from AND @to AND att.emp_no = @emp_no AND att.Status='N'
+    UNION 
+    SELECT DISTINCT DAY(adju.adjustmentDate) DAY FROM hr_employeeattandenceadjust adju
+    WHERE DATE(adju.adjustmentDate) BETWEEN @from AND @to AND adju.emp_no = @emp_no;";
                         var attDays = DAL.ExecuteDataTable(con, CommandType.Text, qry,
                             new MySqlParameter("@from", from.ToString("yyyy-MM-dd")),
                             new MySqlParameter("@to", to.ToString("yyyy-MM-dd")),
@@ -1762,14 +2838,14 @@ WHERE DATE(adju.adjustmentDate) BETWEEN @from AND @to AND adju.emp_no = @emp_no;
                                 {
                                     presentDays.Add(int.Parse(_day["Day"].ToString()));
                                 }
-                            }   
+                            }
                             present = presentDays.ToArray();
                         }
-                        for (int monthDay = 0; monthDay < presentDays.Count() ; monthDay++)
+                        for (int monthDay = 0; monthDay < presentDays.Count(); monthDay++)
                         {
                             if (present[monthDay] == 26 || present[monthDay] == 27 || present[monthDay] == 28 || present[monthDay] == 29 || present[monthDay] == 30 || present[monthDay] == 31)
-                            {   
-                                if(month - 1 ==0)
+                            {
+                                if (month - 1 == 0)
                                 {
                                     tempMonth = 12;
                                     temyear = year - 1; ;
@@ -1779,9 +2855,11 @@ WHERE DATE(adju.adjustmentDate) BETWEEN @from AND @to AND adju.emp_no = @emp_no;
                                     tempMonth = month - 1;
                                     temyear = year;
                                 }
-                               
+
                             }
-                            else { tempMonth = month;
+                            else
+                            {
+                                tempMonth = month;
 
                                 temyear = year;
                             }
@@ -1789,17 +2867,17 @@ WHERE DATE(adju.adjustmentDate) BETWEEN @from AND @to AND adju.emp_no = @emp_no;
 
                             var __day = new DateTime(temyear, tempMonth, present[monthDay]);
 
-                            if (__day.DayOfWeek != DayOfWeek.Sunday  && presentDays.Contains(__day.Day))
+                            if (__day.DayOfWeek != DayOfWeek.Sunday && presentDays.Contains(__day.Day))
                             {
                                 if (dr["Fuel_mode"].ToString() == "PD")
                                 {
                                     fuelQuery = $@"SELECT DATE(`FromDate`)AS FromDate, IF(`ToDate` IS NULL,'{to.ToString("yyyy-MM-dd")}',DATE(ToDate)) AS ToDate,Price FROM hr_fuelprices  
-                                             WHERE  fromdate <= '{__day.ToString("yyyy-MM-dd")}' AND Todate >=  '{__day.ToString("yyyy-MM-dd")}' OR ToDate IS NULL AND `TYPE`='002' ORDER BY CODE limit 1;";
+                                                 WHERE  fromdate <= '{__day.ToString("yyyy-MM-dd")}' AND Todate >=  '{__day.ToString("yyyy-MM-dd")}' OR ToDate IS NULL AND `TYPE`='002' ORDER BY CODE limit 1;";
                                     var dtt = DAL.ExecuteDataTable(con, CommandType.Text, fuelQuery);
-                              
+
                                     fuelamount += fperday * Convert.ToDecimal(dtt.Rows[0][2].ToString());
 
-                                   
+
 
                                 }
 
@@ -1810,17 +2888,17 @@ WHERE DATE(adju.adjustmentDate) BETWEEN @from AND @to AND adju.emp_no = @emp_no;
                         totalfueldays = fDayCounter;
                         fueldays = fDayCounter;
                         #endregion
-                   
+
                     }
 
                     if (dr["Fuel_mode"].ToString() == "PD")
                     {
                         fuelperday += fperday;
-                       // fuelamount += (fueldays * fperday) * famount;
+                        // fuelamount += (fueldays * fperday) * famount;
                     }
                     else if (dr["Fuel_mode"].ToString() == "FL")
                     {
-                    
+
                         if (appointment_date.Month == month && appointment_date.Year == year)
                         {
                             _DaysInMonth = LCS.GetListOfDayss(to, appointment_date);
@@ -1829,8 +2907,9 @@ WHERE DATE(adju.adjustmentDate) BETWEEN @from AND @to AND adju.emp_no = @emp_no;
                         {
                             _DaysInMonth = LCS.GetListOfDayss(to, from);
                         }
-
-                        fperday = (fperday / 30);
+                        // var daysInMonth = DateTime.DaysInMonth(int.Parse(ddlYear.SelectedValue), int.Parse(ddlMonth.SelectedValue));
+                        var daysInMonth = 28;
+                        fperday = (fperday / daysInMonth);
 
                         for (int i = 0; i < _DaysInMonth.Count(); i++)
                         {
@@ -1847,14 +2926,16 @@ WHERE DATE(adju.adjustmentDate) BETWEEN @from AND @to AND adju.emp_no = @emp_no;
                                     temyear = year;
                                 }
                             }
-                            else { tempMonth = month;
+                            else
+                            {
+                                tempMonth = month;
                                 temyear = year;
                             }
 
                             var __day = new DateTime(temyear, tempMonth, _DaysInMonth[i]);
 
                             fuelQuery = $@"SELECT DATE(`FromDate`)AS FromDate, IF(`ToDate` IS NULL,'{to.ToString("yyyy-MM-dd")}',DATE(ToDate)) AS ToDate,Price FROM hr_fuelprices  
-                                             WHERE  fromdate <= '{__day.ToString("yyyy-MM-dd")}' AND Todate >=  '{__day.ToString("yyyy-MM-dd")}' OR ToDate IS NULL AND `TYPE`='002' ORDER BY CODE LIMIT 1;";
+                                                 WHERE  fromdate <= '{__day.ToString("yyyy-MM-dd")}' AND Todate >=  '{__day.ToString("yyyy-MM-dd")}' OR ToDate IS NULL AND `TYPE`='002' ORDER BY CODE LIMIT 1;";
                             var dtt = DAL.ExecuteDataTable(con, CommandType.Text, fuelQuery);
 
                             fuelamount += fperday * Convert.ToDecimal(dtt.Rows[0][2].ToString());
@@ -1884,11 +2965,14 @@ WHERE DATE(adju.adjustmentDate) BETWEEN @from AND @to AND adju.emp_no = @emp_no;
                         else
                         {
                             fueldays = fueldays + Sundays + Holidays;
-                            fueldays = fueldays > 30 ? 30 : fueldays;
+                            fueldays = fueldays > 30 ? 31 : fueldays;
                             totalfueldays = fueldays;
                         }
-
-                        fuelamount = (fperday / 30) * totalfueldays;
+                        //var daysInMonth = DateTime.DaysInMonth(int.Parse(ddlYear.SelectedValue), int.Parse(ddlMonth.SelectedValue));
+                        // var daysInMonth = DateTime.DaysInMonth(int.Parse(ddlYear.SelectedValue), int.Parse(ddlMonth.SelectedValue));
+                        var daysInMonth = 28;
+                        //fuelamount = (fperday / daysInMonth) * totalfueldays;
+                        fuelamount = (fperday / daysInMonth) * daysInMonth;
 
 
                     }
@@ -1919,7 +3003,7 @@ WHERE DATE(adju.adjustmentDate) BETWEEN @from AND @to AND adju.emp_no = @emp_no;
                 if (extra_fuel > 0)
                 {
 
-                    extra_fuel_amt = extra_fuel * famount;
+                    extra_fuel_amt = extra_fuel * famount_total;
                 }
                 if (extra_days > 0)
                 {
@@ -1927,41 +3011,41 @@ WHERE DATE(adju.adjustmentDate) BETWEEN @from AND @to AND adju.emp_no = @emp_no;
                     {
                         extra_fuel_amt = extra_fuel_amt > 0 && extra_fuel > 0 ? extra_fuel_amt : 0;
                         //  extra_fuel = (extra_days * (fperday / 30));
-                        extra_fuel_amt += (extra_days * (fperday / 30));
+                        extra_fuel_amt += (extra_days * (fperday / 28));
                     }
                     else if (fuelMode == "PD")
                     {
                         extra_fuel_amt = extra_fuel_amt > 0 && extra_fuel > 0 ? extra_fuel_amt : 0;
                         //  extra_fuel = extra_fuel + (extra_days * fperday);
-                        extra_fuel_amt += (extra_days * fperday) * famount;
+                        extra_fuel_amt += (extra_days * fperday) * famount_total;
                     }
                     else if (fuelMode == "FL")
                     {
                         extra_fuel_amt = extra_fuel_amt > 0 && extra_fuel > 0 ? extra_fuel_amt : 0;
-                        extra_fuel_amt += (extra_days * fperday);
+                        extra_fuel_amt += (extra_days * fperday * famount_total);
                     }
                 }
             }
 
             else if (extra_fuel > 0)
             {
-              /*  DataRow[] _dr = fuel_prices.Select("type='002'");
-                if (_dr != null)
-                {
-                    if (_dr.Count() > 0)
-                    {
-                        famount = Convert.ToDecimal(_dr[0]["Price"]);
-                    }
-                    else
-                    {
-                        famount = 0;
-                    }
-                }
-                else
-                {
-                    famount = 0;
-                } */
-                extra_fuel_amt = extra_fuel * famount;
+                /*  DataRow[] _dr = fuel_prices.Select("type='002'");
+                  if (_dr != null)
+                  {
+                      if (_dr.Count() > 0)
+                      {
+                          famount = Convert.ToDecimal(_dr[0]["Price"]);
+                      }
+                      else
+                      {
+                          famount = 0;
+                      }
+                  }
+                  else
+                  {
+                      famount = 0;
+                  } */
+                extra_fuel_amt = extra_fuel * famount_total;
             }
             else
             {
@@ -1974,8 +3058,6 @@ WHERE DATE(adju.adjustmentDate) BETWEEN @from AND @to AND adju.emp_no = @emp_no;
         }
         return true;
     }
-
-
     private void extras(MySqlConnection con, string emp_no)
     {
         shifthours = new TimeSpan();
@@ -1988,10 +3070,32 @@ WHERE DATE(adju.adjustmentDate) BETWEEN @from AND @to AND adju.emp_no = @emp_no;
 
         #region Fixed Extras
         //** Calculation for Fixed Extras
-        qry = $@"SELECT IFNULL(Amount,0) Amount ,f.`Extra_TypeID`,ex.`GLID`,ex.`IsTaxable`
-FROM hr_employee_extras_fixed f
-LEFT JOIN `hr_extratype` ex ON ex.`ETId` = f.`Extra_TypeID`
-WHERE emp_no = @emp_no AND @salarydate BETWEEN fromdate AND IFNULL(todate,'2099-08-28') ORDER BY CODE DESC ";
+        //qry = $@"SELECT IFNULL(Amount,0) Amount ,f.`Extra_TypeID`,ex.`GLID`,ex.`IsTaxable`
+        //FROM hr_employee_extras_fixed f
+        //LEFT JOIN `hr_extratype` ex ON ex.`ETId` = f.`Extra_TypeID`
+        //WHERE emp_no = @emp_no AND @salarydate BETWEEN fromdate AND IFNULL(todate,'2099-08-28') ORDER BY CODE DESC ";
+
+        qry = $@"SELECT 
+    SUM(IFNULL(f.Amount, 0)) AS Amount, 
+    f.`Extra_TypeID`, 
+    ex.`GLID`, 
+    ex.`IsTaxable`
+FROM 
+    hr_employee_extras_fixed f
+LEFT JOIN 
+    `hr_extratype` ex ON ex.`ETId` = f.`Extra_TypeID`
+WHERE 
+    f.emp_no = @emp_no 
+    AND @salarydate BETWEEN f.fromdate AND IFNULL(f.todate, '2099-08-28')
+    and f.Extra_TypeID <> 33
+GROUP BY 
+    f.`Extra_TypeID`, 
+    ex.`GLID`, 
+    ex.`IsTaxable`;
+ ";
+
+
+
         //qry = "SELECT IFNULL(SUM(Amount),0) Amount FROM hr_employee_extras_fixed WHERE emp_no = @emp_no AND FromDate <= @salarydate ";
         List<MySqlParameter> _params = new List<MySqlParameter>()
                         {
@@ -2000,6 +3104,8 @@ WHERE emp_no = @emp_no AND @salarydate BETWEEN fromdate AND IFNULL(todate,'2099-
                         };
 
         dt = DAL.ExecuteDataTable(con, CommandType.Text, qry, _params.ToArray());
+
+
         if (dt != null)
         {
             if (dt.Rows.Count > 0)
@@ -2019,6 +3125,8 @@ WHERE emp_no = @emp_no AND @salarydate BETWEEN fromdate AND IFNULL(todate,'2099-
                         else
                         {
                             extra_amount += efAmount;
+
+                            // extra_amount += extra_amount;
                         }
                         DataRow row = Ds.Tables[1].NewRow();
                         row["SalaryYear"] = ddlYear.SelectedValue;
@@ -2043,7 +3151,7 @@ WHERE emp_no = @emp_no AND @salarydate BETWEEN fromdate AND IFNULL(todate,'2099-
                             noofabsents = absents + Rule_absents;
                         }
                         var perday = Convert.ToDecimal(dt.Rows[i]["Amount"]) / 30;
-                        deduction += noofabsents * perday;
+                        // deduction += noofabsents * perday;
 
                         DataRow row = Ds.Tables[1].NewRow();
 
@@ -2511,7 +3619,15 @@ WHERE emp_no = @emp_no AND @salarydate BETWEEN fromdate AND IFNULL(todate,'2099-
                     Installment_amt = 0; balance = 0;
                     if (Convert.ToDecimal(dr["DisbursedAmount"]) > Convert.ToDecimal(dr["paid"]))
                     {
-                        Installment_amt = Convert.ToDecimal(dr["DisbursedAmount"]) / Convert.ToDecimal(dr["DeductionInstallments"]);
+                        if (Convert.ToInt32(dr["DeductionInstallments"]) > 0)
+                        {
+                            Installment_amt = Convert.ToDecimal(dr["DisbursedAmount"]) / Convert.ToDecimal(dr["DeductionInstallments"]);
+                        }
+                        else
+                        {
+                            Installment_amt = Convert.ToDecimal(dr["DisbursedAmount"]);
+                        }
+
                         balance = Convert.ToDecimal(dr["DisbursedAmount"]) - Convert.ToDecimal(dr["paid"]);
                         if (Installment_amt > balance)
                         {
@@ -2531,7 +3647,7 @@ WHERE emp_no = @emp_no AND @salarydate BETWEEN fromdate AND IFNULL(todate,'2099-
 
                         };
                         DataTable dtIsDeducted = DAL.ExecuteDataTable(con, CommandType.Text, qry, _params1.ToArray());//check here
-                         if (dtIsDeducted.Rows.Count > 0)
+                        if (dtIsDeducted.Rows.Count > 0)
                         {
                             continue;
                         }
@@ -2622,8 +3738,19 @@ VALUES
     private void Process_penalty_fine(MySqlConnection con, string emp_no)
     {
         PenaltyDeduction = 0;
-        qry = "SELECT hpf.amount,hpf.Remarks,hpf.Type  FROM hr_penalty_fine hpf WHERE DATE(hpf.FineDate) BETWEEN @from AND @to AND hpf.code = @emp_no";
-                
+        //qry = "SELECT hpf.amount,hpf.Remarks,hpf.Type  FROM hr_penalty_fine hpf WHERE DATE(hpf.FineDate) BETWEEN @from AND @to AND hpf.code = @emp_no";
+        qry = $@"SELECT
+    CASE
+        WHEN ROW_NUMBER() OVER (PARTITION BY hpf.Remarks ORDER BY hpf.FineDate) > 1
+        THEN CONCAT(hpf.Remarks, ' (', ROW_NUMBER() OVER (PARTITION BY hpf.Remarks ORDER BY hpf.FineDate), ')')
+        ELSE hpf.Remarks
+    END AS Remarks,
+    hpf.amount,
+    hpf.Type
+FROM hr_penalty_fine hpf
+WHERE DATE(hpf.FineDate) BETWEEN @from AND @to
+    AND hpf.code =@emp_no;";
+
         List<MySqlParameter> _params = new List<MySqlParameter>()
                         {
                             new MySqlParameter("@emp_no",emp_no),
@@ -2660,17 +3787,21 @@ VALUES
         {
         }
     }
-
     private decimal getgrosspay(MySqlConnection con, string emp_no)
     {
+        decimal others_extras = OtherFixedExtras(emp_no);
+        decimal Deduc = Ded(emp_no);
+        decimal NewBasicForDayHour = NewBasicSalary(emp_no);
+        // var daysInMonth = DateTime.DaysInMonth(int.Parse(ddlYear.SelectedValue), int.Parse(ddlMonth.SelectedValue));
         grosspay = 0;
+        var daysInMonth = 28;
         total_deductions = 0;
         decimal perday = 0;
         decimal perhour = 0;
         cashamount = 0;
         tax = 0;
 
-        perday = (basicsalary + cashamount) / 30;
+        perday = (NewBasicForDayHour + cashamount) / daysInMonth;
         perhour = perday / Convert.ToDecimal(shifthours.TotalHours == 0 || shifthours.TotalHours > 8 || (shifthours.TotalHours > 4 && shifthours.TotalHours < 8) ? 8 : shifthours.TotalHours);
 
         //Getting Extra Days salaries City wise
@@ -2680,22 +3811,22 @@ VALUES
         }
 
         // Calculate Extras
+        if (perday <= 500)
+        {
+            perday = 500;
+        }
         extra_days_amt = perday * extra_days;
         extra_hours_amt = perhour * extra_hours;
 
         // ** change by Faheem on 1-3-2016
         // currentsalary = (30 - (absents + Rule_absents)) * perday;
         currentsalary = basicsalary + cashamount;
-        if (workeddays == 0)
-        {
-            absentamount = 30 * perday;
-        }
-        else
-        {
-         
-            absentamount = ((absents + Rule_absents ) > 28 ? 30 : (absents + Rule_absents )) * perday;
+        decimal totalFixedGross = TotalFixedGross(emp_no);
 
-        }
+
+        // absentamount = ((absents + Rule_absents ) > 28 ? 30 : (absents + Rule_absents )) * perday;
+        absentamount = ((absents + Rule_absents) * (totalFixedGross + others_extras) / daysInMonth);
+
 
         //**** Calculate Gross Pay ***//
         grosspay += basicsalary;
@@ -2710,16 +3841,24 @@ VALUES
         grosspay += allowance;
         grosspay += PartTime;
         grosspay += CODKPIBonus;
+        if (workeddays == daysInMonth)
+        {
 
-        //  absentamount += allownce_deduction;
-        deduction += allownce_deduction; // revert above code /
+            deduction += allownce_deduction;
+        }
+        else
+        {
+            //absentamount += allownce_deduction;
+            deduction += Deduc;
+        }
+        // deduction += allownce_deduction; // revert above code /
         //**** Calculate Total Deductions ****/
         total_deductions += absentamount;
-        total_deductions += deduction ;
+        total_deductions += deduction;
         total_deductions += loan;
         total_deductions += Advance_salary;
-      //  total_deductions += fuelCardUsage;
-       // total_deductions += CODKPIDeduction;
+        //  total_deductions += fuelCardUsage;
+        // total_deductions += CODKPIDeduction;
         // total_deductions += tax;
 
         //**** Calculation of Bank and Cash amount.
@@ -2784,9 +3923,23 @@ VALUES
                 DateTime fiscalESDate = LCS.EndDdateFiscalDate(Convert.ToInt32(ddlMonth.SelectedValue), Convert.ToInt32(ddlYear.SelectedValue));
                 Array noOfMonths = LCS.GetMonths(fiscalSDate, Convert.ToDateTime(ddlMonth.SelectedValue.ToString() + "/01/" + ddlYear.SelectedValue.ToString()));
 
+                //DateTime fiscalSDate = LCS.StartDdateFiscalDate(Convert.ToInt32(ddlMonth.SelectedValue), Convert.ToInt32(ddlYear.SelectedValue));
+                //DateTime fiscalESDate = LCS.EndDdateFiscalDate(Convert.ToInt32(ddlMonth.SelectedValue), Convert.ToInt32(ddlYear.SelectedValue));
+
+                //// Calculate the end date for the first six-month period
+                ////DateTime fiscalSixMonthEndDate = fiscalSDate.AddMonths(4).AddDays(-1);
+                ////DateTime fiscalSixMonthEndDate = fiscalSDate.AddMonths(4).AddDays(-1);
+                //DateTime fiscalSixMonthEndDate = fiscalSDate.AddMonths(5);
+
+                //// Get the months for the first six-month period
+                //Array noOfMonths = LCS.GetMonths(fiscalSDate, fiscalSixMonthEndDate);
+
+
+
                 string fDate = noOfMonths.Length > 0 ? noOfMonths.GetValue(0).ToString() : fiscalSDate.ToString("yyyy-MM-dd");
                 string tDate = noOfMonths.Length > 0 ? noOfMonths.GetValue(noOfMonths.Length - 1).ToString() : fiscalESDate.ToString("yyyy-MM-dd");
-                Array forwardNoOfMonths = LCS.GetMonths(Convert.ToDateTime(ddlMonth.SelectedValue.ToString() + "/01/" + ddlYear.SelectedValue.ToString()), fiscalESDate);
+                // Array forwardNoOfMonths = LCS.GetMonths(Convert.ToDateTime(ddlMonth.SelectedValue.ToString() + "/01/" + ddlYear.SelectedValue.ToString()), fiscalESDate);
+                Array forwardNoOfMonths = LCS.GetMonths(Convert.ToDateTime(ddlMonth.SelectedValue.ToString() + "/09/" + ddlYear.SelectedValue.ToString()), fiscalESDate);
                 decimal previousExtra_Amount_Taxable = 0;
                 decimal previoustax = 0;
                 decimal previousSalary = 0;
@@ -2831,7 +3984,7 @@ VALUES
                 {
                     SumTotalYearlySalary = previousSalary + remainingMonthSalary + previousExtra_Amount_Taxable + extra_amountTaxable;
                 }
-                    
+
 
 
 
@@ -2854,21 +4007,21 @@ VALUES
                 tax = tax - previoustax;
                 tax = tax / forwardNoOfMonths.Length;
                 tax = tax < 0 ? 0 : tax;
-                
+
                 grosspay += extra_amountTaxable;
-                
+
                 if (emptype.EmpType == "005")
                 { tax = emptype.IsFiler ? ((grosspay - amount_cash) * 11) / 100 : ((grosspay - amount_cash) * 22) / 100; }
-              //  tax = 4496;
+                //  tax = 4496;
                 if (StateHelper.user_role == "023")
                 {
 
                     total_deductions += PenaltyDeduction;
                     total_deductions += tax;
                     //   grosspay += extra_amountTaxable;
-                    Amount_bank = grosspay- amount_cash;
+                    Amount_bank = grosspay - amount_cash;
                     Amount_bank -= total_deductions;
-                   // amount_cash = 0;
+                    // amount_cash = 0;
 
 
                 }
@@ -2876,28 +4029,37 @@ VALUES
                 {
 
                     total_deductions += tax;
-                  //  grosspay +=extra_amountTaxable;
-                    Amount_bank = grosspay - amount_cash;                  
-                    Amount_bank -= total_deductions;
+                    //  grosspay +=extra_amountTaxable;
+                    Amount_bank = grosspay - amount_cash - tax;
+                    //total_deductions = total_deductions - tax;
+                    // previoius added line
+                    //   Amount_bank -= total_deductions;
+
+                    // new added line
+                    amount_cash -= total_deductions;
                     decimal tempDecution = PenaltyDeduction;
-                    tempDecution += fuelCardUsage; 
+                    tempDecution += fuelCardUsage;
                     tempDecution += CODKPIDeduction;
 
 
-                    if (tempDecution > 0)
+                    if (amount_cash <= 0)
                     {
-                        tempDecution =(PenaltyDeduction + fuelCardUsage + CODKPIDeduction) - amount_cash;
+                        tempDecution = amount_cash - (PenaltyDeduction + fuelCardUsage + CODKPIDeduction);
                         amount_cash = amount_cash - (PenaltyDeduction + fuelCardUsage + CODKPIDeduction);
                         amount_cash = amount_cash <= 0 ? 0 : amount_cash;
-                        Amount_bank = tempDecution > 0 ? Amount_bank - tempDecution : Amount_bank;
-                     }              
+                        if (tempDecution <= 0 && amount_cash == 0)
+                        {
+                            Amount_bank = Amount_bank + tempDecution;
+
+                        }
+                    }
                     total_deductions += PenaltyDeduction;
                     total_deductions += fuelCardUsage;
                     total_deductions += CODKPIDeduction;
-                  
-              //  }
+
+                    //  }
+                }
             }
-}
         }
         else
         {
@@ -2915,8 +4077,6 @@ VALUES
         return grosspay;
 
     }
-
-
     private void ProcessFuelCardAmountPerDay(MySqlConnection con, string emp_no)
     {
         fuelCardUsage = 0;
@@ -3004,7 +4164,7 @@ WHERE ft.`CardNumber` = '{cardNo}' AND `DeliveryDate` BETWEEN '{cardFromDate}' A
     {
         if (dropDownCity.SelectedValue == "00")
         {
-          //  rowDept.Visible = false;
+            //  rowDept.Visible = false;
         }
         else
         {
@@ -3037,8 +4197,6 @@ WHERE ft.`CardNumber` = '{cardNo}' AND `DeliveryDate` BETWEEN '{cardFromDate}' A
             }
         }
     }
-
-
     public DataTable IsSalaryAlreadyProcessed(string empCode)
     {
         DataTable isExist = null;
@@ -3361,28 +4519,28 @@ WHERE ft.`CardNumber` = '{cardNo}' AND `DeliveryDate` BETWEEN '{cardFromDate}' A
     protected void ddlSubDepartments_SelectedIndexChanged(object sender, EventArgs e)
     {
         string _query = string.Empty;
-//        if (ddlSubDepartments.SelectedValue == "0")
-//        {
-//            _query = $@"select empDetail.EMP_NO,concat(empDetail.NAME,'-',empDetail.EMP_NO) from hr_employeepersonaldetail empDetail
-//                             inner join hr_employeedepartmentdetails empDept on empDept.Emp_No = empDetail.emp_no
-//INNER JOIN `hr_subdepartment` sd ON sd.`SDID` = empDept.DeptCode
-//                             where  sd.`SDID`  = { ddlSubDepartments.SelectedValue  } and empDetail.left_date is null and empDept.ToDate is null AND empDetail.`IsExecutive` = ";
-//_query += StateHelper.user_role == "023" ? "1" : "0";
-//_query += $" AND empDetail.`P_CITY_CODE` = '{dropDownCity.SelectedValue}'  order by empDetail.EMP_NO ;";
+        //        if (ddlSubDepartments.SelectedValue == "0")
+        //        {
+        //            _query = $@"select empDetail.EMP_NO,concat(empDetail.NAME,'-',empDetail.EMP_NO) from hr_employeepersonaldetail empDetail
+        //                             inner join hr_employeedepartmentdetails empDept on empDept.Emp_No = empDetail.emp_no
+        //INNER JOIN `hr_subdepartment` sd ON sd.`SDID` = empDept.DeptCode
+        //                             where  sd.`SDID`  = { ddlSubDepartments.SelectedValue  } and empDetail.left_date is null and empDept.ToDate is null AND empDetail.`IsExecutive` = ";
+        //_query += StateHelper.user_role == "023" ? "1" : "0";
+        //_query += $" AND empDetail.`P_CITY_CODE` = '{dropDownCity.SelectedValue}'  order by empDetail.EMP_NO ;";
 
-                            
 
-        
-//        }
-//        else
-//        {
-            _query = $@"select empDetail.EMP_NO,concat(empDetail.NAME,'-',empDetail.EMP_NO) from hr_employeepersonaldetail empDetail
+
+
+        //        }
+        //        else
+        //        {
+        _query = $@"select empDetail.EMP_NO,concat(empDetail.NAME,'-',empDetail.EMP_NO) from hr_employeepersonaldetail empDetail
                              inner join hr_employeedepartmentdetails empDept on empDept.Emp_No = empDetail.emp_no
                              where  empDept.DeptCode = { ddlSubDepartments.SelectedValue  } and empDetail.left_date is null and empDept.ToDate is null  AND empDetail.`IsExecutive` = ";
-_query += StateHelper.user_role == "023" ? "1" : "0";
-            _query += $" AND empDetail.`P_CITY_CODE` = '{dropDownCity.SelectedValue}' order by empDetail.EMP_NO";
-                        
-      //  }
+        _query += StateHelper.user_role == "023" ? "1" : "0";
+        _query += $" AND empDetail.`P_CITY_CODE` = '{dropDownCity.SelectedValue}' order by empDetail.EMP_NO";
+
+        //  }
         chkHeaderAll.Checked = false;
         cblemps.Items.Clear();
         DataTable dt = DAL.ExecuteDataTable(DAL.GetConnection(), CommandType.Text, _query);
@@ -3549,9 +4707,9 @@ INNER JOIN `lcs_user_location` ul ON ul.`city_code`=c.`Code`
         }
         else
         {
-          int isExecutive = StateHelper.user_role == "023" ? 1 : 0;
+            int isExecutive = StateHelper.user_role == "023" ? 1 : 0;
             chkHeaderAll.Checked = false;
-          //  cbldepartments.Items.Clear();
+            //  cbldepartments.Items.Clear();
             DataTable dt = DAL.ExecuteDataTable(DAL.GetConnection(), CommandType.Text, $@"SELECT  sd.`SDID`, sd.`FullName` AS  FullName ,COUNT(dd.`Emp_No`)
 FROM hr_subdepartment sd
 INNER JOIN `hr_employeedepartmentdetails` dd ON dd.`DeptCode` = sd.`SDID`  AND dd.`ToDate` IS NULL
@@ -3577,6 +4735,423 @@ WHERE p.`LEFT_DATE` IS NULL AND p.`IsExecutive`={isExecutive} AND  p.`P_CITY_COD
     {
         getCity();
     }
+
+    public decimal CurrentBasicSalary(int empno)
+    {
+        // Validate the employee number length
+        string empnoFormatted = empno.ToString("00000000000000");
+        if (empnoFormatted.Length != 14)
+            throw new ArgumentException("The employee number must be exactly 14 characters long.", nameof(empno));
+
+        decimal basicSalary = 0m;
+
+        using (var _connection = DAL.GetConnection())
+        {
+            // Define the query with parameter placeholders
+            string query = @"
+            SELECT BasicSalary 
+            FROM hr_employeepersonaldetail 
+            WHERE emp_no = @EmpNo";
+
+            // Define the parameter and its value
+            var parameters = new[]
+            {
+            new MySqlParameter("@EmpNo", MySqlDbType.VarChar) { Value = empnoFormatted }
+        };
+
+            // Execute the query and convert the result to decimal
+            var result = DAL.ExecuteScalar(_connection, CommandType.Text, query, parameters);
+            if (result != null && result != DBNull.Value)
+            {
+                basicSalary = Convert.ToDecimal(result);
+            }
+        }
+
+        return basicSalary;
+    }
+    //public decimal CurrentBasicSalary(int empno)
+    //{
+    //    GLService service = new GLService();
+    //    var serviceResult = service.EmployeeBasicAndNetSalary(empno.ToString("00000000000000"), Convert.ToInt32(empno).ToString("00000000000000"), DateTime.Now.ToString());
+
+    //    if (serviceResult != "0")
+    //    {
+    //        var splitedValue = serviceResult.Split('~');
+    //        decimal NewbSal = Convert.ToDecimal(splitedValue[0]);
+    //        return NewbSal;
+    //    }
+
+    //    // Return 0 if serviceResult is "0" or if any issues occur
+    //    return 0m;
+    //}
+
+    public decimal SalaryAdjustmentExtraFixed(string empno)
+    {
+        // Validate the employee number length
+        if (empno.Length != 14)
+            throw new ArgumentException("The employee number must be exactly 14 characters long.", nameof(empno));
+
+        decimal station = 0m;
+
+        using (var _connection = DAL.GetConnection())
+        {
+            // Define the query with a parameter placeholder
+            string query = @"
+            SELECT SalaryAdjustmentExtraFixed 
+            FROM hr_employeepersonaldetail 
+            WHERE emp_no = @EmpNo";
+
+            // Define the parameter and its value
+            var parameters = new[]
+            {
+            new MySqlParameter("@EmpNo", MySqlDbType.VarChar) { Value = empno }
+        };
+
+            // Execute the query and convert the result to decimal
+            var result = DAL.ExecuteScalar(_connection, CommandType.Text, query, parameters);
+            if (result != null && result != DBNull.Value)
+            {
+                station = Convert.ToDecimal(result);
+            }
+        }
+
+        return station;
+    }
+
+    //public decimal SalaryAdjustmentExtraFixed(string empno)
+    //{
+    //    // Validate the employee number length
+    //    if (empno.Length != 14)
+    //        throw new ArgumentException("The employee number must be exactly 14 characters long.", nameof(empno));
+
+    //    decimal station = 0m;
+
+    //    using (var _connection = DAL.GetConnection())
+    //    {
+    //        // Define the query with a parameter placeholder
+    //        string query = @"
+    //        SELECT COALESCE(SUM(a.Amount), 0) 
+    //        FROM hr_employee_extras_fixed a
+    //        WHERE a.Emp_no = @EmpNo
+    //          AND a.Extra_TypeID = 33 
+    //          AND a.ToDate IS NULL";
+
+    //        // Define the parameter and its value
+    //        var parameters = new[]
+    //        {
+    //        new MySqlParameter("@EmpNo", MySqlDbType.VarChar) { Value = empno }
+    //    };
+
+    //        // Execute the query and convert the result to decimal
+    //        var result = DAL.ExecuteScalar(_connection, CommandType.Text, query, parameters);
+    //        if (result != null)
+    //        {
+    //            station = Convert.ToDecimal(result);
+    //        }
+    //    }
+
+    //    return station;
+    //}
+    public decimal TotalFixedGross(string empno)
+    {
+        // Validate the employee number length
+        if (empno.Length != 14)
+            throw new ArgumentException("The employee number must be exactly 14 characters long.", nameof(empno));
+
+        decimal totalFixedGross = 0m;
+
+        using (var _connection = DAL.GetConnection())
+        {
+            // Define the query with parameter placeholders
+            string query = @"
+            SELECT TotalFixedGross 
+            FROM hr_employeepersonaldetail 
+            WHERE emp_no = @EmpNo";
+
+            // Define parameters
+            var parameters = new[]
+            {
+            new MySqlParameter("@EmpNo", MySqlDbType.VarChar) { Value = empno }
+        };
+
+            // Execute the query and convert the result to decimal
+            var result = DAL.ExecuteScalar(_connection, CommandType.Text, query, parameters);
+            if (result != null && result != DBNull.Value)
+            {
+                totalFixedGross = Convert.ToDecimal(result);
+            }
+
+            return totalFixedGross;
+        }
+    }
+    //public decimal TotalFixedGross(string empno)
+    //{
+    //    // Validate the employee number length
+    //    if (empno.Length != 14)
+    //        throw new ArgumentException("The employee number must be exactly 14 characters long.", nameof(empno));
+
+    //    decimal totalFixedGross = 0m;
+
+    //    using (var _connection = DAL.GetConnection())
+    //    {
+    //        // Define the query with parameter placeholders
+    //        string query = @"
+    //        SELECT 
+    //            (
+    //                COALESCE(
+    //                    (SELECT SUM(a.Amount) 
+    //                     FROM hr_employee_extras_fixed a 
+    //                     WHERE a.Emp_no = hr.Emp_No AND a.Extra_TypeID = 33 AND a.ToDate IS NULL
+    //                    ), 0
+    //                ) 
+    //                + 
+    //                COALESCE(
+    //                    (SELECT FixGrossSalary(hr.Emp_No)
+    //                    ), 0
+    //                )
+    //            ) AS TotalAmount
+    //        FROM 
+    //            hr_employeepersonaldetail hr
+    //        WHERE 
+    //            hr.Emp_No = @EmpNo;";
+
+    //        // Define parameters
+    //        var parameters = new[]
+    //        {
+    //        new MySqlParameter("@EmpNo", MySqlDbType.VarChar) { Value = empno }
+    //    };
+
+    //        // Execute the query and convert the result to decimal
+    //        var result = DAL.ExecuteScalar(_connection, CommandType.Text, query, parameters);
+    //        if (result != null)
+    //        {
+    //            totalFixedGross = Convert.ToDecimal(result);
+    //        }
+
+    //        return totalFixedGross;
+    //    }
+    //}
+    public decimal NewBasicSalary(string empno)
+    {
+        // Validate the employee number length
+        if (empno.Length != 14)
+            throw new ArgumentException("The employee number must be exactly 14 characters long.", nameof(empno));
+
+        // Call the methods to get the current basic salary and the salary adjustments
+        decimal basicSalary = CurrentBasicSalary(Convert.ToInt32(empno));
+        decimal adjustment = SalaryAdjustmentExtraFixed(empno);
+
+        decimal totalSalary;
+        decimal totalFixedGross = TotalFixedGross(empno);
+
+        // Calculate total salary based on total fixed gross
+        if (totalFixedGross >= 40000)
+        {
+            //totalSalary = basicSalary + (adjustment * 65 / 100);
+            totalSalary = totalFixedGross * 65 / 100;
+        }
+        else
+        {
+            //totalSalary = basicSalary + (adjustment * 80 / 100);
+            totalSalary = basicSalary;
+        }
+
+        // Return the combined total
+        return totalSalary;
+    }
+    public decimal OtherFixedExtras(string empno)
+    {
+        // Validate the employee number length
+        if (empno.Length != 14)
+            throw new ArgumentException("The employee number must be exactly 14 characters long.", nameof(empno));
+
+        decimal otherExtraFixed = 0m;
+
+        using (var _connection = DAL.GetConnection())
+        {
+            // Define the query with parameter placeholders
+            string query = @"
+            SELECT OtherExtraFixed 
+            FROM hr_employeepersonaldetail 
+            WHERE emp_no = @EmpNo";
+
+            // Define parameters
+            var parameters = new[]
+            {
+            new MySqlParameter("@EmpNo", MySqlDbType.VarChar) { Value = empno }
+        };
+
+            // Execute the query and convert the result to decimal
+            var result = DAL.ExecuteScalar(_connection, CommandType.Text, query, parameters);
+            if (result != null && result != DBNull.Value)
+            {
+                otherExtraFixed = Convert.ToDecimal(result);
+            }
+
+            return otherExtraFixed;
+        }
+    }
+
+    //public decimal OtherFixedExtras(string empno)
+    //{
+    //    // Validate the employee number length
+    //    if (empno.Length != 14)
+    //        throw new ArgumentException("The employee number must be exactly 14 characters long.", nameof(empno));
+
+    //    decimal OtherExtraFixed = 0m;
+
+    //    using (var _connection = DAL.GetConnection())
+    //    {
+    //        // Define the query with parameter placeholders
+    //        string query = @"Select GetOtherFixedExtras(@EmpNo)";
+
+
+    //        // Define parameters
+    //        var parameters = new[]
+    //        {
+    //        new MySqlParameter("@EmpNo", MySqlDbType.VarChar) { Value = empno }
+    //    };
+
+    //        // Execute the query and convert the result to decimal
+    //        var result = DAL.ExecuteScalar(_connection, CommandType.Text, query, parameters);
+    //        if (result != null)
+    //        {
+    //            OtherExtraFixed = Convert.ToDecimal(result);
+    //        }
+
+    //        return OtherExtraFixed;
+    //    }
+    //}
+
+
+    public decimal FixGrossSalary(string empno)
+    {
+        // Validate the employee number length
+        if (empno.Length != 14)
+            throw new ArgumentException("The employee number must be exactly 14 characters long.", nameof(empno));
+
+        decimal FixedGross = 0m;
+
+        using (var _connection = DAL.GetConnection())
+        {
+            // Define the query with parameter placeholders
+            string query = @"
+            SELECT FixGrossSalary 
+            FROM hr_employeepersonaldetail 
+            WHERE emp_no = @EmployeeNo";
+
+            // Define parameters
+            var parameters = new[]
+            {
+            new MySqlParameter("@EmployeeNo", MySqlDbType.VarChar) { Value = empno }
+        };
+
+            // Execute the query and convert the result to decimal
+            var result = DAL.ExecuteScalar(_connection, CommandType.Text, query, parameters);
+            if (result != null && result != DBNull.Value)
+            {
+                FixedGross = Convert.ToDecimal(result);
+            }
+
+            return FixedGross;
+        }
+    }
+
+    //public decimal FixGrossSalary(string empno)
+    //{
+    //    // Validate the employee number length
+    //    if (empno.Length != 14)
+    //        throw new ArgumentException("The employee number must be exactly 14 characters long.", nameof(empno));
+
+    //    decimal FixedGross = 0m;
+
+    //    using (var _connection = DAL.GetConnection())
+    //    {
+    //        // Define the query with parameter placeholders
+    //        string query = @"
+    //    SELECT GetCurrentSalary(@EmployeeNo, NOW()) 
+    //    + IFNULL(
+    //        (SELECT SUM(Fix_Amount) 
+    //         FROM hr_allow_ded_details ad
+    //         INNER JOIN hr_employeead_details ead 
+    //         ON ead.AD_Code = ad.Code
+    //         WHERE ead.Emp_no = @EmployeeNo 
+    //           AND ead.EffectiveTo IS NULL  
+    //           AND ad.Type = 'A'  
+    //           AND ead.AD_Code NOT IN ('000061','007234','008083','008143','009177','009178','009421','011934','013147','013148','013149','013150','013151')
+    //        ), 0.00) 
+    //    + IFNULL(
+    //        (SELECT Amount 
+    //         FROM hr_employee_parttime 
+    //         WHERE Emp_no = @EmployeeNo 
+    //           AND TODate IS NULL 
+    //         LIMIT 1
+    //        ), 0.00) 
+    //    AS FGrossSalary";
+
+    //        // Define parameters
+    //        var parameters = new[]
+    //        {
+    //        new MySqlParameter("@EmployeeNo", MySqlDbType.VarChar) { Value = empno }
+    //    };
+
+    //        // Execute the query and convert the result to decimal
+    //        var result = DAL.ExecuteScalar(_connection, CommandType.Text, query, parameters);
+    //        if (result != null)
+    //        {
+    //            FixedGross = Convert.ToDecimal(result);
+    //        }
+
+    //        return FixedGross;
+    //    }
+    //}
+
+    public decimal Ded(string empno)
+    {
+        // Validate the employee number length
+        if (empno.Length != 14)
+            throw new ArgumentException("The employee number must be exactly 14 characters long.", nameof(empno));
+
+        decimal Ded = 0m;
+
+        // Calculate salarydate based on dropdown values
+        DateTime salarydate = new DateTime(
+            int.Parse(ddlYear.SelectedValue),                      // Year from dropdown
+            int.Parse(ddlMonth.SelectedValue),                     // Month from dropdown
+            DateTime.DaysInMonth(int.Parse(ddlYear.SelectedValue), int.Parse(ddlMonth.SelectedValue))  // Last day of the month
+        );
+
+        using (var _connection = DAL.GetConnection())
+        {
+            // Define the query with parameter placeholders
+            string qry = @"SELECT  b.Fix_Amount 
+                       FROM hr_employeead_details a 
+                       INNER JOIN hr_allow_ded_details b ON a.ad_code = b.code 
+                       WHERE emp_no = @emp_no AND TYPE='D' AND DATE(a.EffectiveFrom) <= @salarydate AND a.EffectiveTo IS NULL 
+                       ORDER BY b.code;";
+
+            // Create the parameter list
+            List<MySqlParameter> _params = new List<MySqlParameter>()
+        {
+            new MySqlParameter("@emp_no", MySqlDbType.VarChar) { Value = empno },
+            new MySqlParameter("@salarydate", MySqlDbType.Date) { Value = salarydate }
+        };
+
+            // Execute the query and convert the result to decimal
+            var result = DAL.ExecuteScalar(_connection, CommandType.Text, qry, _params.ToArray());
+
+            if (result != null && result != DBNull.Value)
+            {
+                Ded = Convert.ToDecimal(result);
+            }
+
+            return Ded;
+        }
+    }
+
+
+
+
 }
 //public class TaxSlabList
 //{
@@ -3653,6 +5228,14 @@ public class SalaryProcessHeaderEmpWise
     public int IsCPVMade { get; set; }
     public int IsBPVMade { get; set; }
     public int CPVCount { get; set; }
+
+
+    public decimal SalaryAdjustmentExtraFixed { get; set; }
+    public decimal TotalFixedGross { get; set; }
+    public decimal NewBasic { get; set; }
+    public decimal FixGross { get; set; }
+
+
 
 }
 

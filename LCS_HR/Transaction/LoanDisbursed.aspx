@@ -275,14 +275,33 @@
                                                     <span id="spanDeductionStartDate" class="heading_black_thin" title="Deduction Start Date">Start Date</span>
                                                 </td>
                                                 <td>
-                                                    <asp:TextBox ID="txtDeductionStartDate" Width="100px" runat="server" ReadOnly="true" CssClass="req" AutoPostBack="false" />
+                                                    <asp:TextBox ID="txtDeductionStartDate" Width="100px" runat="server" ReadOnly="true" CssClass="req" AutoPostBack="false" OnTextChanged="txtDeductionStartDate_TextChanged" />
                                                     <cc1:CalendarExtender ID="_DeductionStartDate" runat="server" Format="dd/MM/yyyy" CssClass="Calendar" Animated="true"
                                                         TargetControlID="txtDeductionStartDate">
                                                     </cc1:CalendarExtender>
 
                                                 </td>
                                             </tr>
-
+                                            
+                                                                         <tr>
+                  <td class="fCaption">
+        <span class="heading_black_thin">Upload Bulk Employee Loan Disbursed </span>
+    </td>
+    <td>
+        <asp:UpdatePanel ID="UpdatePanel3" runat="server">
+            <ContentTemplate>
+                <asp:Panel ID="pnlUploader" runat="server" Visible="true">
+                    <asp:FileUpload ID="bulkEmployeeloanDisbursed" runat="server" />
+                    <%--<asp:Button ID="btnupdatesalarybreakups" runat="server" Text="Update Salary Breakups" OnClick="btnupdatesalarybreakups_Click" />--%>
+                </asp:Panel>
+            </ContentTemplate>
+            <Triggers>
+                <asp:PostBackTrigger ControlID="btnUpload" />
+            </Triggers>
+        </asp:UpdatePanel>
+           <asp:Label ID="lblMessage" runat="server" ForeColor="Green" Visible="false" />
+    </td>
+</tr>
 
                                         </tbody>
                                     </table>
@@ -293,6 +312,7 @@
                                     <asp:Button ID="btnupdate" runat="server" Text="Update" OnClick="btnupdate_Click" Enabled="true" ValidationGroup="vg" />
                                     <asp:Button ID="btndelete" runat="server" Text="Delete" OnClick="btndelete_Click" OnClientClick="return confirm('Do you want to delete?')" Enabled="true" />
                                     <asp:Button ID="btnreset" runat="server" Text="Reset" Enabled="true" OnClick="btnreset_Click" />
+                                     <asp:Button ID="btnUpload" runat="server" Text="EmployeeBulkLoanDisbursed" Enabled="true" OnClick="btnBulkUpload_Click" />
                                 </div>
 
 

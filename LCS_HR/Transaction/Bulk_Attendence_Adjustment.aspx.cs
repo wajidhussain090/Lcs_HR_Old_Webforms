@@ -393,15 +393,25 @@ WHERE he.emp_no=@emp_no AND he.year=@year and he.month=@month";
                         }
                         if (stat.Key == 26 || stat.Key == 27 || stat.Key == 28 || stat.Key == 29 || stat.Key == 30 || stat.Key == 31)
                         {
-                            tempMonth = int.Parse(ddlMonth.SelectedValue.Trim()) - 1;
+                            if (ddlMonth.SelectedValue.Trim().Equals("1"))
+                            {
+                                tempMonth = 12;
+                                tempYear = int.Parse(ddlYear.SelectedValue.Trim()) - 1;
+                            }
+                            else
+                            {
+                                tempMonth = int.Parse(ddlMonth.SelectedValue.Trim()) - 1;
+                                tempYear = int.Parse(ddlYear.SelectedValue.Trim());
+                            }
+                            
                         }
-                        else { tempMonth = int.Parse(ddlMonth.SelectedValue.Trim()); }
+                        else { tempMonth = int.Parse(ddlMonth.SelectedValue.Trim()); tempYear = int.Parse(ddlYear.SelectedValue.Trim()); }
                         sqlQuery.Append("(");
                         int paramCount = _params.Count;
                         sqlQuery.Append("@" + ++paramCount + ",");
                         _params.Add(new MySqlParameter("@" + paramCount, txtEmployeeCode.Text.Trim()));
                         sqlQuery.Append("@" + ++paramCount + ",");
-                        _params.Add(new MySqlParameter("@" + paramCount, new DateTime(int.Parse(ddlYear.SelectedValue), tempMonth, stat.Key)));
+                        _params.Add(new MySqlParameter("@" + paramCount, new DateTime(tempYear, tempMonth, stat.Key)));
                         sqlQuery.Append("@" + ++paramCount + ",");
                         _params.Add(new MySqlParameter("@" + paramCount, type));
                         sqlQuery.Append("@" + ++paramCount + ",");
